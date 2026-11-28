@@ -64,14 +64,15 @@
       const yourTurn = latest() && current.turn === unit.side && unit.alive && !bench.busy;
       const targeting = bench.pending && latest() && unit.alive;
       const skills = yourTurn ? (team(unit.side)[unit.slot]?.skills || []) : [];
-      const pct = Math.max(0, Math.min(100, unit.hp));
+      const maxHp = Math.max(1, Number(unit.maxHp) || 100);
+      const pct = Math.max(0, Math.min(100, Math.round((unit.hp / maxHp) * 100)));
       return `<article class="tb-unit${unit.alive ? '' : ' is-dead'}${targeting ? ' is-target' : ''}" ${targeting ? `data-tb-target="${unit.side}:${unit.slot}" tabindex="0" role="button" aria-label="Target ${esc(unit.name)}"` : ''}>
-        <header><h4>${esc(unit.name)}</h4><span class="tb-hp">${unit.alive ? `${unit.hp} hp` : 'defeated'}</span></header>
+        <header><h4>${esc(unit.name)}</h4><span class="tb-hp">${unit.alive ? `${unit.hp}/${maxHp} hp` : 'defeated'}</span></header>
         <div class="tb-bar" aria-hidden="true"><span style="width:${pct}%"></span></div>
         ${unit.statuses.length ? `<ul class="tb-statuses">${unit.statuses.map(statusChip).join('')}</ul>` : '<p class="sl-muted">No statuses.</p>'}
         ${unit.cooldowns.length ? `<p class="tb-cooldowns">Cooldown: ${unit.cooldowns.map(c => `${esc(c.skill)} ${c.turns}`).join(', ')}</p>` : ''}
         ${skills.length ? `<div class="tb-skills">${skills.map(skill => `<button type="button" class="tb-skill" data-tb-skill="${unit.side}:${unit.slot}:${esc(skill.id)}">${esc(skill.name)}</button>`).join('')}</div>` : ''}
-        ${latest() && unit.alive && !bench.pending ? `<label class="tb-sethp">Set health <input type="number" class="sl-num" min="1" max="100" value="${unit.hp}" data-tb-hp="${unit.side}:${unit.slot}" aria-label="Set ${esc(unit.name)}'s health"></label>` : ''}
+        ${latest() && unit.alive && !bench.pending ? `<label class="tb-sethp">Set health <input type="number" class="sl-num" min="1" max="${maxHp}" value="${unit.hp}" data-tb-hp="${unit.side}:${unit.slot}" aria-label="Set ${esc(unit.name)}'s health"></label>` : ''}
       </article>`;
     }
 

@@ -18,6 +18,13 @@ function validateCharacterPayload(character) {
     if (character.facePicture != null && typeof character.facePicture !== 'string') {
         errors.push('Face picture must be an image URL.');
     }
+    if (character.maxHealth != null && (!Number.isInteger(character.maxHealth) || character.maxHealth < 1 || character.maxHealth > 999)) {
+        errors.push('Maximum health must be a whole number from 1 to 999.');
+    }
+    const startingHealth = character.passive && typeof character.passive === 'object' ? character.passive.startingHealth : null;
+    if (startingHealth != null && (!Number.isInteger(startingHealth) || startingHealth < 1 || startingHealth > 999)) {
+        errors.push('Starting health must be a whole number from 1 to 999.');
+    }
     if (character.passive != null && (typeof character.passive !== 'object' || Array.isArray(character.passive) || typeof character.passive.name !== 'string')) {
         errors.push('Passive must be an object with a name.');
     }

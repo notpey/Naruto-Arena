@@ -79,7 +79,7 @@ const scoreTarget = ({ summary, targetUnit, isEnemy, elite = false }) => {
         if (hit > 0) {
             score += Math.min(hit, hp);
             if (hit >= hp) score += 60; // A likely kill is worth the most.
-            score += (100 - hp) * (elite ? 0.5 : 0.3); // Focus the most hurt enemy.
+            score += (hpCapOf(targetUnit) - hp) * (elite ? 0.5 : 0.3); // Focus the most hurt enemy.
         }
         if (summary.instantKill) score += hp <= 30 ? 70 : 10;
         if (summary.stun) score += isStunned(targetUnit) ? 2 : 25 + hp * (elite ? 0.25 : 0.1);

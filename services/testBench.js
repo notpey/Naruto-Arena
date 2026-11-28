@@ -69,7 +69,7 @@ const runTestBench = ({ roster, character, allies = [], enemies = [], steps = []
                 const owner = characterAt(side, slot);
                 return {
                     side, slot, name: owner?.name || '', characterId: owner?.characterId || '',
-                    hp: Math.max(0, Number(unit.hp) || 0), alive: unit.alive !== false,
+                    hp: Math.max(0, Number(unit.hp) || 0), maxHp: Math.max(1, Number(unit.hpCap) || battle.DEFAULT_HP), alive: unit.alive !== false,
                     cooldowns: Object.entries(unit.state?.cooldowns || {}).filter(([, turns]) => turns > 0)
                         .map(([skillId, turns]) => ({ skill: owner?.skills?.find((skill) => skill.id === skillId)?.name || skillId, turns })),
                     statuses: unit.alive === false ? [] : (unit.state?.statuses || [])
@@ -107,7 +107,7 @@ const runTestBench = ({ roster, character, allies = [], enemies = [], steps = []
             if (step?.do === 'setHealth') {
                 const unit = match.board[step.side]?.[step.slot];
                 if (!unit) return frame('Set health', 'There is no character there.');
-                unit.hp = Math.max(1, Math.min(100, Math.round(Number(step.hp) || 1)));
+                unit.hp = Math.max(1, Math.min(Math.max(1, Number(unit.hpCap) || battle.DEFAULT_HP), Math.round(Number(step.hp) || 1)));
                 return frame(`${unitName(step.side, step.slot)} is set to ${unit.hp} health`);
             }
             if (step?.do !== 'cast') return frame('Unknown step', 'Skipped.');

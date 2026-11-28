@@ -29,7 +29,8 @@
     const questFields = catalog.questFields || {};
     const usage = catalog.usage || {};
     const BASE_SKILL_FIELDS = ['name', 'skillimage', 'skilldescription', 'energy', 'cooldown', 'classes', 'target', 'effects'];
-    const BASE_PASSIVE_FIELDS = ['name', 'icon', 'description', 'awakening'];
+    // startingHealth sits on the passive card itself, next to the name and description.
+    const BASE_PASSIVE_FIELDS = ['name', 'icon', 'description', 'awakening', 'startingHealth'];
     const CHAKRA_COUNT_TYPES = ['Taijutsu', 'Bloodline', 'Ninjutsu', 'Genjutsu', 'Random'];
 
     // ------------------------------------------------------------ paths and values

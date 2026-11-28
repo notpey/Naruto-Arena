@@ -21,6 +21,17 @@ const countDownRemainingTurns = (remaining) => {
     return turns >= PERMANENT_STATUS_TURNS ? turns : turns - 1;
 };
 const getUnitMaxHp = (unit) => Math.max(1, Number(unit?.hpCap) || DEFAULT_HP);
+// A character's maximum health (character.maxHealth, set in the Character Editor); 100 when unset.
+const MAX_CHARACTER_HEALTH = 999;
+const getCharacterMaxHealth = (character) => {
+    const value = Math.round(Number(character?.maxHealth));
+    return Number.isFinite(value) && value >= 1 ? Math.min(MAX_CHARACTER_HEALTH, value) : DEFAULT_HP;
+};
+// Health a unit starts the match with: full, unless its passive sets passive.startingHealth.
+const getCharacterStartingHealth = (character, maxHp) => {
+    const value = Math.round(Number(character?.passive?.startingHealth));
+    return Number.isFinite(value) && value >= 1 ? Math.min(maxHp, value) : maxHp;
+};
 const chakraTypes = ['taijutsu', 'ninjutsu', 'bloodline', 'genjutsu'];
 
 const createEmptyChakraCost = () => ({
@@ -96,7 +107,7 @@ const buildInitialBoard = (players = [], characters = defaultCharacters) => {
         ).filter((bonus) => bonus && typeof bonus.tag === 'string' && Number(bonus.amount) > 0);
         board[player.username] = team.map((rosterIndex, slot) => {
             const character = Array.isArray(characters) ? characters[rosterIndex] : null;
-            const hpCap = DEFAULT_HP + alliedHealthBonuses.reduce((total, bonus) =>
+            const hpCap = getCharacterMaxHealth(character) + alliedHealthBonuses.reduce((total, bonus) =>
                 total + (Array.isArray(character?.tags) && character.tags.includes(bonus.tag)
                     ? Math.max(0, Number(bonus.amount) || 0) : 0), 0);
             const passive = character?.passive;
@@ -203,7 +214,7 @@ const buildInitialBoard = (players = [], characters = defaultCharacters) => {
                 slot,
                 rosterIndex,
                 alive: true,
-                hp: hpCap,
+                hp: getCharacterStartingHealth(character, hpCap),
                 hpCap,
                 state: {
                     statuses: startStatuses
@@ -11122,6 +11133,9 @@ const METADATA_REGISTRY = {
 module.exports = {
     setTowerHooks,
     DEFAULT_HP,
+    MAX_CHARACTER_HEALTH,
+    getCharacterMaxHealth,
+    getCharacterStartingHealth,
     buildInitialBoard,
     getSkillTargetType,
     resolveEffectiveSkill,

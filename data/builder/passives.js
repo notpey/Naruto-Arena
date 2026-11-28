@@ -9,6 +9,7 @@ const CHARACTER_FIELDS = {
     startStatuses: { kind: 'statusList', label: 'Starting statuses', description: 'Statuses the character has from the start of the match. Use these for the lasting mechanics of a passive. Give them "Lasts all match" and 99 turns to keep them for the whole match.' },
     tags: { kind: 'tags', label: 'Tags', description: 'Labels other passives and missions can check, such as konoha-genin.' },
     requiredMissionId: { kind: 'mission', label: 'Mission to unlock' },
+    maxHealth: { kind: 'int', label: 'Maximum health', min: 1, max: 999, description: 'The most health this character can have. Blank means 100. Characters start the match at full health unless their passive sets a starting health.' },
 };
 
 const PASSIVE_FIELDS = {
@@ -16,6 +17,7 @@ const PASSIVE_FIELDS = {
     icon: { kind: 'image', label: 'Icon', required: true },
     description: { kind: 'longtext', label: 'Description', required: true, description: 'Shown as the passive\'s tooltip, unless a quest or a counter tooltip is set.' },
     stackTooltipTextTemplate: { kind: 'longtext', label: 'Tooltip with live numbers', description: 'Replaces the description in battle; {name} shows the current value of a counter on the passive.' },
+    startingHealth: { kind: 'int', label: 'Starting health', min: 1, max: 999, description: 'The character starts the match with this much health instead of full health. Blank means full health.' },
 
     awakening: { kind: 'quest', label: 'Quest (awakening)', description: 'A goal the character completes during the match for a permanent reward.' },
 

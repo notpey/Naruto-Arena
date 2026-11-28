@@ -14,7 +14,7 @@
   const TOOLTIP_KEYS = ['tooltipText', 'tooltipTextTemplate', 'stackTooltipTextTemplate', 'statusIcon'];
   const FIELD_LABELS = {
     name: 'Name', facePicture: 'Face picture', characterdeescription: 'Description', requiredMissionId: 'Unlock mission',
-    tags: 'Tags', characterId: 'Character id', skillimage: 'Image', skilldescription: 'Description', energy: 'Chakra cost',
+    tags: 'Tags', characterId: 'Character id', maxHealth: 'Maximum health', startingHealth: 'Starting health', skillimage: 'Image', skilldescription: 'Description', energy: 'Chakra cost',
     cooldown: 'Cooldown', classes: 'Classes', target: 'Target', icon: 'Image', description: 'Description',
     amount: 'Amount', duration: 'Duration', tooltipText: 'Tooltip', tooltipTextTemplate: 'Tooltip template',
     stackTooltipTextTemplate: 'Stack tooltip', statusIcon: 'Status icon',
@@ -594,7 +594,7 @@
     }).join('');
     const passive = working.passive || {};
     const quest = passive.awakening ? SL.readQuest(passive.awakening) : null;
-    const specialFeatures = Object.keys(passive).filter(key => !['name', 'icon', 'description', 'awakening'].includes(key));
+    const specialFeatures = Object.keys(passive).filter(key => !['name', 'icon', 'description', 'awakening', 'startingHealth'].includes(key));
     const features = specialFeatures.map(key => {
       const field = builderCatalog && builderCatalog.passiveFields && builderCatalog.passiveFields[key];
       const title = key === 'awakening' ? 'Quest' : field ? field.label : humanize(key);
@@ -661,7 +661,8 @@
       : '';
     if (!passive) return `<section class="passive-section">${bar}</section>${starting}`;
     const card = `<div class="inline-card-title"><input maxlength="80" placeholder="Passive name" aria-label="Passive name" ${field(['passive', 'name'], 'text')}></div>
-      <div class="inline-character-main">${art(['passive', 'icon'], 'Passive image')}<textarea rows="3" maxlength="4000" placeholder="What does this passive do?" aria-label="Passive description" data-path="${pathAttr(['passive', 'description'])}" data-kind="text">${escapeHtml(passive.description)}</textarea></div>`;
+      <div class="inline-character-main">${art(['passive', 'icon'], 'Passive image')}<textarea rows="3" maxlength="4000" placeholder="What does this passive do?" aria-label="Passive description" data-path="${pathAttr(['passive', 'description'])}" data-kind="text">${escapeHtml(passive.description)}</textarea></div>
+      <div class="inline-character-bottom"><label title="Leave blank to start the match at full health.">Starts the match with <input type="number" min="1" max="999" step="1" placeholder="full" ${field(['passive', 'startingHealth'], 'number')}> health</label></div>`;
     if (SL && !advancedView) {
       return `<section class="passive-section">${bar}<div class="inline-passive-card">${card}${alwaysActiveSection()}</div></section>`;
     }
@@ -702,7 +703,7 @@
     form.innerHTML = `${statusBanner()}${draftNotes()}<section class="inline-character">
         <div class="inline-card-title"><input maxlength="80" placeholder="Character name" aria-label="Character name" ${field(['name'], 'text')}></div>
         <div class="inline-character-main">${art(['facePicture'], 'Portrait')}<textarea rows="5" maxlength="4000" placeholder="Character description" aria-label="Character description" data-path="${pathAttr(['characterdeescription'])}" data-kind="text">${escapeHtml(working.characterdeescription)}</textarea></div>
-        <div class="inline-character-bottom"><label>Character id <input ${isNew ? '' : 'readonly title="Ids can\'t change on a live character."'} ${field(['characterId'], 'id')}></label><label>Mission to unlock <select data-path="${pathAttr(['requiredMissionId'])}" data-kind="mission">${missionOptions.join('')}</select></label>${arcField}<label>Tags <input placeholder="none" data-path="${pathAttr(['tags'])}" data-kind="list" value="${escapeHtml((working.tags || []).join(', '))}"></label></div>
+        <div class="inline-character-bottom"><label>Character id <input ${isNew ? '' : 'readonly title="Ids can\'t change on a live character."'} ${field(['characterId'], 'id')}></label><label>Mission to unlock <select data-path="${pathAttr(['requiredMissionId'])}" data-kind="mission">${missionOptions.join('')}</select></label>${arcField}<label>Tags <input placeholder="none" data-path="${pathAttr(['tags'])}" data-kind="list" value="${escapeHtml((working.tags || []).join(', '))}"></label><label title="The most health this character can have. Characters start the match at full health unless their passive sets a starting health.">Maximum health <input type="number" min="1" max="999" step="1" placeholder="100" ${field(['maxHealth'], 'number')}></label></div>
       </section>
       ${passiveSection()}
       <section class="skills-section"><div class="inline-section-bar"><h2>Skills</h2>${builder || SL ? '<button type="button" class="button secondary" data-sl-add-skill="1">Add skill</button>' : '<span class="ce-muted">Add, remove, or reorder skills in Raw data.</span>'}</div><div class="inline-skill-grid${builder ? ' cb-skill-list' : ''}">${working.skills.map(skillCard).join('')}</div></section>${builder ? builder.datalists() : ''}`;

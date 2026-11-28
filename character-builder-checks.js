@@ -13,7 +13,7 @@
     'use strict';
 
     const CHARACTER_KEYS = ['id', 'characterId', 'name', 'facePicture', 'characterdeescription', 'skills', 'passive',
-        'tags', 'startStatuses', 'requiredMissionId', 'retired', 'arc'];
+        'tags', 'startStatuses', 'requiredMissionId', 'retired', 'arc', 'maxHealth'];
     const SKILL_KEYS_ALWAYS = ['id'];
     const EFFECT_KEYS_ALWAYS = ['type', 'metadata'];
     const STATUS_SPEC_KEYS = ['statusId', 'duration', 'fresh', 'metadata', 'scope', 'type'];
@@ -331,6 +331,21 @@
                     add('warning', where, `The description never mentions ${amount}, but the skill ${effect.type === 'heal' ? 'heals' : 'deals'} ${amount}. Check it still matches.`);
                 }
             });
+        }
+
+        // ------------------------------------------------------------ health
+        const wholeNumber = (value) => Number.isInteger(Number(value)) && Number(value) >= 1;
+        if (character.maxHealth !== undefined && (!wholeNumber(character.maxHealth) || Number(character.maxHealth) > 999)) {
+            add('error', 'Character › Maximum health', 'Maximum health must be a whole number from 1 to 999. Leave it blank for 100.');
+        }
+        const startingHealth = character.passive && character.passive.startingHealth;
+        if (startingHealth !== undefined && startingHealth !== null) {
+            const maxHealth = wholeNumber(character.maxHealth) ? Number(character.maxHealth) : 100;
+            if (!wholeNumber(startingHealth)) {
+                add('error', `Passive (${character.passive.name || 'unnamed'}) › Starting health`, 'Starting health must be a whole number of at least 1. Leave it blank to start at full health.');
+            } else if (Number(startingHealth) >= maxHealth) {
+                add('warning', `Passive (${character.passive.name || 'unnamed'}) › Starting health`, `Starting health (${startingHealth}) isn't below maximum health (${maxHealth}), so the character simply starts at full health.`);
+            }
         }
 
         // ------------------------------------------------------------ passive and starting statuses
