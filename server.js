@@ -1647,6 +1647,19 @@ const findPlayerHiddenCharacterInTeam = (team, hiddenIds) => {
     return null;
 };
 
+// Where staff may field a character hidden from players: admins in quick battles (for testing),
+// and any staff in a private game against other staff. Ladder, war and the rest refuse them.
+const STAFF_ROLE_NAMES = ['admin', 'global_moderator', 'moderator'];
+const canFieldHiddenCharacter = ({ role, mode, opponentRole = null }) => {
+    const normalizedRole = String(role || '').trim().toLowerCase();
+    if (mode === 'quick') return normalizedRole === 'admin';
+    if (mode === 'private') {
+        return STAFF_ROLE_NAMES.includes(normalizedRole) &&
+            STAFF_ROLE_NAMES.includes(String(opponentRole || '').trim().toLowerCase());
+    }
+    return false;
+};
+
 const assertTeamCanBeUsed = async (profile, team = [], userRole = 'player') => {
     if (teamHasDuplicateCharacters(team)) {
         throw new Error('Team characters must be unique.');
@@ -8695,22 +8708,21 @@ app.post('/api/team/save', requireSession, async (req, res) => {
             return res.status(403).json({ error: error.message || 'Character is locked.' });
         }
 
-        // Staff can play characters hidden from players, but never where a player would meet them:
-        // public queues refuse them, and a private game allows them only against other staff.
+        // Characters hidden from players: admins may test them in quick battles; otherwise staff
+        // use them only in private games against other staff (see canFieldHiddenCharacter).
         const hiddenInTeam = findPlayerHiddenCharacterInTeam(team, await getPlayerHiddenCharacterIds());
         if (hiddenInTeam) {
             const hiddenName = hiddenInTeam.name || hiddenInTeam.characterId;
-            let allowed = false;
+            let opponentRole = null;
             if (mode === 'private' && targetUsername) {
                 const opponent = await usersCollection.findOne(
                     { $or: [{ username: targetUsername }, { usernameLower: targetUsername.toLowerCase() }] },
                     { projection: { role: 1 } });
-                allowed = ['admin', 'global_moderator', 'moderator']
-                    .includes(String(opponent?.role || '').trim().toLowerCase());
+                opponentRole = opponent?.role || null;
             }
-            if (!allowed) {
+            if (!canFieldHiddenCharacter({ role: user.role, mode, opponentRole })) {
                 return res.status(403).json({
-                    error: `${hiddenName} is hidden from players, so staff can only use them in private games against other staff.`,
+                    error: `${hiddenName} is hidden from players, so only admins can use them in quick battles, and staff in private games against other staff.`,
                 });
             }
         }
@@ -11323,6 +11335,7 @@ module.exports = {
     recordQuestMatchResults,
     getPlayerHiddenCharacterIds,
     findPlayerHiddenCharacterInTeam,
+    canFieldHiddenCharacter,
     applyEliteBossVitality,
     ELITE_ENCOUNTER_CHANCE,
     applyMissionProgressForUsers,

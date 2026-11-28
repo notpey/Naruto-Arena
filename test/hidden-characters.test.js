@@ -76,3 +76,17 @@ test('the Tower never drafts a character hidden from players', async () => {
         assert.ok(offered.every((id) => visible.includes(id)), `${mode} draft offers only visible characters`);
     }
 });
+
+test('admins may test hidden characters in quick battles; other places keep refusing them', () => {
+    const can = server.canFieldHiddenCharacter;
+    assert.equal(can({ role: 'admin', mode: 'quick' }), true);
+    assert.equal(can({ role: 'Admin', mode: 'quick' }), true);
+    assert.equal(can({ role: 'moderator', mode: 'quick' }), false);
+    assert.equal(can({ role: 'global_moderator', mode: 'quick' }), false);
+    assert.equal(can({ role: 'player', mode: 'quick' }), false);
+    assert.equal(can({ role: 'admin', mode: 'ladder' }), false);
+    assert.equal(can({ role: 'admin', mode: 'war' }), false);
+    assert.equal(can({ role: 'moderator', mode: 'private', opponentRole: 'admin' }), true);
+    assert.equal(can({ role: 'admin', mode: 'private', opponentRole: 'player' }), false);
+    assert.equal(can({ role: 'player', mode: 'private', opponentRole: 'admin' }), false);
+});
