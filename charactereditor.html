@@ -6,7 +6,7 @@
   <title>Character Editor — Naruto-Arena ACP</title>
   <link rel="stylesheet" href="brand.css">
   <link rel="stylesheet" href="charactercreator.css">
-  <link rel="stylesheet" href="charactereditor.css?v=12">
+  <link rel="stylesheet" href="charactereditor.css?v=13">
   <script src="character-images.js?v=1"></script>
   <script src="status-display.js?v=4" defer></script>
   <script src="skill-description-format.js?v=4" defer></script>
@@ -17,7 +17,7 @@
   <script src="character-sentences.js?v=4" defer></script>
   <script src="character-rules-editor.js?v=1" defer></script>
   <script src="character-test-bench.js?v=2" defer></script>
-  <script src="charactereditor.js?v=10" defer></script>
+  <script src="charactereditor.js?v=11" defer></script>
 </head>
 <body>
   <div class="creator-shell">
@@ -29,6 +29,7 @@
       </div>
       <div class="header-actions">
         <button type="button" class="button secondary" id="new-character">New character</button>
+        <button type="button" class="button secondary" id="add-to-patch" hidden>Add to patch</button>
         <button type="button" class="button" id="save-character" disabled>Save changes</button>
         <button type="button" class="button" id="publish-draft" hidden>Publish</button>
       </div>
@@ -37,6 +38,10 @@
     <div class="creator-layout">
       <aside class="draft-sidebar" aria-label="Drafts and live roster">
         <div class="sidebar-heading">
+          <h2>Balance patch</h2>
+        </div>
+        <div class="ce-patch" id="patch-panel"><p class="empty">Loading the patch…</p></div>
+        <div class="sidebar-heading ce-roster-heading">
           <h2>Drafts</h2>
         </div>
         <div class="draft-list ce-drafts" id="drafts-list"><p class="empty">Loading drafts…</p></div>

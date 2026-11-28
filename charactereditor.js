@@ -36,7 +36,7 @@
   const raw = $('raw-json');
 
   const ARCS = (window.NarutoRosterCatalog && window.NarutoRosterCatalog.arcs) || [];
-  const ACTION_LABELS = { create: 'Created', edit: 'Edited', retire: 'Retired', restore: 'Brought back', 'code-update': 'Code update' };
+  const ACTION_LABELS = { create: 'Created', edit: 'Edited', retire: 'Retired', restore: 'Brought back', 'code-update': 'Code update', patch: 'Balance patch' };
 
   let roster = [];
   let revisions = {};
@@ -50,6 +50,8 @@
   let isNew = false;
   let draftMeta = null;
   let drafts = [];
+  let patch = [];        // the shared balance patch: [{ characterId, character, stale, ... }]
+  let inPatch = null;    // the open character's patch entry, when it has one
   let builder = null;
   // The sentence view is the default; the full block builder is an owner-only Advanced view.
   let advancedView = false;
@@ -197,15 +199,19 @@
     badge.hidden = !count;
     badge.textContent = String(count);
     saveButton.hidden = !working;
-    saveButton.disabled = busy || !working || !count;
-    saveButton.textContent = busy ? 'Saving…' : isNew ? 'Save draft' : count ? `Save ${count} change${count === 1 ? '' : 's'}` : 'Save changes';
+    saveButton.disabled = busy || !working || (!count && !inPatch?.stale);
+    saveButton.textContent = busy ? 'Saving…' : isNew ? 'Save draft' : inPatch ? 'Update patch' : count ? `Save ${count} change${count === 1 ? '' : 's'}` : 'Save changes';
+    const addButton = $('add-to-patch');
+    addButton.hidden = !working || isNew || Boolean(inPatch) || Boolean(original?.retired);
+    addButton.disabled = busy || !count;
     $('revert-character').hidden = !count;
     $('publish-draft').hidden = !isNew;
     $('publish-draft').disabled = busy;
-    const savedState = isNew ? 'draft, not live' : original?.retired ? 'retired' : hiddenFromPlayers(original?.characterId) ? 'saved · staff only' : 'saved and live';
+    const savedState = isNew ? 'draft, not live' : inPatch ? 'in the balance patch, not live yet' : original?.retired ? 'retired' : hiddenFromPlayers(original?.characterId) ? 'saved · staff only' : 'saved and live';
     if (!busy && working) setState(count ? `${count} unsaved change${count === 1 ? '' : 's'}` : `${working.name} · ${savedState}`);
     renderList();
     renderDrafts();
+    renderPatch();
     document.querySelectorAll('[data-stale-hint]').forEach(node => { node.hidden = !staleDescriptions().includes(Number(node.dataset.staleHint)); });
   }
 
@@ -217,7 +223,7 @@
     const dirtyId = working && !isNew && changes().length ? original.characterId : '';
     list.innerHTML = visible.map(c => `<button type="button" class="draft-item ce-roster-item${working && !isNew && c.characterId === original.characterId ? ' active' : ''}${c.retired ? ' is-retired' : ''}" data-character-id="${escapeHtml(c.characterId)}">
       <img src="${escapeHtml(imageSrc(c.facePicture))}" alt="" loading="lazy">
-      <span><strong>${escapeHtml(c.name)}${c.characterId === dirtyId ? ' <span class="ce-dirty-dot" title="Unsaved changes">●</span>' : ''}</strong><small>${escapeHtml(c.characterId)}${c.retired ? ' · retired' : hiddenFromPlayers(c.characterId) ? ' · staff only' : c.requiredMissionId ? ' · mission unlock' : ''}</small></span>
+      <span><strong>${escapeHtml(c.name)}${c.characterId === dirtyId ? ' <span class="ce-dirty-dot" title="Unsaved changes">●</span>' : ''}</strong><small>${escapeHtml(c.characterId)}${patchEntry(c.characterId) ? ' · in patch' : ''}${c.retired ? ' · retired' : hiddenFromPlayers(c.characterId) ? ' · staff only' : c.requiredMissionId ? ' · mission unlock' : ''}</small></span>
     </button>`).join('');
     list.querySelectorAll('img').forEach(img => img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true }));
   }
@@ -236,6 +242,126 @@
     try { drafts = (await request('/api/admin/editor-drafts')).drafts || []; }
     catch (_) { drafts = []; }
     renderDrafts();
+  }
+
+  // ---------- balance patch ----------
+  // Live characters' changes wait here, then all go live together when the patch is published.
+  const patchEntry = characterId => patch.find(entry => entry.characterId === characterId) || null;
+  const liveVersion = characterId => roster.find(c => c.characterId === characterId) || null;
+  function patchChangeCount(entry) {
+    const live = liveVersion(entry.characterId);
+    return live ? diff(live, entry.character, [], []).length : 0;
+  }
+  function renderPatch() {
+    const box = $('patch-panel');
+    if (!box) return;
+    if (!patch.length) {
+      box.innerHTML = '<p class="empty">Nothing waiting. Open a live character, make your changes, then press <strong>Add to patch</strong> instead of Save.</p>';
+      return;
+    }
+    const openId = working && !isNew && original ? original.characterId : '';
+    const blocked = patch.some(entry => entry.stale || entry.missing);
+    box.innerHTML = `<div class="draft-list ce-patch-list">${patch.map(entry => {
+      const live = liveVersion(entry.characterId);
+      const count = patchChangeCount(entry);
+      const note = entry.missing ? 'no longer in the roster' : entry.stale ? 'saved live since · review' : `${count} change${count === 1 ? '' : 's'} · ${entry.updatedBy || entry.addedBy || ''}`;
+      const face = (live && live.facePicture) || entry.character.facePicture;
+      return `<button type="button" class="draft-item ce-roster-item${entry.characterId === openId ? ' active' : ''}" data-patch-id="${escapeHtml(entry.characterId)}">
+        ${face ? `<img src="${escapeHtml(imageSrc(face))}" alt="" loading="lazy">` : '<span class="ce-initial" aria-hidden="true">?</span>'}
+        <span><strong>${escapeHtml(entry.character.name || entry.characterId)}${entry.characterId === openId && changes().length ? ' <span class="ce-dirty-dot" title="Not in the patch yet">●</span>' : ''}</strong><small class="${entry.stale || entry.missing ? 'ce-patch-warn' : ''}">${escapeHtml(note)}</small></span>
+      </button>`;
+    }).join('')}</div>
+      <div class="ce-patch-actions">
+        <button type="button" class="button" id="publish-patch"${busy || blocked ? ' disabled' : ''}>Publish patch</button>
+        <button type="button" class="text-button danger" id="discard-patch"${busy ? ' disabled' : ''}>Discard</button>
+      </div>
+      <p class="ce-patch-hint">${blocked ? 'Review the characters marked above before publishing.' : `${patch.length} character${patch.length === 1 ? '' : 's'} go${patch.length === 1 ? 'es' : ''} live together.`}</p>`;
+    box.querySelectorAll('img').forEach(img => img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true }));
+  }
+  async function loadPatch() {
+    try { patch = (await request('/api/admin/balance-patch')).entries || []; }
+    catch (_) { patch = []; }
+    renderPatch();
+  }
+  function checksAllowSave(verb) {
+    const problems = currentChecks.filter(issue => issue.level === 'error').length;
+    if (problems && !confirm(`The Checks tab found ${problems} problem${problems === 1 ? '' : 's'} the engine will ignore or misread. ${verb} anyway?`)) { setView('checks'); return false; }
+    return true;
+  }
+  // Adds the open live character's changes to the patch, or updates its patch version.
+  async function saveToPatch() {
+    if (!working || isNew || busy) return;
+    if (view === 'raw' && raw.dataset.dirty === 'true') { setState('Apply or discard your Raw data edits first.', 'error'); return; }
+    const adding = !inPatch;
+    if (!checksAllowSave(adding ? 'Add to the patch' : 'Update the patch')) return;
+    busy = true;
+    refreshStatus();
+    setState(adding ? 'Adding to the patch…' : 'Updating the patch…');
+    try {
+      const data = await request(`/api/admin/balance-patch/${encodeURIComponent(original.characterId)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ character: working, baseRevision: revisions[original.characterId] || '' }) });
+      patch = data.entries || [];
+      inPatch = patchEntry(original.characterId);
+      original = clone(working);
+      busy = false;
+      renderAll();
+      setState(adding ? `Added ${working.name} to the balance patch. Nothing changes in the game until the patch is published.`
+        : `Updated ${working.name} in the balance patch.`, 'success');
+    } catch (error) {
+      busy = false;
+      refreshStatus();
+      setState(error.message || 'The patch could not be saved.', 'error');
+    }
+  }
+  async function removeFromPatch() {
+    if (!inPatch || busy) return;
+    const name = working.name;
+    if (!confirm(`Take ${name} out of the balance patch? Their patch changes are thrown away; the live version stays as it is.`)) return;
+    try {
+      patch = (await request(`/api/admin/balance-patch/${encodeURIComponent(inPatch.characterId)}`, { method: 'DELETE' })).entries || [];
+      select(inPatch.characterId);
+      setState(`Took ${name} out of the balance patch.`, 'success');
+    } catch (error) {
+      setState(error.message, 'error');
+    }
+  }
+  async function publishPatch() {
+    if (busy || !patch.length) return;
+    if (working && changes().length) { setState(inPatch ? 'Update the patch or discard your changes before publishing.' : 'Save or discard your changes to the open character before publishing.', 'error'); return; }
+    const names = patch.map(entry => entry.character.name || entry.characterId);
+    const list = names.length > 6 ? `${names.slice(0, 6).join(', ')} and ${names.length - 6} more`
+      : names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
+    if (!confirm(`Publish the balance patch?\n\n${list} change${names.length === 1 ? 's' : ''} at once for every new match. Matches in progress finish on the old version.`)) return;
+    busy = true;
+    refreshStatus();
+    setState('Publishing the patch…');
+    try {
+      const data = await request('/api/admin/balance-patch/publish', { method: 'POST' });
+      const openId = working && !isNew && original ? original.characterId : '';
+      await loadRoster();
+      await loadPatch();
+      busy = false;
+      if (openId && liveVersion(openId)) select(openId); else renderAll();
+      setState(`Balance patch published: ${data.published.length} character${data.published.length === 1 ? '' : 's'} changed for new matches.`, 'success');
+    } catch (error) {
+      busy = false;
+      await loadPatch();
+      refreshStatus();
+      setState(error.message || 'The patch could not be published.', 'error');
+    }
+  }
+  async function discardPatch() {
+    if (busy || !patch.length) return;
+    if (!confirm(`Discard the whole balance patch (${patch.length} character${patch.length === 1 ? '' : 's'})? This can't be undone. The live game isn't affected.`)) return;
+    try {
+      await request('/api/admin/balance-patch', { method: 'DELETE' });
+      const wasOpen = inPatch && inPatch.characterId;
+      patch = [];
+      if (wasOpen) select(wasOpen); else refreshStatus();
+      setState('Balance patch discarded.', 'success');
+    } catch (error) {
+      setState(error.message, 'error');
+    }
   }
 
   // ---------- edit form ----------
@@ -618,6 +744,11 @@
   }
   function statusBanner() {
     if (isNew) return `<p class="ce-status is-draft"><span><strong>Draft.</strong> Not in the game yet: save as often as you like, then Publish to add it to the roster as staff only. Players can't see it until you release it.</span></p>`;
+    if (inPatch) {
+      const count = patchChangeCount({ characterId: original.characterId, character: original });
+      const live = liveVersion(original.characterId);
+      return `<p class="ce-status is-patch"><span><strong>In the balance patch.</strong> ${count} change${count === 1 ? '' : 's'} from the live version, waiting to go live with the rest of the patch. Edits here update the patch, not the game.${inPatch.stale ? ` <em>Someone saved ${escapeHtml(live ? live.name : 'this character')} live after it was added. Check History, then press Update patch to keep this version.</em>` : ''}</span><button type="button" class="button secondary" id="remove-from-patch">Take out of patch</button></p>`;
+    }
     if (original?.retired) return `<p class="ce-status is-retired"><span><strong>Retired.</strong> Hidden everywhere and can't be picked. Saved teams and match history that use them are untouched.</span><button type="button" class="button secondary" id="restore-character">Bring back</button></p>`;
     if (accessPolicies && hiddenFromPlayers(original.characterId)) return `<p class="ce-status is-staff"><span><strong>Staff only.</strong> Players can't see or pick this character yet.</span><button type="button" class="button secondary" id="release-character">Release to players</button></p>`;
     return '';
@@ -724,12 +855,21 @@
     preview.querySelectorAll('img').forEach(image => image.addEventListener('error', () => { if (image.parentElement) image.parentElement.textContent = image.alt; }, { once: true }));
   }
 
+  function changeTable(list) {
+    return `<table class="ce-change-table"><thead><tr><th>What</th><th>Before</th><th>After</th></tr></thead><tbody>${list.map(change => `<tr><td>${escapeHtml(labelFor(change.path))}</td><td class="ce-before">${escapeHtml(formatValue(change.before))}</td><td class="ce-after">${escapeHtml(formatValue(change.after))}</td></tr>`).join('')}</tbody></table>`;
+  }
   function renderChanges() {
     const list = changes();
-    if (!list.length) { changesContent.innerHTML = '<p class="ce-muted">No unsaved changes.</p>'; return; }
+    // In the patch: what publishing will change, compared with the live version.
+    const live = inPatch ? liveVersion(original.characterId) : null;
+    const fromLive = live ? diff(live, working, [], []) : [];
+    const subtitle = document.querySelector('[data-panel="changes"] .view-heading p');
+    if (subtitle) subtitle.textContent = live ? 'Edits not yet in the patch, then everything the patch changes when it is published.' : 'Everything that will go live when you save.';
+    const patchSection = live ? `<h3 class="ce-changes-sub">When the patch is published (compared with live)</h3>${fromLive.length ? changeTable(fromLive) : '<p class="ce-muted">Same as the live version.</p>'}` : '';
+    if (!list.length) { changesContent.innerHTML = `${live ? '<h3 class="ce-changes-sub">Not in the patch yet</h3>' : ''}<p class="ce-muted">No unsaved changes.</p>${patchSection}`; return; }
     const stale = staleDescriptions();
     changesContent.innerHTML = `${stale.length ? `<p class="ce-warning">Numbers changed on ${stale.map(i => `<strong>${escapeHtml(working.skills[i].name)}</strong>`).join(', ')} but the description didn't. Check it still matches before saving.</p>` : ''}
-      <table class="ce-change-table"><thead><tr><th>What</th><th>Before</th><th>After</th></tr></thead><tbody>${list.map(change => `<tr><td>${escapeHtml(labelFor(change.path))}</td><td class="ce-before">${escapeHtml(formatValue(change.before))}</td><td class="ce-after">${escapeHtml(formatValue(change.after))}</td></tr>`).join('')}</tbody></table>`;
+      ${live ? '<h3 class="ce-changes-sub">Not in the patch yet</h3>' : ''}${changeTable(list)}${patchSection}`;
   }
 
   function setView(next) {
@@ -762,7 +902,7 @@
     $('rules-tab').hidden = !technical;
     $('bench-tab').hidden = !technical;
     if (!technical && ['raw', 'rules', 'bench'].includes(view)) view = 'edit';
-    $('delete-character').hidden = !working || isNew || Boolean(original?.retired);
+    $('delete-character').hidden = !working || isNew || Boolean(original?.retired) || Boolean(inPatch);
     $('discard-draft').hidden = !working || !isNew;
     if (working) renderForm();
     setView(view);
@@ -799,8 +939,10 @@
   function select(characterId) {
     const found = roster.find(c => c.characterId === characterId);
     if (!found) { setState(`No character with id ${characterId}.`, 'error'); return; }
-    original = clone(found);
-    working = clone(found);
+    // A character in the balance patch opens on its patch version.
+    inPatch = patchEntry(characterId);
+    original = clone(inPatch ? inPatch.character : found);
+    working = clone(original);
     isNew = false;
     draftMeta = null;
     const url = new URL(location.href); url.searchParams.set('character', characterId); url.searchParams.delete('draft'); history.replaceState(null, '', url);
@@ -809,6 +951,7 @@
   }
   function showDraft(draft) {
     draftMeta = { id: draft.id, notes: draft.notes, problems: draft.problems || [], source: draft.source };
+    inPatch = null;
     original = clone(draft.character);
     working = clone(draft.character);
     isNew = true;
@@ -1025,6 +1168,7 @@
     const builderButton = event.target.closest('button[data-bact]');
     if (builder && builderButton) { builder.action(builderButton); return; }
     if (event.target.id === 'restore-character') { restoreCharacter(); return; }
+    if (event.target.id === 'remove-from-patch') { removeFromPatch(); return; }
     if (event.target.id === 'release-character') { releaseCharacter(); return; }
     if (event.target.id === 'toggle-passive') {
       if (working.passive) {
@@ -1180,6 +1324,7 @@
     if (!String(working.name || '').trim()) { setState('Give the character a name before saving.', 'error'); return; }
     if (view === 'raw' && raw.dataset.dirty === 'true') { setState('Apply or discard your Raw data edits first.', 'error'); return; }
     if (isNew) { await saveDraft(); return; }
+    if (inPatch) { await saveToPatch(); return; }
     const problems = currentChecks.filter(issue => issue.level === 'error').length;
     if (problems && !confirm(`The Checks tab found ${problems} problem${problems === 1 ? '' : 's'} the engine will ignore or misread. Save anyway?`)) {
       setView('checks');
@@ -1356,6 +1501,15 @@ They disappear from character selection, the shop, missions and the Tower for ev
     if (confirmLeave()) openDraft(item.dataset.draftId);
   });
   $('publish-draft').addEventListener('click', publishDraft);
+  $('add-to-patch').addEventListener('click', saveToPatch);
+  $('patch-panel').addEventListener('click', event => {
+    if (event.target.closest('#publish-patch')) { publishPatch(); return; }
+    if (event.target.closest('#discard-patch')) { discardPatch(); return; }
+    const item = event.target.closest('[data-patch-id]');
+    if (!item || (working && !isNew && original && item.dataset.patchId === original.characterId)) return;
+    if (!liveVersion(item.dataset.patchId)) { setState("That character is no longer in the roster. Discard the patch to clear it.", 'error'); return; }
+    if (confirmLeave()) select(item.dataset.patchId);
+  });
   $('discard-draft').addEventListener('click', discardDraft);
   $('refresh-roster').addEventListener('click', async () => {
     if (!confirmLeave()) return;
@@ -1400,7 +1554,7 @@ They disappear from character selection, the shop, missions and the Tower for ev
   window.addEventListener('beforeunload', event => { if (working && changes().length) { event.preventDefault(); event.returnValue = ''; } });
 
   (async () => {
-    await Promise.all([loadRoster(), loadMissions(), loadAccess(), loadCatalog(), loadDrafts()]);
+    await Promise.all([loadRoster(), loadMissions(), loadAccess(), loadCatalog(), loadDrafts(), loadPatch()]);
     setupBuilder();
     if (window.CharacterRulesEditor) {
       rulesEditor = window.CharacterRulesEditor.mount({ container: $('rules-content'), getWorking: () => working,

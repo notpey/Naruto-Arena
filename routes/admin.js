@@ -7,6 +7,7 @@ const { getBuilderCatalog } = require('../data/builder');
 const { checkCharacter } = require('../character-builder-checks.js');
 const { conceptToCharacter } = require('../services/conceptToCharacter.js');
 const { runTestBench } = require('../services/testBench.js');
+const { BALANCE_PATCH_KEY, buildPatchedRoster, patchEntries } = require('../services/balancePatch.js');
 
 module.exports = function(context) {
     const router = express.Router();
@@ -969,6 +970,113 @@ module.exports = function(context) {
         } catch (error) {
             console.error('Editor draft delete error:', error);
             return res.status(500).json({ error: 'Unable to delete the draft.' });
+        }
+    });
+
+    // ---------- balance patch ----------
+    // One shared patch: admins add live characters' changes to it, then publish them all at once.
+    router.use('/balance-patch', (req, res, next) => {
+        if (!isAdminRequest(req)) return res.status(403).json({ error: 'Admin access required.' });
+        if (!appStateCollection) return res.status(503).json({ error: 'Patch storage is unavailable.' });
+        next();
+    });
+    const readPatch = async () => patchEntries(await appStateCollection.findOne({ key: BALANCE_PATCH_KEY }));
+    const publicPatch = (entries) => {
+        const live = getCharactersList();
+        return entries.map((entry) => {
+            const current = live.find((character) => character?.characterId === entry.characterId);
+            return {
+                characterId: entry.characterId, character: entry.character, baseRevision: entry.baseRevision || '',
+                addedBy: entry.addedBy || '', updatedBy: entry.updatedBy || '', addedAt: entry.addedAt, updatedAt: entry.updatedAt,
+                stale: Boolean(current && entry.baseRevision && characterRevision(current) !== entry.baseRevision),
+                missing: !current,
+            };
+        });
+    };
+    router.get('/balance-patch', async (req, res) => {
+        try {
+            return res.json({ ok: true, entries: publicPatch(await readPatch()) });
+        } catch (error) {
+            console.error('Balance patch load error:', error);
+            return res.status(500).json({ error: 'Unable to load the balance patch.' });
+        }
+    });
+    // Body: { character, baseRevision }. baseRevision is the live version the change was made on.
+    router.put('/balance-patch/:characterId', async (req, res) => {
+        const characterId = String(req.params.characterId || '').trim();
+        const character = req.body?.character;
+        const current = getCharactersList().find((entry) => entry?.characterId === characterId);
+        if (!current) return res.status(404).json({ error: 'Only live characters can go in the balance patch.' });
+        if (!character || typeof character !== 'object' || character.characterId !== characterId) {
+            return res.status(400).json({ error: 'A live character’s id can’t change.' });
+        }
+        const errors = validateCharacterPayload(character);
+        if (errors.length) return res.status(400).json({ error: errors.join(' '), errors });
+        const baseRevision = String(req.body?.baseRevision || '').trim() || characterRevision(current);
+        try {
+            const existing = (await readPatch()).find((entry) => entry.characterId === characterId);
+            const now = new Date();
+            await appStateCollection.updateOne({ key: BALANCE_PATCH_KEY }, {
+                $set: {
+                    key: BALANCE_PATCH_KEY,
+                    [`entries.${characterId}`]: {
+                        characterId, character, baseRevision,
+                        addedBy: existing?.addedBy || req.authUser.username, addedAt: existing?.addedAt || now,
+                        updatedBy: req.authUser.username, updatedAt: now,
+                    },
+                    updatedAt: now,
+                },
+            }, { upsert: true });
+            return res.json({ ok: true, entries: publicPatch(await readPatch()), checks: checksFor(character) });
+        } catch (error) {
+            console.error('Balance patch save error:', error);
+            return res.status(500).json({ error: 'Unable to save to the balance patch.' });
+        }
+    });
+    router.delete('/balance-patch/:characterId', async (req, res) => {
+        const characterId = String(req.params.characterId || '').trim();
+        try {
+            await appStateCollection.updateOne({ key: BALANCE_PATCH_KEY },
+                { $unset: { [`entries.${characterId}`]: '' }, $set: { updatedAt: new Date() } });
+            return res.json({ ok: true, entries: publicPatch(await readPatch()) });
+        } catch (error) {
+            console.error('Balance patch remove error:', error);
+            return res.status(500).json({ error: 'Unable to take that character out of the patch.' });
+        }
+    });
+    router.delete('/balance-patch', async (req, res) => {
+        try {
+            await appStateCollection.deleteOne({ key: BALANCE_PATCH_KEY });
+            return res.json({ ok: true, entries: [] });
+        } catch (error) {
+            console.error('Balance patch discard error:', error);
+            return res.status(500).json({ error: 'Unable to discard the balance patch.' });
+        }
+    });
+    // Every patched character goes live in one roster update, or none do.
+    router.post('/balance-patch/publish', async (req, res) => {
+        try {
+            const entries = await readPatch();
+            let published = [];
+            await applyCharacterUpdate((currentCharacters) => {
+                const { next, problems } = buildPatchedRoster(currentCharacters, entries,
+                    { revisionOf: characterRevision, validate: validateCharacterPayload });
+                if (!next) throw Object.assign(httpError(409, problems.join(' ')), { problems });
+                published = entries.map((entry) => entry.characterId);
+                return next;
+            }, { savedBy: req.authUser.username, action: 'patch' });
+            await appStateCollection.updateOne({ key: BALANCE_PATCH_KEY }, {
+                $unset: Object.fromEntries(published.map((id) => [`entries.${id}`, ''])),
+                $set: { updatedAt: new Date() },
+            });
+            const live = getCharactersList();
+            const revisions = Object.fromEntries(published.map((id) =>
+                [id, characterRevision(live.find((entry) => entry?.characterId === id))]));
+            return res.json({ ok: true, published, revisions });
+        } catch (error) {
+            if (error.status) return res.status(error.status).json({ error: error.message, problems: error.problems || [] });
+            console.error('Balance patch publish error:', error);
+            return res.status(500).json({ error: 'Unable to publish the balance patch.' });
         }
     });
 

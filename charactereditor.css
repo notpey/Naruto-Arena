@@ -390,3 +390,19 @@
 .inline-editor .rr-add-rule:hover { background: #eef4fc; border-color: #2d5a94; }
 .inline-editor .rr-item input[placeholder="no limit"] { width: 84px; }
 .tb-status strong, .tb-turnbar strong { color: #1e344e !important; }
+
+/* Balance patch: live characters' changes waiting to go live together. */
+.ce-patch { margin-bottom: 18px; }
+.ce-patch .empty { font-size: 13px; line-height: 1.45; }
+.ce-patch .empty strong { color: #f6c38a !important; }
+.ce-patch-list { max-height: 240px; }
+.ce-patch-warn { color: #f19b96 !important; }
+.ce-patch-actions { display: flex; align-items: center; gap: 14px; padding: 10px 10px 0; }
+.ce-patch-actions .button { min-height: 36px; padding: 7px 14px; font-size: 12px; }
+.ce-patch-actions .button:disabled { opacity: .45; cursor: not-allowed; }
+.ce-patch-hint { margin: 6px 10px 0; color: #aeb7c4 !important; font-size: 12px; line-height: 1.4; }
+.ce-status.is-patch { border-color: #8a5a2b; background: #261c14; }
+.ce-status.is-patch strong { color: #f6c38a !important; }
+.ce-status.is-patch em { display: block; margin-top: 4px; color: #f19b96; font-style: normal; font-weight: 700; }
+.ce-changes-sub { margin: 18px 0 8px; color: #f3eadb !important; font-size: 13px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; text-shadow: none !important; }
+.ce-changes-sub:first-child { margin-top: 0; }
