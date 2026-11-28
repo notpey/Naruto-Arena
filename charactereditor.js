@@ -464,7 +464,8 @@
   // Plain lines for everyday mechanics; anything else is a "special" card with only its numbers editable.
   function slContext(skill) { return SL.contextFor(working, skill); }
   function whoOptions(field, ctx) {
-    return SL.WHO.filter(who => !(field.exclude || []).includes(who.id))
+    const excluded = SL.excludedWho ? SL.excludedWho(field) : (field.exclude || []);
+    return SL.WHO.filter(who => !excluded.includes(who.id))
       .map(who => ({ id: who.id, label: who.label.replace('{name}', ctx.name) }));
   }
   function slBlank(field, value, at, ctx) {
@@ -474,6 +475,7 @@
       return `<span class="sl-turns">for <input type="number" class="sl-num" ${data} value="${escapeHtml(value ?? 1)}" min="1" max="99" aria-label="Turns"> ${Number(value) === 1 ? 'turn' : 'turns'}${Number(value) >= 99 ? ' (permanent)' : ''}</span>`;
     }
     if (field.kind === 'label') return `<strong class="sl-fixed">${escapeHtml(value || '')}</strong>`;
+    if (field.kind === 'image') return `<span class="sl-image">${art(at.concat(field.path), field.label)}</span>`;
     let options;
     if (field.kind === 'skill') {
       options = [
@@ -550,8 +552,15 @@
     const found = SL.readEffect(effect);
     const moves = `${j > 0 ? `<button type="button" class="cb-link" data-sl-move="${pathAttr(at)}" data-dir="-1" aria-label="Move line ${j + 1} up">Up</button>` : ''}${j < count - 1 ? `<button type="button" class="cb-link" data-sl-move="${pathAttr(at)}" data-dir="1" aria-label="Move line ${j + 1} down">Down</button>` : ''}`;
     const remove = `<button type="button" class="cb-link cb-danger" data-sl-remove="${pathAttr(at)}" aria-label="Remove line ${j + 1}">Remove</button>`;
-    const body = found ? `<span class="sl-sentence">${slSentence(SL.BY_ID[found.sentence], found.values, at, ctx)}</span>` : `<div class="sl-special">${slSpecial(effect, at)}</div>`;
-    return `<li class="sl-line${found ? '' : ' is-special'}"><span class="sl-index">${j + 1}</span><div class="sl-body">${body}</div><span class="sl-actions">${moves}${remove}</span></li>`;
+    const delay = found && found.values.delay ? found.values.delay : 0;
+    const when = found && (delay || SL.canDelay(found.sentence))
+      ? `<select class="sl-select sl-delay" data-sl-delay="${pathAttr(at)}" aria-label="When line ${j + 1} happens">${SL.DELAYS.map(option => `<option value="${option.id}"${Number(option.id) === delay ? ' selected' : ''}>${escapeHtml(option.label)}</option>`).join('')}${delay > 3 ? `<option value="${delay}" selected>In ${delay} turns:</option>` : ''}</select> `
+      : '';
+    const body = found ? `<span class="sl-sentence">${when}${slSentence(SL.BY_ID[found.sentence], found.values, at, ctx)}</span>` : `<div class="sl-special">${slSpecial(effect, at)}</div>`;
+    const invisible = effect && effect.type === 'apply_status'
+      ? `<label class="sl-check sl-invisible" title="Hide this effect from the other team (See invisible skills still shows it)."><input type="checkbox" data-sl-invisible="${pathAttr(at)}" ${SL.isInvisible(effect) ? 'checked' : ''}>Invisible</label>`
+      : '';
+    return `<li class="sl-line${found ? '' : ' is-special'}"><span class="sl-index">${j + 1}</span><div class="sl-body">${body}</div><span class="sl-actions">${invisible}${moves}${remove}</span></li>`;
   }
   function slAddPicker(attrs, filter) {
     const groups = {};
@@ -571,10 +580,74 @@
   function skillExtras(skill, i) {
     const flag = (key, label) => `<label class="sl-check"><input type="checkbox" data-path="${pathAttr(['skills', i, key])}" data-kind="flag" ${skill[key] ? 'checked' : ''}>${escapeHtml(label)}</label>`;
     const number = (key, label, hint) => `<label class="sl-extra-num">${escapeHtml(label)}<input type="number" class="sl-num" min="0" max="20" placeholder="${escapeHtml(hint)}" data-path="${pathAttr(['skills', i, key])}" data-kind="number" value="${escapeHtml(skill[key] ?? '')}"></label>`;
+    const actor = skill.actorCondition || {};
+    const targeting = skill.targetCondition || {};
+    const statuses = characterStatuses();
+    const statusSelect = (key, label, value) => `<label class="sl-extra-num">${escapeHtml(label)} <select class="sl-select" data-sl-cond="${i}" data-cond-place="actorCondition" data-cond-key="${key}">
+      <option value="">(no rule)</option>${statusOptions(statuses, value)}</select></label>`;
+    const statusChecks = (key, label) => {
+      const chosen = Array.isArray(targeting[key]) ? targeting[key] : [];
+      const list = statuses.concat(chosen.filter(id => !statuses.some(entry => entry.id === id)).map(id => ({ id, label: `${humanId(id)} (not made by ${working.name || 'this character'})` })));
+      return `<fieldset class="sl-cond-list"><legend>${escapeHtml(label)}</legend>${list.length ? list.map(entry => `<label class="sl-check"><input type="checkbox" data-sl-cond="${i}" data-cond-place="targetCondition" data-cond-key="${key}" value="${escapeHtml(entry.id)}" ${chosen.includes(entry.id) ? 'checked' : ''}>${escapeHtml(entry.label)}</label>`).join('') : '<span class="ce-muted">This character has no statuses yet.</span>'}</fieldset>`;
+    };
+    const notAffected = `<label class="sl-check"><input type="checkbox" data-sl-cond="${i}" data-cond-place="targetCondition" data-cond-key="notAffectedByThisSkill" ${targeting.notAffectedByThisSkill ? 'checked' : ''}>Can't be used on a target already affected by it</label>`;
     return `<details class="inline-skill-more sl-extras" data-open-key="skills.${i}.extras"><summary>Extras</summary><div class="sl-extras-body">
       ${number('maxUses', 'Uses per match', 'no limit')}${number('startingCooldown', 'Starts on cooldown for', '0')}
       ${flag('cannotBeCountered', "Can't be countered")}${flag('ignoreInvulnerability', 'Ignores invulnerability')}${flag('hiddenFromSelectionViewer', 'Alternate form (hidden on selection)')}
+      ${flag('invisible', 'Invisible (everything it applies is hidden from the other team)')}
+      <div class="sl-extras-rules"><strong>When it can be used</strong>
+        ${statusSelect('statusId', `Only while ${slContext(skill).name} has`, actor.statusId)}
+        ${statusSelect('missingStatusId', `Not while ${slContext(skill).name} has`, actor.missingStatusId)}
+      </div>
+      <div class="sl-extras-rules"><strong>Who it can target</strong>
+        ${notAffected}
+        ${statusChecks('statusIdsAny', 'Only characters affected by any of')}
+        ${statusChecks('missingStatusIdsAny', 'Not characters affected by any of')}
+      </div>
     </div></details>`;
+  }
+  // Every status this character's skills, passive and starting statuses create, named for the
+  // skill they come from: "Sand Shield (from Sand Shield)".
+  function characterStatuses() {
+    const found = [];
+    const visit = (value, from) => {
+      if (Array.isArray(value)) { value.forEach(entry => visit(entry, from)); return; }
+      if (!value || typeof value !== 'object') return;
+      if (typeof value.statusId === 'string' && value.statusId && (value.type === 'apply_status' || value.metadata) && !found.some(entry => entry.id === value.statusId)) {
+        const name = humanId(value.statusId);
+        found.push({ id: value.statusId, label: from && from !== name ? `${name} (from ${from})` : name });
+      }
+      Object.values(value).forEach(entry => visit(entry, from));
+    };
+    (working.skills || []).forEach(skill => visit(skill.effects, skill.name));
+    if (working.passive) visit(working.passive, working.passive.name);
+    visit(working.startStatuses, 'starting status');
+    return found;
+  }
+  function statusOptions(statuses, value) {
+    const list = value && !statuses.some(entry => entry.id === value) ? [{ id: value, label: `${humanId(value)} (not made by this character)` }, ...statuses] : statuses;
+    return list.map(entry => `<option value="${escapeHtml(entry.id)}"${entry.id === value ? ' selected' : ''}>${escapeHtml(entry.label)}</option>`).join('');
+  }
+  // Writes one part of a skill's "When it can be used" or "Who it can target" rules, keeping the rest.
+  function slCondition(target) {
+    const skill = working.skills[Number(target.dataset.slCond)];
+    if (!skill) return;
+    const place = target.dataset.condPlace;
+    const key = target.dataset.condKey;
+    const condition = { ...(skill[place] || {}) };
+    if (target.type === 'checkbox' && key === 'notAffectedByThisSkill') {
+      if (target.checked) condition[key] = true; else delete condition[key];
+    } else if (target.type === 'checkbox') {
+      const list = new Set(Array.isArray(condition[key]) ? condition[key] : []);
+      if (target.checked) list.add(target.value); else list.delete(target.value);
+      if (list.size) condition[key] = Array.from(list); else delete condition[key];
+    } else if (target.value) {
+      condition[key] = target.value;
+    } else {
+      delete condition[key];
+    }
+    if (Object.keys(condition).length) skill[place] = condition; else delete skill[place];
+    refreshStatus();
   }
   // Passive: permanent bonuses as "always active" lines; its other mechanics as special cards.
   function alwaysActiveSection() {
@@ -1049,6 +1122,7 @@
   }
   form.addEventListener('input', event => {
     const target = event.target;
+    if (target.dataset.slDelay || target.dataset.slInvisible || target.dataset.slCond !== undefined) return;
     if (target.dataset.sl) { slInput(target); return; }
     if (target.dataset.slQuestField) {
       const key = target.dataset.slQuestField;
@@ -1080,7 +1154,7 @@
     if (!target.dataset.path) return;
     const path = readInput(target);
     if (target.tagName === 'TEXTAREA') { target.style.height = 'auto'; target.style.height = `${target.scrollHeight + 2}px`; }
-    if (path && ['skillimage', 'facePicture', 'icon', 'statusIcon'].includes(path[path.length - 1])) updateArt(path);
+    if (path && ['skillimage', 'facePicture', 'icon', 'statusIcon', 'facePictureOverride'].includes(path[path.length - 1])) updateArt(path);
     if (path && path.join('.') === 'skills.' + path[1] + '.name') {
       const order = target.closest('[data-skill]');
       if (order) order.setAttribute('aria-label', target.value);
@@ -1090,6 +1164,19 @@
   form.addEventListener('toggle', event => { if (event.target.open) fitTextareas(event.target); }, true);
   form.addEventListener('change', event => {
     const target = event.target;
+    if (target.dataset.slDelay) {
+      const at = JSON.parse(target.dataset.slDelay);
+      const list = getAt(working, at.slice(0, -1));
+      if (Array.isArray(list) && SL.setDelay(list, Number(at[at.length - 1]), Number(target.value), slContext(working.skills[at[1]]))) rerenderForm();
+      return;
+    }
+    if (target.dataset.slInvisible) {
+      const at = JSON.parse(target.dataset.slInvisible);
+      SL.setInvisible(getAt(working, at), target.checked, working.skills[at[1]]);
+      refreshStatus();
+      return;
+    }
+    if (target.dataset.slCond !== undefined) { slCondition(target); return; }
     if (target.dataset.slAdd !== undefined || target.dataset.slAddAlways !== undefined) {
       const id = target.value;
       target.value = '';
@@ -1200,12 +1287,13 @@
     if (field && field.kind === 'skill' && value === '__new') {
       value = newAlternateSkill(found.values.from);
       const next = { ...found.values, [target.dataset.slField]: value };
-      sentence.write(effect, next, found.values, slContext(working.skills[at[1]]));
+      SL.writeLine(effect, next, found.values, slContext(working.skills[at[1]]));
       rerenderForm();
       return;
     }
     const next = { ...found.values, [target.dataset.slField]: value };
-    sentence.write(effect, next, found.values, slContext(always ? {} : working.skills[at[1]]));
+    if (always) sentence.write(effect, next, found.values, slContext({}));
+    else SL.writeLine(effect, next, found.values, slContext(working.skills[at[1]]));
     if (always) {
       owner.duration = 99;
       owner.metadata = { ...effect.metadata, permanent: true, cannotBeCleansed: true };
@@ -1234,6 +1322,10 @@
     if (id === 'damagePerStack') {
       if (!ctx.stacks.length) { setState('Add a "Gain a stack" line first, so there is a stack to count.', 'error'); return null; }
       values.stack = ctx.stacks[0].id;
+    }
+    if (id === 'skillCostLess') {
+      const own = working.skills[skillIndex];
+      values.skill = (working.skills.find(skill => skill !== own && !skill.hiddenFromSelectionViewer) || own || {}).id || '';
     }
     if (id === 'transform') {
       const own = working.skills[skillIndex];

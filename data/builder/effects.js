@@ -27,7 +27,7 @@ const EFFECT_TYPES = {
         settings: ['afflictionDamage', 'ignoreDamageReduction', 'ignoreDestructibleDefense', 'skillClasses',
             'bonusPerStatusMetadata', 'executeBelowHpThreshold', 'splitAmountEvenlyAmongRecipients', 'minimumHp',
             'cannotBeEvaded', 'damageSourceControlledStatusId', 'bonusFromStatusMetadataKey', 'randomScopeGroupKey',
-            'alsoTargetMarkedStatusId'],
+            'alsoTargetMarkedStatusId', 'damageType'],
     },
     health_steal_damage: {
         label: 'Steal health', group: 'Damage', triggered: true,
@@ -275,6 +275,7 @@ const EFFECT_SETTINGS = {
     afflictionDamage: { kind: 'bool', label: 'Affliction damage', description: 'The damage ignores damage reduction and destructible defense. With the skill\'s Affliction class, it also passes invulnerability.' },
     ignoreDamageReduction: { kind: 'bool', label: 'Ignore damage reduction (piercing)' },
     ignoreDestructibleDefense: { kind: 'bool', label: 'Ignore destructible defense' },
+    damageType: { kind: 'enum', label: 'Damage type', options: [{ id: '', label: "From the skill's classes" }, { id: 'physical', label: 'Physical' }, { id: 'chakra', label: 'Chakra' }], description: "Physical or Chakra damage, in place of the skill's own Physical or Chakra class, for this damage only. Physical and chakra damage reduction, class bonuses and class invulnerability follow it. Piercing and affliction still work the same." },
     skillClasses: { kind: 'classes', label: 'Damage classes', description: "Classes this damage counts as, instead of the skill's. Used when one skill deals two kinds of damage." },
     bonusPerStatusMetadata: { kind: 'object', label: 'Bonus per counter', description: 'Adds damage for each point of a counter kept on a status. Example: 5 extra damage per Shadow Clone.', fields: {
         statusId: { kind: 'statusId', label: 'Status holding the counter', required: true },

@@ -5069,6 +5069,7 @@ const CLIENT_SAFE_STATUS_METADATA_KEYS = new Set([
     'randomCostIncrease',
     'randomCostIncreaseForSkillIds',
     'randomCostReduction',
+    'randomCostReductionForSkillIds',
     'skillCostOverridesByRemainingTurns',
     'skillCostOverridesBySkillId',
     'skillDamageBonuses',

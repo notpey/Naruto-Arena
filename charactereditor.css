@@ -256,6 +256,14 @@
 .sl-check { display: inline-flex; align-items: center; gap: 7px; color: #1e344e !important; font-size: 13px; font-weight: 600 !important; text-transform: none !important; cursor: pointer; }
 .inline-editor .sl-check input { width: 16px; height: 16px; margin: 0; accent-color: #2d5a94; }
 .sl-num:focus-visible, .sl-select:focus-visible, .sl-add:focus-visible { outline: 2px solid #2f73cf; outline-offset: 1px; }
+/* When a line happens ("The following turn:") leads the sentence, a little quieter than its blanks. */
+.inline-editor .sl-select.sl-delay { margin-left: 0; border-style: dashed; color: #2d5a94; }
+.inline-editor .sl-invisible { font-size: 12px; color: #55677d !important; }
+.sl-image { display: inline-block; vertical-align: middle; max-width: 340px; line-height: 1.4; }
+.sl-extras-rules { display: grid; gap: 8px; flex-basis: 100%; padding-top: 10px; border-top: 1px dashed #d6dce4; }
+.inline-editor .sl-extras-rules > strong { color: #29364b !important; font-size: 12px; font-weight: 800 !important; letter-spacing: .04em !important; text-transform: uppercase; }
+.sl-cond-list { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; border: 0; }
+.inline-editor .sl-cond-list legend { flex-basis: 100%; margin-bottom: 4px; padding: 0; color: #55677d; font-size: 12px; font-weight: 700; }
 
 /* The cards are light; keep native controls and text light-themed inside them. */
 .inline-character, .inline-passive-card, .inline-skill-card { color-scheme: light; }

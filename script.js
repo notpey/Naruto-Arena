@@ -1508,6 +1508,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                             typeof metadata.randomCostIncreaseForSkillIds === 'object'
                                 ? [...totals.skillScopedRandomIncreaseMaps, metadata.randomCostIncreaseForSkillIds]
                                 : totals.skillScopedRandomIncreaseMaps,
+                        skillScopedRandomReductionMaps:
+                            metadata.randomCostReductionForSkillIds &&
+                            typeof metadata.randomCostReductionForSkillIds === 'object'
+                                ? [...totals.skillScopedRandomReductionMaps, metadata.randomCostReductionForSkillIds]
+                                : totals.skillScopedRandomReductionMaps,
                     };
                 },
                 {
@@ -1525,6 +1530,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     harmfulRandomIncrease: 0,
                     classScopedRandomIncreaseMaps: [],
                     skillScopedRandomIncreaseMaps: [],
+                    skillScopedRandomReductionMaps: [],
                 }
             );
         };
@@ -1640,8 +1646,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                     effective.push(type.charAt(0).toUpperCase() + type.slice(1));
                 }
             });
+            const skillScopedReduction = (reductions.skillScopedRandomReductionMaps || []).reduce(
+                (sum, map) => sum + Math.max(0, Number(map?.[skill?.id]) || 0),
+                0
+            );
             const effectiveRandom = Math.max(0,
-                baseCost.random + randomIncrease - Math.max(0, reductions.random)
+                baseCost.random + randomIncrease - Math.max(0, reductions.random) - skillScopedReduction
             );
             for (let i = 0; i < effectiveRandom; i += 1) {
                 effective.push('Random');

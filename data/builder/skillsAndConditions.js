@@ -16,6 +16,7 @@ const SKILL_FIELDS = {
     maxUses: { kind: 'int', label: 'Uses per match', min: 0, max: 20, description: 'The skill can only be used this many times in a match. Some effects can grant extra uses.' },
     cannotBeCountered: { kind: 'bool', label: "Can't be countered" },
     cannotBeReflected: { kind: 'bool', label: "Can't be reflected" },
+    invisible: { kind: 'bool', label: 'Invisible', description: 'Every status this skill applies is hidden from the other team (shown again by "See invisible skills"). Damage and healing are still seen.' },
     ignoreInvulnerability: { kind: 'bool', label: 'Ignores invulnerability', description: 'Can target and hit invulnerable characters.' },
     ignoreDamageReflection: { kind: 'bool', label: 'Ignores damage reflection', advanced: true },
     targetCondition: { kind: 'targetCondition', label: 'Can only target characters who…', description: 'Characters that fail this cannot be chosen as targets.' },
@@ -62,13 +63,14 @@ const CONDITION_OUTCOMES = {
 // The checks each place accepts.
 const CONDITION_PLACES = {
     effect: Object.keys(CONDITION_CHECKS),
-    targetCondition: ['statusId', 'statusFromActor', 'statusIdsAny', 'missingStatusId', 'missingStatusIdsAny'],
+    targetCondition: ['statusId', 'statusFromActor', 'statusIdsAny', 'missingStatusId', 'missingStatusIdsAny', 'notAffectedByThisSkill'],
     actorCondition: ['statusId', 'statusIdsAny', 'missingStatusId', 'statusMetadataAtLeast', 'sourceCurrentHpAtMost',
         'sourceCurrentHpAtLeast', 'sourceSkillUsesAtLeast', 'sourceSkillUsesAtMost'],
 };
 
 const TARGET_ONLY_CHECKS = {
     missingStatusIdsAny: { kind: 'statusIds', label: 'Has none of these statuses' },
+    notAffectedByThisSkill: { kind: 'bool', label: 'Is not already affected by this skill', description: "Characters who still carry a status from this skill (used by this user's team) can't be chosen." },
 };
 
 module.exports = { SKILL_FIELDS, IGNORED_SKILL_FIELDS, CONDITION_CHECKS, CONDITION_OUTCOMES, CONDITION_PLACES, TARGET_ONLY_CHECKS };

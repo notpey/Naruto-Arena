@@ -12,7 +12,7 @@ test('the damage reduction sentence can make reduction that piercing cannot igno
     const effect = S.BY_ID.reduction.create({ who: 'self', amount: 15, pierce: 'unpierceable', turns: 2 }, ctx);
     assert.equal(effect.metadata.unpierceableDamageReductionFlat, 15);
     assert.equal(effect.metadata.damageReductionFlat, undefined);
-    assert.deepEqual(S.readEffect(effect).values, { who: 'self', turns: 2, amount: 15, pierce: 'unpierceable' });
+    assert.deepEqual(S.readEffect(effect).values, { who: 'self', turns: 2, amount: 15, against: 'all', pierce: 'unpierceable' });
     const normal = S.BY_ID.reduction.create({ who: 'self', amount: 10, pierce: 'normal', turns: 1 }, ctx);
     assert.equal(normal.metadata.damageReductionFlat, 10);
     assert.equal(S.readEffect(normal).values.pierce, 'normal');

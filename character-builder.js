@@ -268,7 +268,7 @@
     // ------------------------------------------------------------ conditions
     function conditionEditor(path, place) {
       const condition = getAt(getCharacter(), path) || {};
-      const allowed = (conditionPlaces[place] || Object.keys(conditionChecks)).concat(place === 'targetCondition' ? ['missingStatusIdsAny'] : []);
+      const allowed = Array.from(new Set((conditionPlaces[place] || Object.keys(conditionChecks)).concat(place === 'targetCondition' ? ['missingStatusIdsAny', 'notAffectedByThisSkill'] : [])));
       const rows = Object.entries(condition).map(([key, value]) => {
         const check = conditionChecks[key] || conditionOutcomes[key];
         if (!check) return fieldRow(key, `<code>${esc(JSON.stringify(value))}</code>`, 'Not a condition the engine checks.', path.concat(key), true);

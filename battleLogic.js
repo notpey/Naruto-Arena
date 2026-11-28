@@ -584,6 +584,9 @@ const getStatusMetadataTotals = (actorState, ownerUnit = null) => {
         unpierceableDamageReductionFlat: 0,
         unpierceableDamageReductionPercent: 0,
         physicalDamageReductionFlat: 0,
+        chakraDamageReductionFlat: 0,
+        unpierceablePhysicalDamageReductionFlat: 0,
+        unpierceableChakraDamageReductionFlat: 0,
         damageTakenBonusFlat: 0,
         nonAfflictionDamageTakenBonusFlat: 0,
         damageTakenMultiplier: 1,
@@ -621,6 +624,9 @@ const getStatusMetadataTotals = (actorState, ownerUnit = null) => {
             Number(metadata.unpierceableDamageReductionPercent) || 0
         );
         totals.physicalDamageReductionFlat += Number(metadata.physicalDamageReductionFlat) || 0;
+        totals.chakraDamageReductionFlat += Number(metadata.chakraDamageReductionFlat) || 0;
+        totals.unpierceablePhysicalDamageReductionFlat += Number(metadata.unpierceablePhysicalDamageReductionFlat) || 0;
+        totals.unpierceableChakraDamageReductionFlat += Number(metadata.unpierceableChakraDamageReductionFlat) || 0;
         totals.damageTakenBonusFlat += Number(metadata.damageTakenBonusFlat) || 0;
         totals.nonAfflictionDamageTakenBonusFlat += Number(metadata.nonAfflictionDamageTakenBonusFlat) || 0;
         if (Number.isFinite(metadata.damageTakenMultiplier)) {
@@ -652,7 +658,8 @@ const getStatusMetadataTotals = (actorState, ownerUnit = null) => {
             }
         }
         totals.healReceivedMultiplier *= statusHealReceivedMultiplier;
-        totals.minimumHp = Math.max(totals.minimumHp, Math.max(0, Number(metadata.minimumHp) || 0));
+        totals.minimumHp = Math.max(totals.minimumHp, Math.max(0, Number(metadata.minimumHp) || 0),
+            metadata.cannotDie ? 1 : 0);
         totals.randomCostReduction += Number(metadata.randomCostReduction) || 0;
         totals.randomCostIncrease += Number(metadata.randomCostIncrease) || 0;
         totals.taijutsuCostReduction += Number(metadata.taijutsuCostReduction) || 0;
@@ -951,6 +958,14 @@ const doesUnitSatisfySkillTargetCondition = (unit, skill, actorUsername = null, 
     if (condition?.missingStatusId && hasStatus(state, condition.missingStatusId)) return false;
     if (Array.isArray(condition?.missingStatusIdsAny) &&
         condition.missingStatusIdsAny.some((statusId) => hasStatus(state, statusId))) return false;
+    // "This skill cannot be used on a target already affected by it": the target carries a
+    // status this skill (or its base form) applied from the user's team.
+    if (condition?.notAffectedByThisSkill && skill?.id) {
+        const skillIds = [skill.id, skill.baseSkillId].filter(Boolean);
+        if ((state.statuses || []).some((status) => (Number(status?.remainingTurns) || 0) > 0 &&
+            skillIds.includes(status.sourceSkillId) &&
+            (!actorUsername || status.sourceUsername === actorUsername))) return false;
+    }
     return true;
 };
 
@@ -1345,7 +1360,12 @@ const computeEffectiveEnergyCost = ({ skill, actorState }) => {
         const increase = Math.max(0, Number(totals[increaseKey]) || 0);
         reservedSpecific[type] = Math.max(0, (reservedSpecific[type] || 0) - reduction + increase);
     });
-    const randomReduction = Math.max(0, totals.randomCostReduction);
+    // Named skills can cost less random chakra (randomCostReductionForSkillIds: { skillId: amount }).
+    const randomReduction = Math.max(0, totals.randomCostReduction) +
+        (Array.isArray(actorState?.statuses) ? actorState.statuses : []).reduce((sum, status) =>
+            (Number(status?.remainingTurns) || 0) > 0
+                ? sum + Math.max(0, Number(status?.metadata?.randomCostReductionForSkillIds?.[skill?.id]) || 0)
+                : sum, 0);
     let randomIncrease = Math.max(0, totals.randomCostIncrease);
     const skillIsMental = hasSkillClass(skill?.classes || [], 'mental');
     if (!skillIsMental) {
@@ -1459,6 +1479,9 @@ const getEffectiveEnergyCostCountForTypes = (skill, actorState, energyTypes = []
 const hasStatus = (actorState, statusId) =>
     Array.isArray(actorState?.statuses) &&
     actorState.statuses.some((status) => status?.id === statusId && (status.remainingTurns || 0) > 0);
+
+// "Cannot die" (cannotDie): health never drops below 1, and kills and executes have no effect.
+const isUnitImmortal = (unit) => Boolean(unit) && hasStatusMetadataFlag(ensureUnitStateShape(unit), 'cannotDie');
 
 const hasStatusMetadataFlag = (actorState, flagName) =>
     Array.isArray(actorState?.statuses) &&
@@ -2739,6 +2762,17 @@ const hasSkillClass = (skillClasses = [], className = '') => {
             (entry) => normalizeSkillClassName(entry) === target
         )
     );
+};
+
+// A damage effect may set its own damage type (metadata.damageType: 'physical' or 'chakra'). It
+// replaces the Physical or Chakra class of the skill (or of the effect's own classes) for that
+// damage only, so one skill can deal physical damage to one enemy and chakra damage to another.
+const DAMAGE_TYPE_CLASSES = { physical: 'Physical', chakra: 'Chakra' };
+const withEffectDamageType = (classes, effect) => {
+    const list = Array.isArray(classes) ? classes : [];
+    const type = DAMAGE_TYPE_CLASSES[String(effect?.metadata?.damageType || '').trim().toLowerCase()];
+    if (!type) return list;
+    return [...list.filter((entry) => !['physical', 'chakra'].includes(normalizeSkillClassName(entry))), type];
 };
 
 const formatSkillClassLabel = (value = '') => {
@@ -4145,6 +4179,28 @@ const applyDamageToUnitCore = (unit, rawAmount, context = {}) => {
         }
     }
 
+    // Affliction defense (afflictionDefensePoints) works like destructible defense, but only
+    // affliction damage uses it up. The status ends when its points run out.
+    if (afflictionDamage && incoming > 0) {
+        for (let i = 0; i < targetState.statuses.length && incoming > 0; i += 1) {
+            const status = targetState.statuses[i];
+            if (!isStatusActiveForMetadata(status, unit)) continue;
+            const points = Math.max(0, Number(status?.metadata?.afflictionDefensePoints) || 0);
+            if (points <= 0) continue;
+            const absorbed = Math.min(incoming, points);
+            incoming -= absorbed;
+            const remainingPoints = points - absorbed;
+            status.metadata = { ...status.metadata, afflictionDefensePoints: remainingPoints };
+            if (typeof status.metadata.tooltipTextTemplate === 'string' && status.metadata.tooltipTextTemplate) {
+                status.metadata.tooltipText = renderTooltipTemplate(status.metadata.tooltipTextTemplate, status.metadata);
+            }
+            if (remainingPoints <= 0) {
+                targetState.statuses.splice(i, 1);
+                i -= 1;
+            }
+        }
+    }
+
     const totals = getStatusMetadataTotals(targetState, unit);
     const contextualMinimumHp = Math.max(
         Math.max(0, Number(context?.minimumHp) || 0),
@@ -4242,10 +4298,13 @@ const applyDamageToUnitCore = (unit, rawAmount, context = {}) => {
         ignoreDamageReduction || cannotReduceDamage || afflictionDamage
             ? 0
             : Math.max(0, Number(totals.damageReductionFlat) || 0);
+    // Damage reduction against one damage type (Physical or Chakra) shares the per-turn budget.
+    const isChakraDamage = hasSkillClass(skillClasses, 'chakra');
     const basePhysicalMitigation =
-        ignoreDamageReduction || cannotReduceDamage || afflictionDamage || !isPhysical
+        ignoreDamageReduction || cannotReduceDamage || afflictionDamage
             ? 0
-            : Math.max(0, Number(totals.physicalDamageReductionFlat) || 0);
+            : (isPhysical ? Math.max(0, Number(totals.physicalDamageReductionFlat) || 0) : 0) +
+              (isChakraDamage ? Math.max(0, Number(totals.chakraDamageReductionFlat) || 0) : 0);
     let appliedGeneralMitigation = baseGeneralMitigation;
     let appliedPhysicalMitigation = basePhysicalMitigation;
     const standardBudgetMap = turnMitigation?.standard || context?.standardMitigationBudgetMap;
@@ -4275,7 +4334,9 @@ const applyDamageToUnitCore = (unit, rawAmount, context = {}) => {
     const postStandardMitigation = Math.max(0, afterPercent - appliedGeneralMitigation - appliedPhysicalMitigation);
     const baseUnpierceableMitigation = cannotReduceDamage || afflictionDamage
         ? 0
-        : Math.max(0, Number(totals.unpierceableDamageReductionFlat) || 0);
+        : Math.max(0, Number(totals.unpierceableDamageReductionFlat) || 0) +
+          (isPhysical ? Math.max(0, Number(totals.unpierceablePhysicalDamageReductionFlat) || 0) : 0) +
+          (isChakraDamage ? Math.max(0, Number(totals.unpierceableChakraDamageReductionFlat) || 0) : 0);
     let appliedUnpierceableMitigation = baseUnpierceableMitigation;
     const budgetMap = turnMitigation?.unpierceable || context?.unpierceableBudgetMap;
     const budgetKey = turnMitigationKey || context?.unpierceableBudgetKey;
@@ -4293,7 +4354,7 @@ const applyDamageToUnitCore = (unit, rawAmount, context = {}) => {
     const hpAfterDamage = Math.max(contextualMinimumHp, hpBeforeDamage - dealt);
     const executeThreshold = Number.isFinite(context?.executeBelowHpThreshold)
         ? Math.max(0, Number(context.executeBelowHpThreshold)) : null;
-    const lethalToAlly = dealt > 0 && hpBeforeDamage > 0 &&
+    const lethalToAlly = dealt > 0 && hpBeforeDamage > 0 && !isUnitImmortal(unit) &&
         (hpAfterDamage <= 0 || (executeThreshold !== null && hpAfterDamage <= executeThreshold));
     if (lethalToAlly && !context?.skipAllySacrifice && context?.match && context?.targetUsername &&
         context?.sourceUsername !== context.targetUsername) {
@@ -4510,7 +4571,7 @@ const applyDamageToUnitCore = (unit, rawAmount, context = {}) => {
         const executeThreshold = executeThresholdFromHit === null ? executeThresholdFromStatus
             : executeThresholdFromStatus === null ? executeThresholdFromHit
             : Math.max(executeThresholdFromHit, executeThresholdFromStatus);
-        if (executeThreshold !== null && unit.hp <= executeThreshold) {
+        if (executeThreshold !== null && unit.hp <= executeThreshold && !isUnitImmortal(unit)) {
             unit.hp = 0;
             unit.alive = false;
         }
@@ -6801,15 +6862,11 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
             const ignoreDestructibleDefense =
                 Boolean(effect?.metadata?.ignoreDestructibleDefense) ||
                 hasSkillSpecificStatusFlag(actorState, skill.id || null, 'ignoreDestructibleDefenseForSkillIds');
-            const effectSkillClasses = Array.isArray(effect?.metadata?.skillClasses)
+            const effectSkillClasses = withEffectDamageType(Array.isArray(effect?.metadata?.skillClasses)
                 ? effect.metadata.skillClasses
-                      .map((entry) => (typeof entry === 'string' ? entry.trim().toLowerCase() : ''))
-                      .filter(Boolean)
-                : Array.isArray(skill?.classes)
-                ? skill.classes
-                      .map((entry) => (typeof entry === 'string' ? entry.trim().toLowerCase() : ''))
-                      .filter(Boolean)
-                : [];
+                : Array.isArray(skill?.classes) ? skill.classes : [], effect)
+                .map((entry) => (typeof entry === 'string' ? entry.trim().toLowerCase() : ''))
+                .filter(Boolean);
             if (
                 Boolean(effect?.metadata?.afflictionDamage) &&
                 !effectSkillClasses.includes('affliction')
@@ -7198,8 +7255,8 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                     const damageActorUnit = controlledSource?.unit || actorUnit;
                     const damageActorState = controlledSource
                         ? ensureUnitStateShape(controlledSource.unit) : actorState;
-                    const damageSkillClasses = Array.isArray(effect?.metadata?.skillClasses)
-                        ? effect.metadata.skillClasses : skill.classes || [];
+                    const damageSkillClasses = withEffectDamageType(Array.isArray(effect?.metadata?.skillClasses)
+                        ? effect.metadata.skillClasses : skill.classes || [], effect);
                     const amount = resolveEffectDamageAmount({
                         effect,
                         actorState: damageActorState,
@@ -7556,6 +7613,13 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                                     : runtimeMetadata.triggerOnApply,
                         };
                     }
+                    // "This skill is invisible" (skill.invisible): its statuses are hidden from the
+                    // other team (shown again by "See invisible skills").
+                    if (skill?.invisible) {
+                        const onEnemy = !appliesToSelf && recipient.username !== actingUsername;
+                        runtimeMetadata = { ...(runtimeMetadata || {}), invisible: true,
+                            ...(onEnemy ? { hideTooltipFromUnitOwner: true } : { hideTooltipFromEnemy: true }) };
+                    }
                     runtimeMetadata = promotePartialStunForTarget(destinationState, runtimeStatusId, runtimeMetadata);
                     const applyingStun =
                         runtimeStatusId === 'stunned' ||
@@ -7843,7 +7907,7 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                         return;
                     }
                     const hp = Math.max(0, Number(recipient.unit.hp) || 0);
-                    if (hp > threshold) return;
+                    if (hp > threshold || isUnitImmortal(recipient.unit)) return;
                     recipient.unit.hp = 0;
                     recipient.unit.alive = false;
                     triggerTeamMemberDeathHooks({
@@ -8700,7 +8764,7 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
             if (effectType === 'instant_kill') {
                 const recipients = resolveRecipients(effect);
                 recipients.forEach((recipient) => {
-                    if (!recipient?.unit) return;
+                    if (!recipient?.unit || isUnitImmortal(recipient.unit)) return;
                     recipient.unit.hp = 0;
                     recipient.unit.alive = false;
                     triggerTeamMemberDeathHooks({
@@ -8724,7 +8788,7 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                 recipients.forEach((recipient) => {
                     if (!recipient?.unit || recipient.unit.alive === false) return;
                     const hp = Math.max(0, Number(recipient.unit.hp) || 0);
-                    if (hp <= thresholdHp) {
+                    if (hp <= thresholdHp && !isUnitImmortal(recipient.unit)) {
                         recipient.unit.hp = 0;
                         recipient.unit.alive = false;
                         triggerTeamMemberDeathHooks({
@@ -9032,7 +9096,7 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
             recipients.forEach((recipient) => {
                 if (!recipient?.unit || recipient.unit.alive === false) return;
                 const hp = Math.max(0, Number(recipient.unit.hp) || 0);
-                if (hp <= thresholdHp) {
+                if (hp <= thresholdHp && !isUnitImmortal(recipient.unit)) {
                     recipient.unit.hp = 0;
                     recipient.unit.alive = false;
                     triggerTeamMemberDeathHooks({
@@ -10630,9 +10694,9 @@ const applyTriggeredEffectsFromStatus = ({
                         targetUsername,
                         targetSlot,
                         afflictionDamage: Boolean(effect?.metadata?.afflictionDamage),
-                        skillClasses: Array.isArray(effect?.metadata?.skillClasses)
+                        skillClasses: withEffectDamageType(Array.isArray(effect?.metadata?.skillClasses)
                             ? effect.metadata.skillClasses
-                            : [],
+                            : [], effect),
                         damageDebugReason: 'status effect',
                         ignoreDestructibleDefense: Boolean(effect?.metadata?.ignoreDestructibleDefense),
                         unpierceableBudgetMap: new Map(),
@@ -10651,7 +10715,7 @@ const applyTriggeredEffectsFromStatus = ({
                     sourceSlot,
                     targetUsername,
                     afflictionDamage: Boolean(effect?.metadata?.afflictionDamage),
-                    skillClasses: Array.isArray(effect?.metadata?.skillClasses) ? effect.metadata.skillClasses : [],
+                    skillClasses: withEffectDamageType(Array.isArray(effect?.metadata?.skillClasses) ? effect.metadata.skillClasses : [], effect),
                     damageDebugReason: 'status effect',
                     ignoreDamageReduction: Boolean(effect?.metadata?.ignoreDamageReduction),
                     ignoreDestructibleDefense: Boolean(effect?.metadata?.ignoreDestructibleDefense),

@@ -20,13 +20,43 @@
     { id: 'target', label: 'the target' },
     { id: 'self', label: '{name}' },
     { id: 'all-enemy', label: 'all enemies' },
+    { id: 'all-other-enemy', label: 'the other enemies' },
     { id: 'all-allies', label: '{name} and allies' },
   ];
+  // "The other enemies" are every enemy except the one the skill targets (Temari's splash damage).
+  // Lines that exclude "all enemies" exclude them too.
+  const excludedWho = field => {
+    const list = (field && field.exclude) || [];
+    return list.includes('all-enemy') ? list.concat('all-other-enemy') : list;
+  };
+  const many = who => ['all-enemy', 'all-other-enemy', 'all-allies'].includes(who);
   const WHO_IDS = WHO.map(entry => entry.id);
   const DAMAGE_KINDS = [
     { id: 'normal', label: 'normal' },
     { id: 'piercing', label: 'piercing' },
     { id: 'affliction', label: 'affliction' },
+  ];
+  // Physical or Chakra damage (metadata.damageType), or whatever the skill's classes say.
+  const DAMAGE_TYPES = [
+    { id: '', label: '(by skill class)' },
+    { id: 'physical', label: 'physical' },
+    { id: 'chakra', label: 'chakra' },
+  ];
+  const typeWord = type => (type ? `${type} ` : '');
+  // Which damage a reduction works against.
+  const AGAINST = [
+    { id: 'all', label: 'all damage' },
+    { id: 'physical', label: 'physical damage' },
+    { id: 'chakra', label: 'chakra damage' },
+  ];
+  const REDUCTION_KEYS = {
+    'all|normal': 'damageReductionFlat', 'all|unpierceable': 'unpierceableDamageReductionFlat',
+    'physical|normal': 'physicalDamageReductionFlat', 'physical|unpierceable': 'unpierceablePhysicalDamageReductionFlat',
+    'chakra|normal': 'chakraDamageReductionFlat', 'chakra|unpierceable': 'unpierceableChakraDamageReductionFlat',
+  };
+  const STARTS = [
+    { id: 'now', label: 'starting this turn' },
+    { id: 'next', label: 'starting the following turn' },
   ];
   // Damage reduction is ignored by piercing damage unless it is unpierceable.
   const REDUCTION_KINDS = [
@@ -61,6 +91,7 @@
     if (who === 'self') return form === 'object' ? name : name;
     if (who === 'target') return form === 'subject' ? 'The target' : 'the target';
     if (who === 'all-enemy') return form === 'subject' ? 'All enemies' : 'all enemies';
+    if (who === 'all-other-enemy') return form === 'subject' ? 'The other enemies' : 'the other enemies';
     if (who === 'all-allies') return form === 'subject' ? `${name} and allies` : `${name} and allies`;
     return 'the target';
   };
@@ -83,7 +114,7 @@
           type: 'apply_status',
           statusId: ctx.newStatusId(def.id),
           duration: Math.max(1, Number(values.turns) || 1),
-          scope: values.who,
+          scope: def.fixedWho || values.who,
           metadata,
         };
       },
@@ -94,12 +125,14 @@
         const metadata = effect.metadata || {};
         const core = Object.keys(metadata).filter(key => !KEEP.includes(key));
         if (!core.length || core.some(key => !def.keys.includes(key))) return null;
+        if (def.fixedWho && (effect.scope || 'target') !== def.fixedWho) return null;
         const values = def.fromSettings(metadata);
         if (!values) return null;
-        return { who: effect.scope || 'target', turns: Number(effect.duration) || 1, ...values };
+        // A line with a fixed recipient has no "who" blank.
+        return { ...(def.fixedWho ? {} : { who: effect.scope || 'target' }), turns: Number(effect.duration) || 1, ...values };
       },
       write(effect, values, previous, ctx) {
-        effect.scope = values.who;
+        effect.scope = def.fixedWho || values.who;
         effect.duration = Math.max(1, Number(values.turns) || 1);
         const metadata = effect.metadata || (effect.metadata = {});
         const next = def.toSettings(values);
@@ -122,35 +155,37 @@
       fields: [
         { key: 'amount', label: 'Damage', kind: 'number', min: 0, max: 999, default: 20 },
         { key: 'kind', label: 'Kind', kind: 'choice', options: DAMAGE_KINDS, default: 'normal' },
+        { key: 'type', label: 'Type', kind: 'choice', options: DAMAGE_TYPES, default: '' },
         { key: 'who', label: 'To', kind: 'who', default: 'target', exclude: ['self', 'all-allies'] },
       ],
-      parts: ['Deal', 'amount', 'kind', 'damage to', 'who'],
+      parts: ['Deal', 'amount', 'kind', 'type', 'damage to', 'who'],
       create(values) {
         const effect = { type: 'damage', amount: Number(values.amount) || 0, scope: values.who };
-        const metadata = kindSettings(values.kind);
+        const metadata = { ...kindSettings(values.kind), ...(values.type ? { damageType: values.type } : {}) };
         if (Object.keys(metadata).length) effect.metadata = metadata;
         return effect;
       },
       read(effect) {
         if (!effect || effect.type !== 'damage' || effect.condition || !WHO_IDS.includes(effect.scope || 'target')) return null;
         if (Object.keys(effect).some(key => !['type', 'amount', 'scope', 'metadata'].includes(key))) return null;
-        const metadata = effect.metadata || {};
-        const keys = Object.keys(metadata);
-        let kind = 'normal';
-        if (keys.length === 1 && metadata.ignoreDamageReduction === true) kind = 'piercing';
-        else if (keys.length && keys.every(key => ['afflictionDamage', 'ignoreDamageReduction', 'ignoreDestructibleDefense'].includes(key)) && metadata.afflictionDamage === true) kind = 'affliction';
-        else if (keys.length) return null;
-        return { amount: Number(effect.amount) || 0, kind, who: effect.scope || 'target' };
+        const metadata = { ...(effect.metadata || {}) };
+        const type = readDamageType(metadata);
+        if (type === null) return null;
+        delete metadata.damageType;
+        delete metadata.skillClasses;
+        const kind = readKind(metadata);
+        if (kind === null) return null;
+        return { amount: Number(effect.amount) || 0, kind, type, who: effect.scope || 'target' };
       },
       write(effect, values, previous) {
         effect.amount = Number(values.amount) || 0;
         effect.scope = values.who;
-        // Keep the existing damage settings unless the kind itself was changed.
-        if (previous && previous.kind === values.kind) return;
-        const metadata = kindSettings(values.kind);
+        // Keep the existing damage settings unless the kind or type itself was changed.
+        if (previous && previous.kind === values.kind && previous.type === values.type) return;
+        const metadata = { ...kindSettings(values.kind), ...(values.type ? { damageType: values.type } : {}) };
         if (Object.keys(metadata).length) effect.metadata = metadata; else delete effect.metadata;
       },
-      describe: (v, ctx) => `${ctx.name} deals ${v.amount} ${v.kind === 'normal' ? '' : `${v.kind} `}damage to ${whoText(v.who, ctx)}.`,
+      describe: (v, ctx) => `${ctx.name} deals ${v.amount} ${v.kind === 'normal' ? '' : `${v.kind} `}${typeWord(v.type)}damage to ${whoText(v.who, ctx)}.`,
     },
     {
       id: 'heal', group: 'Damage', label: 'Heal',
@@ -174,16 +209,27 @@
         { key: 'who', label: 'Who', kind: 'who', default: 'target', exclude: ['self', 'all-allies'] },
         { key: 'amount', label: 'Damage', kind: 'number', min: 0, max: 999, default: 10 },
         { key: 'kind', label: 'Kind', kind: 'choice', options: DAMAGE_KINDS, default: 'affliction' },
+        { key: 'type', label: 'Type', kind: 'choice', options: DAMAGE_TYPES, default: '' },
         { key: 'turns', label: 'Turns', kind: 'turns', default: 2 },
+        { key: 'starts', label: 'Starts', kind: 'choice', options: STARTS, default: 'now' },
       ],
-      parts: ['Deal', 'amount', 'kind', 'damage each turn to', 'who', 'turns'],
-      keys: ['turnEndDamage', 'afflictionDamage', 'ignoreTargetDamageReduction'],
+      parts: ['Deal', 'amount', 'kind', 'type', 'damage each turn to', 'who', 'turns', ',', 'starts'],
+      keys: ['turnEndDamage', 'afflictionDamage', 'ignoreTargetDamageReduction', 'turnEndSkillClasses', 'triggerOnApply'],
       harmful: () => true,
-      toSettings: v => ({ turnEndDamage: Number(v.amount) || 0, ...(v.kind === 'affliction' ? { afflictionDamage: true } : v.kind === 'piercing' ? { ignoreTargetDamageReduction: true } : {}) }),
-      extraSettings: () => ({ turnEndTrigger: 'source_turn', triggerOnApply: true }),
-      fromSettings: m => (m.turnEndDamage > 0 ? { amount: m.turnEndDamage, kind: m.afflictionDamage ? 'affliction' : m.ignoreTargetDamageReduction ? 'piercing' : 'normal' } : null),
-      tooltip: v => `This character takes ${v.amount} ${v.kind === 'normal' ? '' : `${v.kind} `}damage each turn.`,
-      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} take${v.who === 'target' ? 's' : ''} ${v.amount} ${v.kind === 'normal' ? '' : `${v.kind} `}damage each turn ${turnsText(v.turns)}.`,
+      toSettings: v => ({ turnEndDamage: Number(v.amount) || 0,
+        ...(v.kind === 'affliction' ? { afflictionDamage: true } : v.kind === 'piercing' ? { ignoreTargetDamageReduction: true } : {}),
+        ...(v.type ? { turnEndSkillClasses: [cap(v.type)] } : {}),
+        ...(v.starts === 'next' ? {} : { triggerOnApply: true }) }),
+      extraSettings: () => ({ turnEndTrigger: 'source_turn' }),
+      fromSettings(m) {
+        if (!(m.turnEndDamage > 0)) return null;
+        const type = readTypeList(m.turnEndSkillClasses);
+        if (type === null) return null;
+        return { amount: m.turnEndDamage, kind: m.afflictionDamage ? 'affliction' : m.ignoreTargetDamageReduction ? 'piercing' : 'normal',
+          type, starts: m.triggerOnApply ? 'now' : 'next' };
+      },
+      tooltip: v => `This character takes ${v.amount} ${v.kind === 'normal' ? '' : `${v.kind} `}${typeWord(v.type)}damage each turn.`,
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} take${many(v.who) ? '' : 's'} ${v.amount} ${v.kind === 'normal' ? '' : `${v.kind} `}${typeWord(v.type)}damage each turn ${turnsText(v.turns)}${v.starts === 'next' ? ', starting the following turn' : ''}.`,
     }),
     statusSentence({
       id: 'healOverTime', group: 'Damage', label: 'Heal each turn',
@@ -191,14 +237,15 @@
         { key: 'who', label: 'Who', kind: 'who', default: 'self', exclude: ['all-enemy'] },
         { key: 'amount', label: 'Health', kind: 'number', min: 0, max: 999, default: 5 },
         { key: 'turns', label: 'Turns', kind: 'turns', default: 3 },
+        { key: 'starts', label: 'Starts', kind: 'choice', options: STARTS, default: 'next' },
       ],
-      parts: ['Heal', 'who', 'for', 'amount', 'health each turn', 'turns'],
-      keys: ['turnEndHealFlat'],
+      parts: ['Heal', 'who', 'for', 'amount', 'health each turn', 'turns', ',', 'starts'],
+      keys: ['turnEndHealFlat', 'triggerOnApply'],
       harmful: () => false,
-      toSettings: v => ({ turnEndHealFlat: Number(v.amount) || 0 }),
-      fromSettings: m => (m.turnEndHealFlat > 0 ? { amount: m.turnEndHealFlat } : null),
+      toSettings: v => ({ turnEndHealFlat: Number(v.amount) || 0, ...(v.starts === 'now' ? { triggerOnApply: true } : {}) }),
+      fromSettings: m => (m.turnEndHealFlat > 0 ? { amount: m.turnEndHealFlat, starts: m.triggerOnApply ? 'now' : 'next' } : null),
       tooltip: v => `This character heals ${v.amount} health each turn.`,
-      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} heal${v.who === 'all-allies' ? '' : 's'} ${v.amount} health each turn ${turnsText(v.turns)}.`,
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} heal${v.who === 'all-allies' ? '' : 's'} ${v.amount} health each turn ${turnsText(v.turns)}${v.starts === 'now' ? ', starting this turn' : ''}.`,
     }),
 
     // ------------------------------------------------------------- control
@@ -226,8 +273,8 @@
       },
       tooltip: v => (v.skills === 'all' ? 'This character is stunned.' : `This character's ${stunLabel(v.skills)} skills are stunned.`),
       describe: (v, ctx) => (v.skills === 'all'
-        ? `${cap(whoText(v.who, ctx))} ${v.who === 'all-enemy' ? 'are' : 'is'} stunned ${turnsText(v.turns)}.`
-        : `${cap(whoText(v.who, ctx))}'${v.who === 'all-enemy' ? '' : 's'} ${stunLabel(v.skills)} skills are stunned ${turnsText(v.turns)}.`),
+        ? `${cap(whoText(v.who, ctx))} ${many(v.who) ? 'are' : 'is'} stunned ${turnsText(v.turns)}.`
+        : `${cap(whoText(v.who, ctx))}'${many(v.who) ? '' : 's'} ${stunLabel(v.skills)} skills are stunned ${turnsText(v.turns)}.`),
     }),
     statusSentence({
       id: 'cantBeHealed', group: 'Control', label: "Can't be healed",
@@ -259,6 +306,46 @@
       describe: (v, ctx) => `${cap(whoText(v.who, ctx))}'s skills cost ${v.amount} more random chakra ${turnsText(v.turns)}.`,
     }),
     statusSentence({
+      id: 'costLess', group: 'Chakra', label: 'Skills cost less',
+      fields: [
+        { key: 'who', label: 'Who', kind: 'who', default: 'self' },
+        { key: 'amount', label: 'Less chakra', kind: 'number', min: 1, max: 5, default: 1 },
+        { key: 'chakra', label: 'Type', kind: 'choice', options: CHAKRA, default: 'random' },
+        { key: 'turns', label: 'Turns', kind: 'turns', default: 1 },
+      ],
+      parts: ['Make the skills of', 'who', 'cost', 'amount', 'less', 'chakra', 'chakra', 'turns'],
+      keys: CHAKRA.map(entry => `${entry.id}CostReduction`),
+      harmful: () => false,
+      toSettings: v => ({ [`${v.chakra || 'random'}CostReduction`]: Number(v.amount) || 1 }),
+      fromSettings(m) {
+        const set = CHAKRA.filter(entry => m[`${entry.id}CostReduction`] !== undefined);
+        if (set.length !== 1 || !(m[`${set[0].id}CostReduction`] > 0)) return null;
+        return { chakra: set[0].id, amount: m[`${set[0].id}CostReduction`] };
+      },
+      tooltip: v => `This character's skills cost ${v.amount} less ${chakraWord(v.chakra)} chakra.`,
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))}'${many(v.who) ? '' : 's'} skills cost ${v.amount} less ${chakraWord(v.chakra)} chakra ${turnsText(v.turns)}.`,
+    }),
+    statusSentence({
+      id: 'skillCostLess', group: 'Chakra', label: 'One skill costs less',
+      fields: [
+        { key: 'skill', label: 'Skill', kind: 'skill', default: '' },
+        { key: 'amount', label: 'Less random chakra', kind: 'number', min: 1, max: 5, default: 1 },
+        { key: 'turns', label: 'Turns', kind: 'turns', default: 1 },
+      ],
+      parts: ['Make', 'skill', 'cost', 'amount', 'less random chakra', 'turns'],
+      keys: ['randomCostReductionForSkillIds'],
+      fixedWho: 'self',
+      harmful: () => false,
+      toSettings: v => ({ randomCostReductionForSkillIds: { [v.skill]: Number(v.amount) || 1 } }),
+      fromSettings(m) {
+        const entries = m.randomCostReductionForSkillIds && typeof m.randomCostReductionForSkillIds === 'object'
+          ? Object.entries(m.randomCostReductionForSkillIds) : [];
+        return entries.length === 1 && entries[0][1] > 0 ? { skill: entries[0][0], amount: entries[0][1] } : null;
+      },
+      tooltip: (v, ctx) => `${ctx.skillName(v.skill)} costs ${v.amount} less random chakra.`,
+      describe: (v, ctx) => `${ctx.skillName(v.skill)} costs ${v.amount} less random chakra ${turnsText(v.turns)}.`,
+    }),
+    statusSentence({
       id: 'weaken', group: 'Control', label: 'Deal less damage',
       fields: [
         { key: 'who', label: 'Who', kind: 'who', default: 'target', exclude: ['self', 'all-allies'] },
@@ -271,7 +358,7 @@
       toSettings: v => ({ nonAfflictionDamageDebuffFlat: Number(v.amount) || 0 }),
       fromSettings: m => (m.nonAfflictionDamageDebuffFlat > 0 ? { amount: m.nonAfflictionDamageDebuffFlat } : null),
       tooltip: v => `This character deals ${v.amount} less non-affliction damage.`,
-      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} deal${v.who === 'target' ? 's' : ''} ${v.amount} less non-affliction damage ${turnsText(v.turns)}.`,
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} deal${many(v.who) ? '' : 's'} ${v.amount} less non-affliction damage ${turnsText(v.turns)}.`,
     }),
 
     // ------------------------------------------------------------- protection and boosts
@@ -294,24 +381,57 @@
       fields: [
         { key: 'who', label: 'Who', kind: 'who', default: 'self', exclude: ['all-enemy'] },
         { key: 'amount', label: 'Less damage taken', kind: 'number', min: 1, max: 99, default: 10 },
+        { key: 'against', label: 'Against', kind: 'choice', options: AGAINST, default: 'all' },
         { key: 'pierce', label: 'Piercing', kind: 'choice', options: REDUCTION_KINDS, default: 'normal' },
         { key: 'turns', label: 'Turns', kind: 'turns', default: 1 },
       ],
-      parts: ['Give', 'who', 'amount', 'damage reduction', 'pierce', 'turns'],
-      keys: ['damageReductionFlat', 'unpierceableDamageReductionFlat'],
+      parts: ['Give', 'who', 'amount', 'damage reduction against', 'against', 'pierce', 'turns'],
+      keys: Object.values(REDUCTION_KEYS),
       harmful: () => false,
-      toSettings: v => (v.pierce === 'unpierceable'
-        ? { unpierceableDamageReductionFlat: Number(v.amount) || 0 }
-        : { damageReductionFlat: Number(v.amount) || 0 }),
+      toSettings: v => ({ [REDUCTION_KEYS[`${v.against || 'all'}|${v.pierce || 'normal'}`]]: Number(v.amount) || 0 }),
       fromSettings(m) {
-        if (m.damageReductionFlat > 0 && !m.unpierceableDamageReductionFlat) return { amount: m.damageReductionFlat, pierce: 'normal' };
-        if (m.unpierceableDamageReductionFlat > 0 && !m.damageReductionFlat) return { amount: m.unpierceableDamageReductionFlat, pierce: 'unpierceable' };
-        return null;
+        const set = Object.entries(REDUCTION_KEYS).filter(([, key]) => m[key] !== undefined);
+        if (set.length !== 1 || !(m[set[0][1]] > 0)) return null;
+        const [against, pierce] = set[0][0].split('|');
+        return { amount: m[set[0][1]], against, pierce };
       },
-      tooltip: v => (v.pierce === 'unpierceable'
-        ? `This character has ${v.amount} damage reduction that piercing damage cannot ignore.`
-        : `This character has ${v.amount} damage reduction.`),
-      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} gain${v.who === 'all-allies' ? '' : 's'} ${v.amount} ${v.pierce === 'unpierceable' ? 'unpierceable ' : ''}damage reduction ${turnsText(v.turns)}.`,
+      tooltip: v => {
+        const what = v.against && v.against !== 'all' ? `${v.against} ` : '';
+        return v.pierce === 'unpierceable'
+          ? `This character has ${v.amount} ${what}damage reduction that piercing damage cannot ignore.`
+          : `This character has ${v.amount} ${what}damage reduction.`;
+      },
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} gain${v.who === 'all-allies' ? '' : 's'} ${v.amount} ${v.pierce === 'unpierceable' ? 'unpierceable ' : ''}${v.against && v.against !== 'all' ? `${v.against} ` : ''}damage reduction ${turnsText(v.turns)}.`,
+    }),
+    statusSentence({
+      id: 'afflictionDefense', group: 'Protection', label: 'Affliction defense',
+      fields: [
+        { key: 'who', label: 'Who', kind: 'who', default: 'self', exclude: ['all-enemy'] },
+        { key: 'amount', label: 'Defense', kind: 'number', min: 1, max: 999, default: 20 },
+        { key: 'turns', label: 'Turns', kind: 'turns', default: 2 },
+      ],
+      parts: ['Give', 'who', 'amount', 'affliction defense (it only absorbs affliction damage)', 'turns'],
+      keys: ['afflictionDefensePoints'],
+      harmful: () => false,
+      toSettings: v => ({ afflictionDefensePoints: Number(v.amount) || 0 }),
+      extraSettings: () => ({ tooltipTextTemplate: 'This character has {afflictionDefensePoints} affliction defense: it absorbs affliction damage.' }),
+      fromSettings: m => (m.afflictionDefensePoints > 0 ? { amount: m.afflictionDefensePoints } : null),
+      tooltip: v => `This character has ${v.amount} affliction defense: it absorbs affliction damage.`,
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} gain${v.who === 'all-allies' ? '' : 's'} ${v.amount} points of affliction defense ${turnsText(v.turns)}.`,
+    }),
+    statusSentence({
+      id: 'cannotDie', group: 'Protection', label: "Can't die",
+      fields: [
+        { key: 'who', label: 'Who', kind: 'who', default: 'self', exclude: ['all-enemy'] },
+        { key: 'turns', label: 'Turns', kind: 'turns', default: 1 },
+      ],
+      parts: ['Make', 'who', 'unable to die', 'turns'],
+      keys: ['cannotDie'],
+      harmful: () => false,
+      toSettings: () => ({ cannotDie: true }),
+      fromSettings: m => (m.cannotDie === true ? {} : null),
+      tooltip: () => "This character can't die: their health can't drop below 1.",
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} can't die ${turnsText(v.turns)}.`,
     }),
     statusSentence({
       id: 'defense', group: 'Protection', label: 'Destructible defense',
@@ -342,6 +462,22 @@
       fromSettings: m => (m.damageBonusFlat > 0 ? { amount: m.damageBonusFlat } : null),
       tooltip: v => `This character deals ${v.amount} additional damage.`,
       describe: (v, ctx) => `${cap(whoText(v.who, ctx))} deal${v.who === 'all-allies' ? '' : 's'} ${v.amount} additional damage ${turnsText(v.turns)}.`,
+    }),
+
+    statusSentence({
+      id: 'portrait', group: 'Protection', label: 'Change portrait', noDelay: true,
+      fields: [
+        { key: 'who', label: 'Whose', kind: 'who', default: 'self' },
+        { key: 'image', label: 'Portrait', kind: 'image', default: '', path: ['metadata', 'facePictureOverride'] },
+        { key: 'turns', label: 'Turns', kind: 'turns', default: 2 },
+      ],
+      parts: ['Change the portrait of', 'who', 'to', 'image', 'turns'],
+      keys: ['facePictureOverride'],
+      harmful: v => v.who !== 'self' && v.who !== 'all-allies',
+      toSettings: v => ({ facePictureOverride: String(v.image || '') }),
+      fromSettings: m => (typeof m.facePictureOverride === 'string' ? { image: m.facePictureOverride } : null),
+      tooltip: () => 'This character has transformed.',
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} ${many(v.who) ? 'change' : 'changes'} appearance ${turnsText(v.turns)}.`,
     }),
 
     // ------------------------------------------------------------- chakra and cleanup
@@ -409,6 +545,20 @@
       },
       write(effect, v) { effect.scope = v.who; },
       describe: (v, ctx) => `Harmful effects are removed from ${whoText(v.who, ctx)}.`,
+    },
+    {
+      id: 'removeAfflictions', group: 'Chakra', label: 'Remove enemy afflictions',
+      fields: [{ key: 'who', label: 'From', kind: 'who', default: 'target', exclude: ['all-enemy'] }],
+      parts: ['Remove enemy afflictions (affliction damage over time) from', 'who'],
+      create: v => ({ type: 'cleanse_statuses', scope: v.who, sourceRelation: 'enemy', metadataAny: ['afflictionDamage'] }),
+      read(effect) {
+        if (!effect || effect.type !== 'cleanse_statuses' || effect.condition || effect.metadata || effect.harmfulOnly) return null;
+        if (Object.keys(effect).some(key => !['type', 'scope', 'sourceRelation', 'metadataAny'].includes(key))) return null;
+        if (effect.sourceRelation !== 'enemy' || !Array.isArray(effect.metadataAny) || effect.metadataAny.join() !== 'afflictionDamage') return null;
+        return { who: effect.scope || 'target' };
+      },
+      write(effect, v) { effect.scope = v.who; },
+      describe: (v, ctx) => `Enemy afflictions are removed from ${whoText(v.who, ctx)}.`,
     },
     {
       id: 'breakDefense', group: 'Chakra', label: 'Destroy destructible defense',
@@ -540,7 +690,7 @@
       },
       write(effect, values, previous, ctx) { writeCounter(effect, values, previous, ctx, this); },
       tooltip: v => `If this character uses ${(TRAP_WHEN.find(w => w.id === v.when) || TRAP_WHEN[0]).label}, it ${v.cancel === 'land' ? 'still works' : 'is cancelled'} and they ${counterOutcome(v)}.`,
-      describe: (v, ctx) => `${cap(turnsText(v.turns))}, if ${whoText(v.who, ctx)} use${v.who === 'all-enemy' ? '' : 's'} ${(TRAP_WHEN.find(w => w.id === v.when) || TRAP_WHEN[0]).label}, it ${v.cancel === 'land' ? 'still works' : 'is cancelled'} and they ${counterOutcome(v)}.`,
+      describe: (v, ctx) => `${cap(turnsText(v.turns))}, if ${whoText(v.who, ctx)} use${many(v.who) ? '' : 's'} ${(TRAP_WHEN.find(w => w.id === v.when) || TRAP_WHEN[0]).label}, it ${v.cancel === 'land' ? 'still works' : 'is cancelled'} and they ${counterOutcome(v)}.`,
     },
     {
       id: 'transform', group: 'Signature mechanics', label: 'Transform a skill',
@@ -606,7 +756,7 @@
         if (!metadata.tooltipTextTemplate && (!metadata.tooltipText || metadata.tooltipText === this.tooltip(previous, ctx))) metadata.tooltipText = this.tooltip(values, ctx);
       },
       tooltip: (v, ctx) => `This character takes ${v.amount} more damage from ${v.skill ? ctx.skillName(v.skill) : `${ctx.name}'s skills`}.`,
-      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} ${v.who === 'all-enemy' ? 'are' : 'is'} marked ${turnsText(v.turns)}, taking ${v.amount} more damage from ${v.skill ? ctx.skillName(v.skill) : `${ctx.name}'s skills`}.`,
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} ${many(v.who) ? 'are' : 'is'} marked ${turnsText(v.turns)}, taking ${v.amount} more damage from ${v.skill ? ctx.skillName(v.skill) : `${ctx.name}'s skills`}.`,
     },
     {
       id: 'gainStack', group: 'Signature mechanics', label: 'Gain a stack',
@@ -760,10 +910,35 @@
     if (!quest.completedTooltipText || (old && quest.completedTooltipText === old.completed)) quest.completedTooltipText = texts.completed;
   }
 
+  // A damage effect's settings as one of the three kinds, or null for anything else.
+  function readKind(metadata) {
+    const keys = Object.keys(metadata || {});
+    if (!keys.length) return 'normal';
+    if (keys.length === 1 && metadata.ignoreDamageReduction === true) return 'piercing';
+    if (keys.every(key => ['afflictionDamage', 'ignoreDamageReduction', 'ignoreDestructibleDefense'].includes(key)) && metadata.afflictionDamage === true) return 'affliction';
+    return null;
+  }
+  // The damage type: damageType, or an older "Damage classes" of just Physical or Chakra.
+  function readDamageType(metadata) {
+    if (metadata.damageType !== undefined) {
+      if (metadata.skillClasses !== undefined) return null;
+      return ['physical', 'chakra'].includes(metadata.damageType) ? metadata.damageType : null;
+    }
+    return metadata.skillClasses === undefined ? '' : readTypeList(metadata.skillClasses);
+  }
+  function readTypeList(list) {
+    if (list === undefined) return '';
+    if (!Array.isArray(list) || list.length !== 1) return null;
+    const type = String(list[0]).toLowerCase();
+    return ['physical', 'chakra'].includes(type) ? type : null;
+  }
   function kindSettings(kind) {
     if (kind === 'piercing') return { ignoreDamageReduction: true };
     if (kind === 'affliction') return { afflictionDamage: true };
     return {};
+  }
+  function chakraWord(id) {
+    return id === 'random' || !id ? 'random' : cap(id);
   }
   function stunLabel(id) {
     return (STUN_KINDS.find(kind => kind.id === id) || { label: id }).label;
@@ -771,13 +946,129 @@
 
   const BY_ID = Object.fromEntries(SENTENCES.map(sentence => [sentence.id, sentence]));
 
-  // Which sentence (if any) an existing effect is, and its values.
+  // Which sentence (if any) an existing effect is, and its values. A line that happens later
+  // (see "timing" below) reads as its sentence with values.delay set to the turns it waits.
   function readEffect(effect) {
     for (const sentence of SENTENCES) {
       const values = sentence.read(effect);
       if (values) return { sentence: sentence.id, values };
     }
+    return readDelayed(effect);
+  }
+
+  // ------------------------------------------------------------- timing: "the following turn"
+  // A line can happen on a later turn. It is wrapped in a status that runs the line when the
+  // status ends: the shape Kankuro's poison and Oboro's kunai use. The status lands on whoever
+  // the line affects, so each enemy hit by a delayed area line carries their own. Only effects
+  // that also work from inside a status can wait.
+  const TRIGGERED_TYPES = ['damage', 'heal', 'apply_status', 'cleanse_statuses', 'gain_chakra', 'health_steal_damage'];
+  const DELAYS = [
+    { id: '0', label: 'Now:' },
+    { id: '1', label: 'The following turn:' },
+    { id: '2', label: 'In 2 turns:' },
+    { id: '3', label: 'In 3 turns:' },
+  ];
+  const delayText = turns => (Number(turns) === 1 ? 'the following turn' : `in ${turns} turns`);
+  function canDelay(sentenceId) {
+    const sentence = BY_ID[sentenceId];
+    if (!sentence || sentence.noDelay || sentence.group === 'Signature mechanics') return false;
+    const sample = sentence.create(defaults(sentenceId), { name: '', skills: [], stacks: [], skillName: id => id, stackName: id => id, newStatusId: id => id });
+    return Boolean(sample) && TRIGGERED_TYPES.includes(sample.type);
+  }
+  const isHarmfulLine = effect => effect.type === 'damage' || effect.type === 'health_steal_damage' ||
+    Boolean(effect.metadata && effect.metadata.harmful);
+  function delayTooltip(sentence, values, ctx, turns) {
+    return `${cap(delayText(turns))}: ${sentence.describe(values, ctx)}`;
+  }
+  function readDelayed(effect) {
+    if (!effect || effect.type !== 'apply_status' || effect.condition) return null;
+    if (Object.keys(effect).some(key => !['type', 'statusId', 'duration', 'scope', 'metadata', 'fresh'].includes(key))) return null;
+    const metadata = effect.metadata || {};
+    if (!Array.isArray(metadata.onExpireEffects) || metadata.onExpireEffects.length !== 1) return null;
+    if (Object.keys(metadata).some(key => key !== 'onExpireEffects' && !KEEP.includes(key))) return null;
+    const inner = metadata.onExpireEffects[0];
+    if (!inner || typeof inner !== 'object' || !TRIGGERED_TYPES.includes(inner.type)) return null;
+    const view = { ...inner, scope: effect.scope || 'target' };
+    for (const sentence of SENTENCES) {
+      if (sentence.noDelay || sentence.group === 'Signature mechanics') continue;
+      const values = sentence.read(view);
+      if (values) return { sentence: sentence.id, values: { ...values, delay: Number(effect.duration) || 1 }, delayed: true };
+    }
     return null;
+  }
+  // Writes a line's new values, whether it happens now or later.
+  function writeLine(effect, values, previous, ctx) {
+    const found = readEffect(effect);
+    if (!found) return;
+    const sentence = BY_ID[found.sentence];
+    if (!found.delayed) { sentence.write(effect, values, previous, ctx); return; }
+    const metadata = effect.metadata;
+    const saved = metadata.onExpireEffects[0];
+    const view = { ...saved, scope: effect.scope || 'target' };
+    sentence.write(view, values, previous, ctx);
+    effect.scope = view.scope || effect.scope;
+    const inner = { ...view };
+    // A status's effects land on the status's owner; keep a saved "target" as it was.
+    if (saved.scope !== undefined) inner.scope = saved.scope; else delete inner.scope;
+    metadata.onExpireEffects = [inner];
+    if (!metadata.tooltipTextTemplate && (!metadata.tooltipText || metadata.tooltipText === delayTooltip(sentence, previous || found.values, ctx, effect.duration))) {
+      metadata.tooltipText = delayTooltip(sentence, values, ctx, effect.duration);
+    }
+  }
+  // Makes the line at effects[index] happen now (0) or that many turns later. Returns true if it changed.
+  function setDelay(effects, index, delay, ctx) {
+    const effect = effects[index];
+    const found = readEffect(effect);
+    if (!found) return false;
+    const sentence = BY_ID[found.sentence];
+    const turns = Math.max(0, Math.min(5, Math.round(Number(delay) || 0)));
+    if (found.delayed) {
+      const metadata = effect.metadata;
+      if (turns === 0) {
+        const inner = { ...metadata.onExpireEffects[0], scope: effect.scope || 'target' };
+        if (inner.type === 'gain_chakra') delete inner.scope;
+        effects[index] = inner;
+        return true;
+      }
+      const before = delayTooltip(sentence, found.values, ctx, effect.duration);
+      effect.duration = turns;
+      if (!metadata.tooltipTextTemplate && (!metadata.tooltipText || metadata.tooltipText === before)) metadata.tooltipText = delayTooltip(sentence, found.values, ctx, turns);
+      return true;
+    }
+    if (turns === 0 || !canDelay(found.sentence) || !TRIGGERED_TYPES.includes(effect.type)) return false;
+    const scope = effect.scope || (effect.type === 'gain_chakra' ? 'self' : 'target');
+    const inner = { ...effect };
+    delete inner.scope;
+    const harmful = isHarmfulLine(effect);
+    const metadata = { [harmful ? 'harmful' : 'helpful']: true };
+    if (harmful && scope !== 'self') metadata.turnDurationAnchor = 'source_turn';
+    metadata.tooltipText = delayTooltip(sentence, found.values, ctx, turns);
+    metadata.onExpireEffects = [inner];
+    effects[index] = { type: 'apply_status', statusId: ctx.newStatusId('later'), duration: turns, scope, metadata };
+    return true;
+  }
+
+  // ------------------------------------------------------------- invisible lines
+  // An invisible status is hidden from the other team: from its owner's team when it sits on an
+  // enemy, from the enemy when it sits on the user's own team. "See invisible skills" shows it.
+  const ENEMY_SCOPES = ['all-enemy', 'all-other-enemy', 'other-enemies', 'random-enemy', 'random-other-enemy', 'two-random-enemies'];
+  function landsOnEnemy(effect, skill) {
+    const scope = effect.scope || 'target';
+    if (ENEMY_SCOPES.includes(scope)) return true;
+    return scope === 'target' && /enemy/.test(String((skill && skill.target) || ''));
+  }
+  const isInvisible = effect => Boolean(effect && effect.type === 'apply_status' && effect.metadata && effect.metadata.invisible);
+  function setInvisible(effect, on, skill) {
+    if (!effect || effect.type !== 'apply_status') return;
+    const metadata = effect.metadata || (effect.metadata = {});
+    const hideKey = landsOnEnemy(effect, skill) ? 'hideTooltipFromUnitOwner' : 'hideTooltipFromEnemy';
+    if (on) {
+      metadata.invisible = true;
+      metadata[hideKey] = true;
+    } else {
+      delete metadata.invisible;
+      delete metadata[hideKey];
+    }
   }
   function defaults(sentenceId) {
     const sentence = BY_ID[sentenceId];
@@ -822,9 +1113,14 @@
     const ctx = contextFor(character, skill);
     return (skill.effects || []).map(effect => {
       const found = readEffect(effect);
-      return found ? BY_ID[found.sentence].describe(found.values, ctx) : '';
+      if (!found) return '';
+      const text = BY_ID[found.sentence].describe(found.values, ctx);
+      // "The following turn, the target is stunned", but names keep their capital.
+      const rest = /^(The|All|Harmful|Enemy) /.test(text) ? `${text.charAt(0).toLowerCase()}${text.slice(1)}` : text;
+      return found.delayed ? `${cap(delayText(found.values.delay))}, ${rest}` : text;
     }).filter(Boolean).join(' ');
   }
 
-  return { SENTENCES, BY_ID, WHO, readEffect, defaults, contextFor, describeSkill, stackKey, stackLabel, readQuest, writeQuest };
+  return { SENTENCES, BY_ID, WHO, DELAYS, readEffect, writeLine, setDelay, canDelay, isInvisible, setInvisible, excludedWho,
+    defaults, contextFor, describeSkill, stackKey, stackLabel, readQuest, writeQuest };
 });
