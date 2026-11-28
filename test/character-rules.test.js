@@ -208,7 +208,9 @@ test('a rule that triggers itself stops after the chain limit instead of stallin
     assert.equal(match.ruleChainDepth, 0, 'the chain unwinds');
 });
 
-test('no live character carries rules yet: everyone plays on their existing settings', () => {
+// Characters built with Character Rules. Everyone else plays on their existing settings; adding a
+// character here is a deliberate choice.
+test('only the characters built with rules carry rules', () => {
     const withRules = live.filter((character) => JSON.stringify(character).includes('"rules"'));
-    assert.deepEqual(withRules.map((character) => character.characterId), []);
+    assert.deepEqual(withRules.map((character) => character.characterId), ['pakkun']);
 });

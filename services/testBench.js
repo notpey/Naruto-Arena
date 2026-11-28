@@ -122,6 +122,11 @@ const runTestBench = ({ roster, character, allies = [], enemies = [], steps = []
             if (side !== turn) return frame(label, `It's ${turn === 'p1' ? "your team's" : "the opponents'"} turn. End the turn to play the other side.`);
             const state = battle.getUnitState(match, side, slot);
             if (battle.isActorUnableToUseSkills(state)) return frame(label, `${unitName(side, slot)} is stunned and can't act.`);
+            // A partial stun (by class, harmful/helpful or slot) stops this skill the way a match would.
+            if (battle.isSkillIndexBlockedForActor(state, skillIndex) ||
+                battle.isUnitStunnedForSkill(state, { classes: skill.classes || [], harmful: battle.skillHasHarmfulEffects(skill) })) {
+                return frame(label, `${skill.name} is stunned, so ${unitName(side, slot)} can't use it.`);
+            }
             const options = battle.computeTargetOptions({ match, actingUsername: side, actorSlot: slot, skillIndex, characters: benchRoster });
             if (!options.targets.length) return frame(label, 'This skill has no one it can target right now.');
             let selection;

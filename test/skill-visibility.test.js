@@ -19,6 +19,7 @@ test('skill previews leave out alternate forms that share a shown skill\'s name'
         'dosu-kinuta': ['Vibrating Sound Drill', 'Sound Manipulation'],
         'haku': ['Flying Needles of Death', 'Acupuncture'],
         'oboro': ['Exploding Kunais'],
+        'pakkun': ['Aggressive Genjutsu Dispel', 'Supersoft Paw'],
     });
 });
 

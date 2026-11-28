@@ -39,9 +39,12 @@ const MAX_RULE_CHAIN = 10;
 //   undamagedTurn                      the owner's team ends a turn in which the owner took none
 //   ownerStuns                         a skill of the owner stuns an enemy
 //   enemyPaysMore                      an enemy uses a skill that costs more than usual
+//   skillCountered { whose, skillIds, classesAny }
+//                                      an enemy counter cancels a skill of 'owner' (default) or
+//                                      of 'caster' (the character who placed this status)
 const RULE_EVENTS = ['matchStart', 'turnEnds', 'countered', 'statusEnds', 'healthBelow', 'statusApplied',
     'ownerUsesSkill', 'enemySkillOnOwner', 'ownerKills', 'unitDies', 'damaged', 'undamagedTurn', 'ownerStuns',
-    'enemyPaysMore'];
+    'enemyPaysMore', 'skillCountered'];
 
 // Actions beyond ordinary effects (damage, heal, apply_status, gain_chakra and the rest, run by the engine).
 const RULE_ACTIONS = ['add_counter', 'clear_cooldown', 'remove_status', 'grant_skill_use'];
@@ -208,6 +211,16 @@ const createRuleRunner = (api) => {
                     if (relation !== 'any' && relation !== info.relation) return false;
                 }
                 return true;
+            }
+            case 'skillCountered': {
+                if (Array.isArray(when.skillIds) && when.skillIds.length && !when.skillIds.includes(info.skillId)) return false;
+                if (!classesMatch(when.classesAny, info.classes)) return false;
+                // A passive has no caster of its own: its owner stands in.
+                const casterUsername = ctx.status?.sourceUsername || ctx.username;
+                const casterSlot = ctx.status?.sourceUsername ? ctx.status?.sourceSlot : ctx.slot;
+                return when.whose === 'caster'
+                    ? info.counteredUsername === casterUsername && info.counteredSlot === casterSlot
+                    : info.counteredUsername === ctx.username && info.counteredSlot === ctx.slot;
             }
             case 'unitDies': {
                 const isOwner = info.dyingUsername === ctx.username && info.dyingSlot === ctx.slot;

@@ -71,6 +71,9 @@ const STATUS_SETTINGS = {
     cannotUseSkillClasses: S('stuns', 'classes', 'Stun skills of these classes', 'A partial stun: the owner cannot use skills with any of these classes.'),
     cannotUseSkillIndices: S('stuns', 'skillSlots', 'Stun these skill slots', 'A partial stun by position (1st, 2nd, 3rd, 4th skill).', { advanced: true }),
     ignoresPartialStuns: S('stuns', 'bool', 'Ignores partial stuns', 'Stuns that only lock some skills have no effect on the owner.'),
+    cannotBeStunned: S('stuns', 'bool', 'Cannot be stunned', 'Enemy stuns, full or partial, have no effect on the owner.'),
+    stunImmune: S('stuns', 'bool', 'Cannot be fully stunned', 'Stuns that lock every skill have no effect on the owner. Partial stuns still work.'),
+    partialStunsBecomeFull: S('stuns', 'bool', 'Partial stuns become full stuns', 'Any harmful stun that locks only some skills locks every skill on the owner instead.'),
     outgoingStunDurationReduction: S('stuns', 'int', "Owner's stuns are shorter", 'Stuns the owner applies last this many fewer turns (and may not land).', { advanced: true }),
     copyStunLocksFromTargetStatusId: S('stuns', 'statusId', 'Copy the stun from', "Copies the locked skill classes from this status on the target, so the stun matches what was done to the user's team.", { advanced: true }),
 

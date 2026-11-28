@@ -57,6 +57,11 @@
             { key: 'below', kind: 'number', label: 'Below', min: 1, max: 100, default: 50 }] },
         { id: 'ownerStuns', label: 'a skill of the holder stuns an enemy' },
         { id: 'enemyPaysMore', label: 'an enemy uses a skill that costs more than usual' },
+        { id: 'skillCountered', label: 'an enemy counters a skill', fields: [
+            { key: 'whose', kind: 'choice', label: 'Whose skill',
+                options: [{ id: 'owner', label: "the holder's" }, { id: 'caster', label: "the caster's" }], default: 'owner' },
+            { key: 'skillIds', kind: 'skills', label: 'Only these skills' },
+            { key: 'classesAny', kind: 'classes', label: 'Only these classes' }] },
     ];
 
     const CHECKS = [
@@ -114,6 +119,12 @@
                 const who = when.relation === 'ally' ? 'an ally' : when.relation === 'any' ? 'a character' : 'an enemy';
                 const skills = Array.isArray(when.skillIds) && when.skillIds.length ? ` with ${orList(when.skillIds.map((id) => named(ctx, 'skill', id)))}` : '';
                 return `the holder defeats ${who}${skills}`;
+            }
+            case 'skillCountered': {
+                const whose = when.whose === 'caster' ? "the caster's" : "the holder's";
+                const skills = Array.isArray(when.skillIds) && when.skillIds.length ? orList(when.skillIds.map((id) => named(ctx, 'skill', id))) : '';
+                const classes = Array.isArray(when.classesAny) && when.classesAny.length ? `${orList(when.classesAny)} ` : '';
+                return `an enemy counters ${skills ? `${whose} ${skills}` : `a ${classes}skill of ${whose.replace(/'s$/, '')}`}`;
             }
             case 'unitDies':
                 return when.who === 'ally' ? 'an ally of the holder dies' : when.who === 'enemy' ? 'an enemy of the holder dies' : 'the holder dies';

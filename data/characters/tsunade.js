@@ -2,7 +2,7 @@ module.exports = {
     "id": "tsunade",
     "characterId": "tsunade",
     "name": "Tsunade",
-    "facePicture": "https://www.animehistory.org/uploads/screencaps/naruto-episode-089-an-impossible-choice-the-pain-within-tsunade_s-heart/cap_20-38_f81e.jpg",
+    "facePicture": "/assets/character-art/d9487752f75b00953502e9c9.png",
     "characterdeescription": "One of the three sannins, Tsunade is a gambling, sake drinking loving woman with a tough exterior but soft interior. Tsunade is an expert at medical jutsu, using it to remove all her wounds, or delivering high impact kicks.",
     "skills": [
         {

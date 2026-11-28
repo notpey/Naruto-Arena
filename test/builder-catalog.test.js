@@ -64,11 +64,12 @@ test('the catalog describes everything the live roster uses', () => {
         return value;
     });
     const statusKnown = { ...catalog.statusSettings, ...Object.fromEntries(Object.entries(catalog.effectSettings).filter(([, s]) => s.anyEffect)) };
-    assert.deepEqual(missing(keys.statusSettings, statusKnown, [...counterValues, 'passive', 'stacks', 'stackable', 'maxStacks']), [], 'status settings');
+    // 'rules' (Character Rules) are edited in the Rules tab, not as a status setting.
+    assert.deepEqual(missing(keys.statusSettings, statusKnown, [...counterValues, 'passive', 'stacks', 'stackable', 'maxStacks', 'rules']), [], 'status settings');
     assert.deepEqual(missing(keys.effectSettings, { ...catalog.effectSettings, tooltipText: 1, tooltipTextTemplate: 1 }), [], 'effect settings');
     assert.deepEqual(missing(keys.conditions, { ...catalog.conditionChecks, ...catalog.conditionOutcomes }), [], 'conditions');
     assert.deepEqual(missing(keys.skillFields, catalog.skillFields, ['id', ...catalog.ignoredSkillFields]), [], 'skill fields');
-    assert.deepEqual(missing(keys.passiveFields, catalog.passiveFields, ['sandFlowStacks', 'deadAllyDamageBonus']), [], 'passive fields');
+    assert.deepEqual(missing(keys.passiveFields, catalog.passiveFields, ['sandFlowStacks', 'deadAllyDamageBonus', 'rules']), [], 'passive fields');
     assert.deepEqual(missing(keys.questFields, catalog.questFields), [], 'quest fields');
 });
 

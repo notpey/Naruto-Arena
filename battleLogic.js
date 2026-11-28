@@ -1506,6 +1506,15 @@ const isStunStatusMetadata = (statusId, metadata = {}) =>
 const isPartialStunMetadata = (statusId, metadata = {}) =>
     statusId !== 'stunned' && !metadata?.cannotUseSkills && isStunStatusMetadata(statusId, metadata);
 
+// A unit with partialStunsBecomeFull (Pakkun's Tracking Dog mark) takes every harmful partial
+// stun as a full stun. Runs before stun immunities are checked, so they see the full stun.
+const promotePartialStunForTarget = (targetState, statusId, metadata) => {
+    if (!metadata?.harmful || !isPartialStunMetadata(statusId, metadata)) return metadata;
+    if (!hasStatusMetadataFlag(targetState, 'partialStunsBecomeFull')) return metadata;
+    const tooltip = typeof metadata.tooltipText === 'string' && metadata.tooltipText ? `${metadata.tooltipText} ` : '';
+    return { ...metadata, cannotUseSkills: true, tooltipText: `${tooltip}This stun became a full stun: this character cannot use any skills.` };
+};
+
 // The stun locks a status carries, in the shape Mental Overwhelm copies onto the stunner.
 const STUN_LOCK_FLAG_KEYS = ['cannotUseSkills', 'cannotUseHarmfulSkills', 'cannotUseHelpfulSkills',
     'cannotUseNonMentalSkills', 'cannotUseNonStrategicSkills'];
@@ -2087,6 +2096,10 @@ const chooseRandomOption = (options = [], excludeValue = undefined) => {
 // Tower matches let augments adjust or cancel a status as it is applied (stun duration,
 // stun prevention, duration extensions).
 const applyStatus = (args = {}) => {
+    if (args?.targetState && args?.metadata) {
+        const promoted = promotePartialStunForTarget(args.targetState, args.statusId, args.metadata);
+        if (promoted !== args.metadata) args = { ...args, metadata: promoted };
+    }
     const tower = towerHooksFor(activeResolution?.match);
     if (tower?.onStatusApply && args?.targetState && args?.statusId) {
         const next = tower.onStatusApply({ match: activeResolution.match, args });
@@ -3840,7 +3853,18 @@ const maybeTriggerReactiveDefenses = ({
                 .filter((status) => status !== trapStatus);
         }
     }
-    return Boolean(trapMetadata?.counterCancelsSkill ?? true);
+    const cancelsSkill = Boolean(trapMetadata?.counterCancelsSkill ?? true);
+    // Character Rules: "when a skill is countered", for the unit whose skill this counter cancelled.
+    if (cancelsSkill && match) {
+        const counteredSlot = (match.board?.[actingUsername] || []).indexOf(actorUnit);
+        if (counteredSlot >= 0) {
+            ruleRunner().fireBoard({ match, event: 'skillCountered', info: {
+                counteredUsername: actingUsername, counteredSlot,
+                skillId: skill?.id || sourceSkillId || null, classes: skill?.classes || skillClasses || [],
+            } });
+        }
+    }
+    return cancelsSkill;
 };
 
 const turnMitigationByMatch = new WeakMap();
@@ -7521,6 +7545,7 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                                     : runtimeMetadata.triggerOnApply,
                         };
                     }
+                    runtimeMetadata = promotePartialStunForTarget(destinationState, runtimeStatusId, runtimeMetadata);
                     const applyingStun =
                         runtimeStatusId === 'stunned' ||
                         Boolean(runtimeMetadata?.cannotUseSkills) ||
@@ -11111,6 +11136,8 @@ module.exports = {
     doesActorSatisfySkillCondition,
     isSkillIndexBlockedForActor,
     isActorUnableToUseSkills,
+    isUnitStunnedForSkill,
+    skillHasHarmfulEffects,
     isUnitInvulnerableForSkill,
     doesSkillIgnoreInvulnerability,
     getUnitState,
