@@ -90,3 +90,50 @@ test('stun and protection chips are sent to players, and read clearly', () => {
     assert.deepEqual(chips({ cannotUseHelpfulSkills: true }), ['Helpful skills stunned']);
     assert.deepEqual(chips({ cannotUseSkillClasses: ['strategic'] }), ['Strategic skills stunned']);
 });
+
+test("Ino's Art of the Valentine adds up for each stun until Mind Transfer Feint is used", () => {
+    const match = matchFor(['yamanaka-ino', 'tenten', 'baki'], ['gato', 'tenten', 'gato']);
+    const ino = match.board.p1[0];
+    const bonus = () => active(ino, 'yamanaka-ino-mind-transfer-feint_stun_bonus');
+    cast(match, 'p1', 0, 'yamanaka-ino-mind-body-switch', ['p2', 0]);
+    assert.equal(bonus().metadata.skillDamageBonuses['yamanaka-ino-mind-transfer-feint'], 5);
+    for (let turn = 0; turn < 3; turn += 1) { endTurn(match, 'p1'); endTurn(match, 'p2'); }
+    cast(match, 'p1', 0, 'yamanaka-ino-mind-body-switch', ['p2', 2]);
+    assert.equal(bonus().metadata.skillDamageBonuses['yamanaka-ino-mind-transfer-feint'], 10);
+    assert.equal(bonus().metadata.tooltipText, 'Mind Transfer Feint deals 10 additional damage on its next use.');
+    endTurn(match, 'p1'); endTurn(match, 'p2');
+    const target = match.board.p2[1];
+    const before = target.hp;
+    cast(match, 'p1', 0, 'yamanaka-ino-mind-transfer-feint', ['p2', 1]);
+    assert.equal(before - target.hp, 30, '20 + 10 from two stuns');
+    assert.equal(bonus(), undefined, 'spent on use');
+});
+
+test("Sand Sphere keeps its own effect: Gaara's Sand Flow passive stays the passive", () => {
+    const match = matchFor(['gaara-of-the-desert', 'tenten', 'baki'], ['gato', 'tenten', 'baki']);
+    const gaara = match.board.p1[0];
+    const sandFlow = () => gaara.state.statuses.find((status) => status.id === 'gaara_of_the_desert_sand_flow');
+    cast(match, 'p1', 0, 'gaara-of-the-desert-sand-binding-coffin', ['p2', 0]);
+    assert.equal(sandFlow().sourceSkillId, null, 'Coffin adds stacks without taking over the passive');
+    for (let turn = 0; turn < 2; turn += 1) { endTurn(match, 'p1'); endTurn(match, 'p2'); }
+    cast(match, 'p1', 0, 'gaara-of-the-desert-sand-sphere');
+    assert.equal(sandFlow().sourceSkillId, null);
+    assert.equal(sandFlow().metadata.sandFlowStacks, 0, 'stacks spent');
+    const sphere = active(gaara, 'gaara_sand_sphere');
+    assert.equal(sphere.sourceSkillId, 'gaara-of-the-desert-sand-sphere');
+    assert.ok(sphere.metadata.destructibleDefensePoints > 25, 'the sphere carries the scaled defense');
+    assert.equal(sandFlow().metadata.destructibleDefensePoints, undefined, 'the passive does not');
+});
+
+test('Kakashi counts as Team 7 for the kids\' quests, and the migration adds him once', () => {
+    const { applyTeam7KakashiQuest } = require('../services/team7KakashiQuest');
+    const match = matchFor(['uzumaki-naruto', 'hatake-kakashi', 'baki'], ['gato', 'tenten', 'baki']);
+    const quest = match.board.p1[0].state.statuses.find((status) => status.metadata?.awakening);
+    assert.equal(quest.metadata.awakeningSkillUses, 1);
+    const old = structuredClone(characters.find((character) => character.id === 'haruno-sakura'));
+    old.passive.awakening.allyCharacterIdsProgress = ['uzumaki-naruto', 'uchiha-sasuke'];
+    const migrated = applyTeam7KakashiQuest(old);
+    assert.deepEqual(migrated.passive.awakening.allyCharacterIdsProgress, ['uzumaki-naruto', 'uchiha-sasuke', 'hatake-kakashi']);
+    assert.equal(applyTeam7KakashiQuest(migrated), migrated, 'nothing to do the second time');
+    assert.deepEqual({ ...migrated, passive: null }, { ...old, passive: null }, 'nothing else changes');
+});

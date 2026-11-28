@@ -22,7 +22,8 @@
                 "afterOwnerSkillUses": 4,
                 "allyCharacterIdsProgress": [
                     "uchiha-sasuke",
-                    "haruno-sakura"
+                    "haruno-sakura",
+                    "hatake-kakashi"
                 ],
                 "progressTooltipTextTemplate": "Quest: Naruto uses 4 skills. Each other member of Team 7 on his team counts as 1 skill. Progress: {awakeningSkillUses}/4.\n\nReward: Naruto awakens the Kyuubi, healing 5 health each turn.",
                 "completedTooltipText": "The Kyuubi has awakened. Naruto heals 5 health each turn, Shadow Clones gives an extra Shadow Clone, and Rasengan gives 1 random chakra.",

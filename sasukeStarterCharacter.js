@@ -22,7 +22,8 @@
                 "afterOwnerSkillUses": 4,
                 "allyCharacterIdsProgress": [
                     "uzumaki-naruto",
-                    "haruno-sakura"
+                    "haruno-sakura",
+                    "hatake-kakashi"
                 ],
                 "clearCooldownSkillIds": [
                     "uchiha-sasuke-shadow-shuriken-technique"

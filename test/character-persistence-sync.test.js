@@ -711,7 +711,7 @@ test('Team 7 quest progress migration changes only the passive quest and keeps s
         assert.equal(character.passive.icon, `https://example.com/${id}-passive.png`, `${id} keeps its passive icon`);
         assert.ok(character.skills.every((skill) => skill.skillimage === `https://example.com/${skill.id}.png`));
         assert.equal(character.passive.awakening.allyCharacterIdsAny, undefined, `${id} loses the instant awakening`);
-        assert.equal(character.passive.awakening.allyCharacterIdsProgress.length, 2);
+        assert.equal(character.passive.awakening.allyCharacterIdsProgress.length, 3);
         assert.match(character.passive.description, /Each other member of Team 7/);
     }
     assert.ok(writes.some(({ query, update }) => query.key === 'character_migrations' &&

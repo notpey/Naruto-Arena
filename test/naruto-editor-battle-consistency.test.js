@@ -357,7 +357,7 @@ test('Naruto rework keeps four active skills and a separate quest passive', () =
     );
     assert.equal(naruto.passive.name, 'Kyuubi Awakening');
     assert.equal(naruto.passive.awakening.afterOwnerSkillUses, 4);
-    assert.deepEqual(naruto.passive.awakening.allyCharacterIdsProgress, ['uchiha-sasuke', 'haruno-sakura']);
+    assert.deepEqual(naruto.passive.awakening.allyCharacterIdsProgress, ['uchiha-sasuke', 'haruno-sakura', 'hatake-kakashi']);
     assert.deepEqual(naruto.skills.map(skill => skill.energy), [
         ['Taijutsu'], ['Random'], ['Ninjutsu', 'Taijutsu'], ['Random'],
     ]);

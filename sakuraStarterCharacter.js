@@ -27,7 +27,8 @@
                 "afterOwnerSkillUses": 4,
                 "allyCharacterIdsProgress": [
                     "uzumaki-naruto",
-                    "uchiha-sasuke"
+                    "uchiha-sasuke",
+                    "hatake-kakashi"
                 ],
                 "progressTooltipTextTemplate": "Quest: Sakura uses 4 skills. Each other member of Team 7 on her team counts as 1 skill. Progress: {awakeningSkillUses}/4.\n\nReward: Sakura awakens her Inner Sakura, ignoring partial stuns.",
                 "completedTooltipText": "Inner Sakura has awakened. Sakura ignores partial stuns, and Mental Overwhelm fully stuns and deals 20 affliction damage.",

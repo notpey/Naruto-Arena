@@ -124,7 +124,11 @@ const buildInitialBoard = (players = [], characters = defaultCharacters) => {
                           onFirstHpAtMost: passive.onFirstHpAtMost || null,
                           sacrificeFirstLethalAllyAttack:
                               Boolean(passive.sacrificeFirstLethalAllyAttack),
-                          nextSkillDamageBonusOnStun: passive.nextSkillDamageBonusOnStun || null,
+                          nextSkillDamageBonusOnStun: passive.nextSkillDamageBonusOnStun
+                              ? { ...passive.nextSkillDamageBonusOnStun,
+                                  skillName: (character?.skills || []).find((skill) =>
+                                      skill?.id === passive.nextSkillDamageBonusOnStun.skillId)?.name || '' }
+                              : null,
                           onOwnerKillSourceSkillIdsAny: passive.onOwnerKillSourceSkillIdsAny || null,
                           onOwnerKillTargetRelation: passive.onOwnerKillTargetRelation || null,
                           onOwnerKillGrantSkillUse: passive.onOwnerKillGrantSkillUse || null,
@@ -2160,7 +2164,9 @@ const applyStatusCore = ({
     const existing = targetState.statuses.find((status) => status?.id === statusId);
     if (existing) {
         existing.remainingTurns = Math.max(existing.remainingTurns || 0, normalizedDuration);
-        existing.sourceSkillId = sourceSkillId || existing.sourceSkillId;
+        // A skill that adjusts a passive (Sand Sphere spending Sand Flow) doesn't make the passive
+        // its own: the passive keeps no source skill, so it keeps its own icon and tooltip.
+        if (existing?.metadata?.passive !== true) existing.sourceSkillId = sourceSkillId || existing.sourceSkillId;
         existing.sourceUsername = sourceUsername || existing.sourceUsername || null;
         existing.sourceSlot = Number.isInteger(sourceSlot) ? sourceSlot : existing.sourceSlot ?? null;
         if (Boolean(metadata?.stackable) || Boolean(existing?.metadata?.stackable)) {
@@ -4639,11 +4645,17 @@ const applyPassiveStunDamage = ({
             sourceSkillId,
             sourceUsername,
             sourceSlot,
+            // Each stun adds to the bonus until the skill is used (Ino's Art of the Valentine).
             metadata: {
                 helpful: true,
                 skillDamageBonuses: { [nextSkillBonus.skillId]: Number(nextSkillBonus.amount) },
+                mergeSkillDamageBonuses: true,
+                stunBonusTotal: Number(nextSkillBonus.amount),
+                mergeNumericAddKeys: ['stunBonusTotal'],
                 removeSelfOnSkillUseSkillIds: [nextSkillBonus.skillId],
-                tooltipText: `${nextSkillBonus.skillId} deals ${nextSkillBonus.amount} additional damage on its next use.`,
+                ...(passive.metadata.statusIcon ? { statusIcon: passive.metadata.statusIcon } : {}),
+                sourceSkillName: passive.metadata.sourceSkillName || '',
+                tooltipTextTemplate: `${nextSkillBonus.skillName || 'This skill'} deals {stunBonusTotal} additional damage on its next use.`,
             },
             fresh: false,
         });
