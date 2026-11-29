@@ -688,7 +688,7 @@
             "passive": {
                 "name": "Ninja Tactics, for Dummies",
                 "icon": "https://i.imgur.com/e7udnLJ.png",
-                "description": "At the start of the battle, Shikamaru secretly marks a random enemy. Shadow-Neck Bind and Shadow Imitation affect all enemies marked by this passive or Meditate.",
+                "description": "At the start of the battle, Shikamaru secretly marks a random enemy.",
                 "startApplyStatusToRandomEnemy": {
                     "statusId": "nara_shikamaru_ninja_tactics_mark",
                     "duration": 99,
@@ -741,7 +741,7 @@
                     "id": "nara-shikamaru-shadow-neck-bind",
                     "name": "Shadow-Neck Bind",
                     "skillimage": "https://i.imgur.com/ZQXKyPQ.png",
-                    "skilldescription": "Shikamaru constricts his enemies with shadows, dealing 15 physical damage to all marked enemies each turn for 2 turns. During this time, affected enemies cannot reduce incoming damage or become invulnerable.",
+                    "skilldescription": "Shikamaru constricts his enemies with shadows, dealing 15 physical damage to all enemies marked by Meditate or his passive each turn for 2 turns. During this time, affected enemies cannot reduce incoming damage or become invulnerable.",
                     "energy": [
                         "Genjutsu"
                     ],
@@ -785,7 +785,7 @@
                     "id": "nara-shikamaru-shadow-imitation",
                     "name": "Shadow Imitation",
                     "skillimage": "https://i.imgur.com/jlKHCbs.png",
-                    "skilldescription": "Shikamaru binds his enemies with their own shadows, stunning the physical and chakra skills of all marked enemies for 2 turns.",
+                    "skilldescription": "Shikamaru binds his enemies with their own shadows, stunning the physical and chakra skills of all enemies marked by Meditate or his passive for 2 turns.",
                     "energy": [
                         "Bloodline",
                         "Genjutsu"
@@ -825,7 +825,7 @@
                 {
                     "id": "nara-shikamaru-shikamaru-hide",
                     "name": "Shikamaru Hide",
-                    "skillimage": "https://i.imgur.com/eAbeTyw.png",
+                    "skillimage": "https://i.imgur.com/ZtXnC52.png",
                     "skilldescription": "Shikamaru conceals himself in the shadows, becoming invulnerable for 1 turn.",
                     "energy": [
                         "Random"
