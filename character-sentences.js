@@ -841,7 +841,7 @@
   // A simple quest: after using N skills, the character awakens and gains rewards. Shapes copy
   // Naruto's and Sakura's quests; anything more involved stays a special mechanic.
   const QUEST_KEYS = ['statusId', 'afterOwnerSkillUses', 'progressTooltipTextTemplate', 'completedTooltipText', 'metadata'];
-  const QUEST_REWARD_KEYS = ['turnEndHealFlat', 'damageReductionFlat', 'damageBonusFlat', 'ignoresPartialStuns', 'skillReplacements'];
+  const QUEST_REWARD_KEYS = ['turnEndHealFlat', 'damageReductionFlat', 'damageBonusFlat', 'ignoresPartialStuns', 'skillReplacements', 'facePictureOverride'];
   const QUEST_KEEP = ['helpful', 'permanent', 'cannotBeCleansed', 'sourceSkillName', 'tooltipText', 'statusIcon'];
   function readQuest(quest) {
     if (!quest || typeof quest !== 'object') return null;
@@ -858,6 +858,8 @@
       partialStuns: m.ignoresPartialStuns === true,
       swapFrom: swaps.length ? swaps[0][0] : '',
       swapTo: swaps.length ? swaps[0][1] : '',
+      // A new portrait once the quest is done (null: no change).
+      portrait: typeof m.facePictureOverride === 'string' ? m.facePictureOverride : null,
     };
   }
   function questRewardsText(values, ctx) {
@@ -867,6 +869,7 @@
     if (values.boost > 0) parts.push(`deals ${values.boost} more damage`);
     if (values.partialStuns) parts.push('ignores partial stuns');
     if (values.swapFrom && values.swapTo) parts.push(`${ctx.skillName(values.swapFrom)} becomes ${ctx.skillName(values.swapTo)}`);
+    if (typeof values.portrait === 'string') parts.push('changes appearance');
     if (!parts.length) return 'gains nothing yet';
     return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
   }
@@ -885,6 +888,7 @@
     if (values.boost > 0) metadata.damageBonusFlat = values.boost;
     if (values.partialStuns) metadata.ignoresPartialStuns = true;
     if (values.swapFrom && values.swapTo) metadata.skillReplacements = { [values.swapFrom]: values.swapTo };
+    if (typeof values.portrait === 'string') metadata.facePictureOverride = values.portrait;
     return metadata;
   }
   // Writes a quest onto a passive: creates it, or updates it in place keeping hand-written tooltips.
@@ -1048,6 +1052,136 @@
     return true;
   }
 
+  // ------------------------------------------------------------- passive triggers
+  // A passive line that happens when something happens: "When Tsunade's health drops below 30:
+  // heal Tsunade for 30". It is one Character Rule on the passive ({ when, do: [one action],
+  // once? }), so the Rules tab shows the same thing. Any line that can also run from a status works.
+  const TRIGGER_EVENTS = [
+    { id: 'matchStart', label: 'the match starts', when: { event: 'matchStart' } },
+    { id: 'turnEnds', label: "{name}'s team ends a turn", when: { event: 'turnEnds' } },
+    { id: 'ownerUsesSkill', label: '{name} uses a skill', when: { event: 'ownerUsesSkill' }, skill: true },
+    { id: 'enemySkillOnOwner', label: 'an enemy uses a harmful skill on {name}', when: { event: 'enemySkillOnOwner', harmfulOnly: true }, attacker: true },
+    { id: 'damaged', label: '{name} takes damage', when: { event: 'damaged' } },
+    { id: 'undamagedTurn', label: "{name}'s team ends a turn in which {name} took no damage", when: { event: 'undamagedTurn' } },
+    { id: 'healthBelow', label: "{name}'s health drops below", when: { event: 'healthBelow', who: 'owner' }, below: true },
+    { id: 'ownerKills', label: '{name} defeats an enemy', when: { event: 'ownerKills', relation: 'enemy' } },
+    { id: 'ownerStuns', label: '{name} stuns an enemy', when: { event: 'ownerStuns' } },
+    { id: 'allyDies', label: 'an ally of {name} dies', when: { event: 'unitDies', who: 'ally' } },
+    { id: 'enemyDies', label: 'an enemy dies', when: { event: 'unitDies', who: 'enemy' } },
+    { id: 'skillCountered', label: "an enemy counters {name}'s skill", when: { event: 'skillCountered' } },
+    { id: 'enemyPaysMore', label: 'an enemy uses a skill that costs more than usual', when: { event: 'enemyPaysMore' } },
+  ];
+  // Who a trigger line lands on, and the sentence recipient it reads as.
+  const TRIGGER_TARGETS = [
+    { id: 'owner', label: '{name}', scope: 'self' },
+    { id: 'attacker', label: 'the attacker', scope: 'target', attacker: true },
+    { id: 'oppositeEnemy', label: 'the enemy opposite {name}', scope: 'target' },
+    { id: 'enemies', label: 'all enemies', scope: 'all-enemy' },
+    { id: 'allies', label: '{name} and allies', scope: 'all-allies' },
+  ];
+  const TRIGGER_EXTRA_SENTENCES = ['portrait', 'transform'];
+  function canTrigger(sentenceId) {
+    return TRIGGER_EXTRA_SENTENCES.includes(sentenceId) || canDelay(sentenceId);
+  }
+  // The recipients a line may use after a given event, from the sentence's own "who" exclusions.
+  function triggerTargets(sentenceId, eventId) {
+    const sentence = BY_ID[sentenceId];
+    const event = TRIGGER_EVENTS.find(entry => entry.id === eventId) || TRIGGER_EVENTS[0];
+    const field = sentence && sentence.fields.find(entry => entry.kind === 'who');
+    const fixed = sentence && (sentence.fixedWho || (sentence.id === 'transform' ? 'self' : null));
+    const excluded = field ? excludedWho(field) : [];
+    return TRIGGER_TARGETS.filter(target => {
+      if (target.attacker && !event.attacker) return false;
+      if (fixed || !field) return target.scope === 'self';
+      return !excluded.includes(target.scope);
+    });
+  }
+  const sameWhen = (a, b) => JSON.stringify(Object.keys(a).sort().map(key => [key, a[key]])) === JSON.stringify(Object.keys(b).sort().map(key => [key, b[key]]));
+  // Which event a rule's "when" is, with its blanks (health number, skill), or null.
+  function readTriggerWhen(when) {
+    if (!when || typeof when !== 'object') return null;
+    for (const event of TRIGGER_EVENTS) {
+      const rest = { ...when };
+      let below = 0;
+      let skill = '';
+      if (event.below) {
+        below = Number(rest.below) || 0;
+        delete rest.below;
+      }
+      if (event.skill && Array.isArray(rest.skillIds)) {
+        if (rest.skillIds.length > 1) continue;
+        skill = rest.skillIds[0] || '';
+        delete rest.skillIds;
+      }
+      if (sameWhen(rest, event.when)) return { event: event.id, below, skill };
+    }
+    return null;
+  }
+  // A passive rule as a trigger line, or null when it is something the Rules tab must edit.
+  function readTrigger(rule) {
+    if (!rule || typeof rule !== 'object' || Object.keys(rule).some(key => !['when', 'do', 'once', 'if'].includes(key))) return null;
+    if (Array.isArray(rule.if) && rule.if.length) return null;
+    if (!Array.isArray(rule.do) || rule.do.length !== 1) return null;
+    const when = readTriggerWhen(rule.when);
+    if (!when) return null;
+    const { on = 'owner', ...effect } = rule.do[0] || {};
+    const target = TRIGGER_TARGETS.find(entry => entry.id === on);
+    if (!target || !TRIGGERED_TYPES.includes(effect.type)) return null;
+    const view = effect.type === 'gain_chakra' ? effect : { ...effect, scope: target.scope };
+    for (const sentence of SENTENCES) {
+      if (!canTrigger(sentence.id)) continue;
+      const values = sentence.read(view);
+      if (values) return { ...when, once: Boolean(rule.once), on, sentence: sentence.id, values };
+    }
+    return null;
+  }
+  // A new trigger line: the sentence's starting values, landing on whoever fits it best.
+  function createTrigger(eventId, sentenceId, values, ctx) {
+    const event = TRIGGER_EVENTS.find(entry => entry.id === eventId) || TRIGGER_EVENTS[0];
+    const sentence = BY_ID[sentenceId];
+    const allowed = triggerTargets(sentenceId, event.id);
+    const wanted = values.who === 'self' ? 'owner' : values.who === 'all-enemy' ? 'enemies' : values.who === 'all-allies' ? 'allies'
+      : event.attacker ? 'attacker' : 'oppositeEnemy';
+    const target = allowed.find(entry => entry.id === wanted) || allowed[0] || TRIGGER_TARGETS[0];
+    const effect = sentence.create({ ...values, who: target.scope }, ctx);
+    const { scope, ...action } = effect;
+    const when = { ...event.when };
+    if (event.below) when.below = 50;
+    return { when, do: [{ ...action, on: target.id }], ...(event.below ? { once: true } : {}) };
+  }
+  // Changes one part of a trigger line in place: the event, its blanks, "only once", who it lands
+  // on, or one of the sentence's own blanks. Status names and hand-written tooltips are kept.
+  function writeTrigger(rule, change, ctx) {
+    const found = readTrigger(rule);
+    if (!found) return;
+    if ('event' in change || 'below' in change || 'skill' in change) {
+      const event = TRIGGER_EVENTS.find(entry => entry.id === (change.event || found.event)) || TRIGGER_EVENTS[0];
+      const when = { ...event.when };
+      if (event.below) when.below = Math.max(1, Math.min(999, Number('below' in change ? change.below : found.below) || 50));
+      const skill = 'skill' in change ? change.skill : found.skill;
+      if (event.skill && skill) when.skillIds = [skill];
+      rule.when = when;
+      // The attacker only exists when an enemy uses a skill on the holder.
+      if (found.on === 'attacker' && !event.attacker) rule.do[0].on = 'oppositeEnemy';
+      return;
+    }
+    if ('once' in change) {
+      if (change.once) rule.once = true; else delete rule.once;
+      return;
+    }
+    const sentence = BY_ID[found.sentence];
+    const action = rule.do[0];
+    const on = change.on || found.on;
+    const target = TRIGGER_TARGETS.find(entry => entry.id === on) || TRIGGER_TARGETS[0];
+    const { on: _old, ...effect } = action;
+    const view = effect.type === 'gain_chakra' ? effect : { ...effect, scope: TRIGGER_TARGETS.find(entry => entry.id === found.on).scope };
+    const values = { ...found.values, ...change, who: target.scope };
+    delete values.on;
+    sentence.write(view, values, found.values, ctx);
+    const { scope, ...next } = view;
+    rule.do[0] = { ...next, on: target.id };
+  }
+
   // ------------------------------------------------------------- invisible lines
   // An invisible status is hidden from the other team: from its owner's team when it sits on an
   // enemy, from the enemy when it sits on the user's own team. "See invisible skills" shows it.
@@ -1122,5 +1256,6 @@
   }
 
   return { SENTENCES, BY_ID, WHO, DELAYS, readEffect, writeLine, setDelay, canDelay, isInvisible, setInvisible, excludedWho,
+    TRIGGER_EVENTS, TRIGGER_TARGETS, canTrigger, triggerTargets, readTrigger, createTrigger, writeTrigger,
     defaults, contextFor, describeSkill, stackKey, stackLabel, readQuest, writeQuest };
 });

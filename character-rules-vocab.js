@@ -18,6 +18,8 @@
         { id: 'caster', label: 'the caster', hint: 'the character who placed this status' },
         { id: 'attacker', label: 'the attacker', hint: 'the enemy who used the skill', events: ['enemySkillOnOwner'] },
         { id: 'oppositeEnemy', label: 'the enemy opposite the holder', hint: 'the enemy in the same position' },
+        { id: 'allies', label: 'the holder and allies', hint: "everyone alive on the holder's team" },
+        { id: 'enemies', label: 'all enemies', hint: 'every living enemy' },
     ];
     const CLASSES = ['Physical', 'Chakra', 'Strategic', 'Affliction'];
     const DAMAGE_KINDS = [
@@ -184,7 +186,7 @@
         if (!rule || typeof rule !== 'object') return '';
         const checks = (Array.isArray(rule.if) ? rule.if : []).map((check) => describeCheck(check, ctx)).filter(Boolean);
         const actions = (Array.isArray(rule.do) ? rule.do : []).map((action) => describeAction(action, ctx)).filter(Boolean);
-        const sentence = `When ${describeWhen(rule.when, ctx)}${checks.length ? `, if ${list(checks)}` : ''}: ${actions.length ? list(actions) : 'nothing happens yet'}.`;
+        const sentence = `${rule.once ? 'The first time ' : 'When '}${describeWhen(rule.when, ctx)}${checks.length ? `, if ${list(checks)}` : ''}: ${actions.length ? list(actions) : 'nothing happens yet'}.`;
         return sentence.charAt(0).toUpperCase() + sentence.slice(1);
     }
 
@@ -221,6 +223,9 @@
                 else if (target.events && !target.events.includes(event.id)) add('error', `${where} lands on ${target.label}, but there is no attacker when ${event.label}.`);
                 if (['damage', 'heal'].includes(action.type) && !(Number(action.amount) > 0)) add('warning', `${where} has no amount.`);
                 if (['apply_status', 'remove_status'].includes(action.type) && !action.statusId) add('error', `${where} doesn't name a status.`);
+                if (action.type === 'add_counter' && ['allies', 'enemies'].includes(action.on)) {
+                    add('warning', `${where} adds to a counter on ${target.label}, but a counter belongs to one character, so it does nothing.`);
+                }
                 if (action.type === 'add_counter' && !action.counter) add('error', `${where} doesn't name a counter.`);
                 if (action.type === 'grant_skill_use' && !action.skillId) add('error', `${where} doesn't name a skill.`);
                 if (action.type === 'clear_cooldown' && !(action.skillIds || []).length) add('error', `${where} doesn't name a skill.`);

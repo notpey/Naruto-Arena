@@ -90,6 +90,19 @@ const createRuleRunner = (api) => {
         }
         return ctx.unit ? { username: ctx.username, slot: ctx.slot, unit: ctx.unit } : null;
     };
+    // Everyone an action lands on: "allies" (the owner's living team) and "enemies" (every living
+    // enemy) are groups; every other target is one character.
+    const resolveAll = (ctx, on = 'owner') => {
+        if (on !== 'allies' && on !== 'enemies') {
+            const one = resolve(ctx, on);
+            return one ? [one] : [];
+        }
+        const username = on === 'allies' ? ctx.username
+            : Object.keys(ctx.match?.board || {}).find((name) => name !== ctx.username);
+        return (ctx.match?.board?.[username] || [])
+            .map((unit, slot) => ({ username, slot, unit }))
+            .filter((entry) => entry.unit && entry.unit.alive !== false);
+    };
     const findStatus = (unit, statusId) => (unit?.state?.statuses || [])
         .find((status) => status?.id === statusId && isActive(status)) || null;
     // A counter lives on this rule's status unless the check or action names another status.
@@ -145,8 +158,15 @@ const createRuleRunner = (api) => {
     const runAction = (ctx, action) => {
         if (!action || typeof action !== 'object') return;
         if (action.type === 'add_counter') return addToCounter(ctx, action);
+        if (action.on === 'allies' || action.on === 'enemies') {
+            resolveAll(ctx, action.on).forEach((entry) => runActionOn(ctx, action, entry));
+            return;
+        }
         const target = resolve(ctx, action.on);
         if (!target) return;
+        runActionOn(ctx, action, target);
+    };
+    const runActionOn = (ctx, action, target) => {
         const state = ensureUnitStateShape(target.unit);
         if (action.type === 'clear_cooldown') {
             (Array.isArray(action.skillIds) ? action.skillIds : []).forEach((skillId) => {
@@ -249,9 +269,13 @@ const createRuleRunner = (api) => {
         try {
             const eventInfo = { ...info, event };
             const ctx = { match, username, slot, unit, status, pendingStatuses, info: eventInfo };
-            rules.forEach((rule) => {
+            rules.forEach((rule, index) => {
                 if (!matchesWhen(ctx, rule?.when, eventInfo)) return;
+                // A rule marked "once" fires only the first time in the match.
+                const firedOnce = Array.isArray(status.metadata?._rulesFiredOnce) ? status.metadata._rulesFiredOnce : [];
+                if (rule.once && firedOnce.includes(index)) return;
                 if (!(Array.isArray(rule.if) ? rule.if : []).every((check) => passes(ctx, check))) return;
+                if (rule.once) status.metadata = { ...(status.metadata || {}), _rulesFiredOnce: [...firedOnce, index] };
                 fired = true;
                 (Array.isArray(rule.do) ? rule.do : []).forEach((action) => runAction(ctx, action));
             });

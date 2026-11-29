@@ -83,7 +83,7 @@ test('a simple quest round-trips, and the live quests stay special and untouched
     const quest = character.passive.awakening;
     assert.equal(quest.statusId, 'm_hydrification_awakened');
     assert.match(quest.progressTooltipTextTemplate, /Progress: \{awakeningSkillUses\}\/4/);
-    assert.deepEqual(S.readQuest(quest), values);
+    assert.deepEqual(S.readQuest(quest), { ...values, portrait: null });
     roster.filter((entry) => entry.passive && entry.passive.awakening).forEach((entry) => {
         assert.equal(S.readQuest(entry.passive.awakening), null, `${entry.characterId}'s quest uses more than the simple quest offers`);
     });

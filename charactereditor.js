@@ -657,7 +657,7 @@
       const at = ['startStatuses', index];
       const found = SL.readEffect({ type: 'apply_status', scope: 'self', ...specWithoutAlways(spec) });
       const remove = `<button type="button" class="cb-link cb-danger" data-sl-remove="${pathAttr(at)}" aria-label="Remove">Remove</button>`;
-      if (found && found.values.who === 'self') {
+      if (found && (found.values.who === 'self' || SL.BY_ID[found.sentence].fixedWho === 'self')) {
         const sentence = SL.BY_ID[found.sentence];
         const fields = sentence.fields.filter(field => field.key !== 'who' && field.kind !== 'turns');
         const parts = sentence.parts.filter(part => part !== 'turns').map(part => (part === 'who' ? escapeHtml(ctx.name) : fields.some(field => field.key === part) ? slBlank(fields.find(field => field.key === part), found.values[part], at, ctx) : escapeHtml(part)));
@@ -677,8 +677,84 @@
     }).join('');
     return `${questCard(quest)}<section class="sl-section"><h3>Always active</h3>
       ${lines || features ? `<ol class="sl-lines">${lines}${features}</ol>` : `<p class="sl-empty">Nothing yet. Add what the passive always does.</p>`}
-      <div class="sl-tools">${slAddPicker('data-sl-add-always="1"', sentence => ['reduction', 'boost', 'healOverTime', 'defense'].includes(sentence.id))}</div>
+      <div class="sl-tools">${slAddPicker('data-sl-add-always="1"', canBeAlways)}</div>
+    </section>${triggerSection()}`;
+  }
+  // A line can be always active if it is a lasting status the character can carry themself.
+  function canBeAlways(sentence) {
+    if (!sentence.status) return false;
+    if (sentence.fixedWho) return sentence.fixedWho === 'self';
+    const who = sentence.fields.find(field => field.kind === 'who');
+    return Boolean(who) && !SL.excludedWho(who).includes('self');
+  }
+  // "When something happens": passive lines that run on an event (stored as the passive's rules).
+  function triggerSection() {
+    const passive = working.passive || {};
+    const rules = Array.isArray(passive.rules) ? passive.rules : [];
+    const ctx = slContext({ name: passive.name || 'passive' });
+    const V = window.CharacterRulesVocab;
+    const lines = rules.map((rule, r) => {
+      const at = ['passive', 'rules', r];
+      const remove = `<button type="button" class="cb-link cb-danger" data-sl-remove="${pathAttr(at)}" aria-label="Remove trigger ${r + 1}">Remove</button>`;
+      const found = SL.readTrigger(rule);
+      if (!found) {
+        const text = V ? V.describeRule(rule, { statusName: humanId, skillName: ctx.skillName, isPassive: true }) : 'A rule.';
+        return `<li class="sl-line is-special"><span class="sl-index">${r + 1}</span><div class="sl-body"><div class="sl-special"><div class="sl-special-head"><span class="sl-tag">Rule</span></div><p class="sl-special-text">${escapeHtml(text)}</p><p class="sl-note">This one has checks or several actions. Edit it in the Rules tab.</p></div></div><span class="sl-actions">${remove}</span></li>`;
+      }
+      const once = `<label class="sl-check sl-invisible" title="Only the first time it happens in a match."><input type="checkbox" data-sl-trigger="${pathAttr(at)}" data-trigger-key="once" ${found.once ? 'checked' : ''}>Only once</label>`;
+      return `<li class="sl-line"><span class="sl-index">${r + 1}</span><div class="sl-body"><span class="sl-sentence">${slTriggerSentence(found, at, ctx)}</span></div><span class="sl-actions">${once}${remove}</span></li>`;
+    }).join('');
+    return `<section class="sl-section"><h3>When something happens</h3>
+      ${lines ? `<ol class="sl-lines">${lines}</ol>` : '<p class="sl-empty">Nothing yet. Add what the passive does when something happens: at low health, when hit, on a kill, when the match starts…</p>'}
+      <div class="sl-tools">${slAddPicker('data-sl-add-trigger="1"', sentence => SL.canTrigger(sentence.id))}</div>
     </section>`;
+  }
+  function slTriggerSentence(found, at, ctx) {
+    const attr = `data-sl-trigger="${pathAttr(at)}"`;
+    const nameIn = text => text.replace(/\{name\}/g, ctx.name);
+    const event = SL.TRIGGER_EVENTS.find(entry => entry.id === found.event);
+    const eventSelect = `<select class="sl-select" ${attr} data-trigger-key="event" aria-label="When">${SL.TRIGGER_EVENTS.map(entry => `<option value="${entry.id}"${entry.id === found.event ? ' selected' : ''}>${escapeHtml(nameIn(entry.label))}</option>`).join('')}</select>`;
+    const below = event && event.below ? ` <input type="number" class="sl-num" min="1" max="999" ${attr} data-trigger-key="below" value="${escapeHtml(found.below)}" aria-label="Health">` : '';
+    const skill = event && event.skill ? ` <select class="sl-select" ${attr} data-trigger-key="skill" aria-label="Which skill"><option value="">(any skill)</option>${ctx.skills.map(entry => `<option value="${escapeHtml(entry.id)}"${entry.id === found.skill ? ' selected' : ''}>${escapeHtml(entry.name)}</option>`).join('')}</select>` : '';
+    const sentence = SL.BY_ID[found.sentence];
+    const fields = Object.fromEntries(sentence.fields.map(field => [field.key, field]));
+    const targets = SL.triggerTargets(found.sentence, found.event);
+    const body = sentence.parts.map((part, index) => {
+      const field = fields[part];
+      let piece;
+      if (field && field.kind === 'who') {
+        piece = targets.length > 1
+          ? `<select class="sl-select" ${attr} data-trigger-key="on" aria-label="${escapeHtml(field.label)}">${targets.map(target => `<option value="${target.id}"${target.id === found.on ? ' selected' : ''}>${escapeHtml(nameIn(target.label))}</option>`).join('')}</select>`
+          : `<span>${escapeHtml(nameIn((targets[0] || { label: '{name}' }).label))}</span>`;
+      } else if (field && field.kind === 'image') {
+        piece = `<span class="sl-image">${art(at.concat(['do', 0]).concat(field.path), field.label)}</span>`;
+      } else if (field) {
+        piece = slBlank(field, found.values[part], at, ctx).replace(/data-sl="/g, 'data-sl-trigger="');
+      } else {
+        piece = `<span>${escapeHtml(part)}</span>`;
+      }
+      return index > 0 && !field && /^[,.:;)]/.test(part) ? piece : ` ${piece}`;
+    }).join('').trim();
+    return `${found.once ? 'The first time' : 'When'} ${eventSelect}${below}${skill}: ${body}`;
+  }
+  // One blank of a trigger line changed.
+  function slTriggerInput(target) {
+    const at = JSON.parse(target.dataset.slTrigger);
+    const rule = getAt(working, at);
+    const found = rule && SL.readTrigger(rule);
+    if (!found) return;
+    const key = target.dataset.triggerKey || target.dataset.slField;
+    const ctx = slContext({ name: (working.passive && working.passive.name) || 'passive' });
+    let value = target.type === 'checkbox' ? target.checked : target.value;
+    const field = SL.BY_ID[found.sentence].fields.find(entry => entry.key === key);
+    if (key === 'below' || (field && (field.kind === 'number' || field.kind === 'turns'))) {
+      if (value === '') return;
+      const min = key === 'below' ? 1 : field.min ?? (field.kind === 'turns' ? 1 : 0);
+      const max = key === 'below' ? 999 : field.max ?? 999;
+      value = Math.max(min, Math.min(max, Math.round(Number(value) || 0)));
+    }
+    if (field && field.kind === 'skill' && value === '__new') value = newAlternateSkill(found.values.from);
+    SL.writeTrigger(rule, { [key]: value }, ctx);
   }
   function questCard(quest) {
     const passive = working.passive || {};
@@ -701,6 +777,7 @@
         ${check('boost', quest.boost > 0, 'deals', quest.boost > 0 ? `${num('boost', quest.boost, 'More damage dealt')} <span>more damage</span>` : '<span class="sl-muted">more damage</span>')}
         ${check('partialStuns', quest.partialStuns, 'ignores partial stuns')}
         ${check('swap', Boolean(quest.swapFrom), 'turns a skill into another', quest.swapFrom ? `${skillSelect('swapFrom', quest.swapFrom)} <span>becomes</span> ${skillSelect('swapTo', quest.swapTo)}` : '')}
+        ${check('portrait', typeof quest.portrait === 'string', 'changes portrait', typeof quest.portrait === 'string' ? `<span class="sl-image">${art(['passive', 'awakening', 'metadata', 'facePictureOverride'], 'Portrait after the quest')}</span>` : '')}
       </ul>
       <div class="sl-tools"><button type="button" class="cb-link cb-danger" data-sl-quest="remove">Remove quest</button></div>
     </section>`;
@@ -710,7 +787,7 @@
     const passive = working.passive;
     if (!passive) return;
     const previous = passive.awakening ? SL.readQuest(passive.awakening) : null;
-    const values = { ...(previous || { skills: 4, heal: 5, reduction: 0, boost: 0, partialStuns: false, swapFrom: '', swapTo: '' }), ...change };
+    const values = { ...(previous || { skills: 4, heal: 5, reduction: 0, boost: 0, partialStuns: false, swapFrom: '', swapTo: '', portrait: null }), ...change };
     SL.writeQuest(passive, values, previous, questContext());
   }
 
@@ -1123,6 +1200,7 @@
   form.addEventListener('input', event => {
     const target = event.target;
     if (target.dataset.slDelay || target.dataset.slInvisible || target.dataset.slCond !== undefined) return;
+    if (target.dataset.slTrigger) { if (target.type === 'number') { slTriggerInput(target); refreshStatus(); } return; }
     if (target.dataset.sl) { slInput(target); return; }
     if (target.dataset.slQuestField) {
       const key = target.dataset.slQuestField;
@@ -1137,6 +1215,7 @@
       const on = target.checked;
       const defaults = { heal: 5, reduction: 10, boost: 5 };
       if (key === 'partialStuns') questChange({ partialStuns: on });
+      else if (key === 'portrait') questChange({ portrait: on ? '' : null });
       else if (key === 'swap') {
         const from = working.skills.find(skill => !skill.hiddenFromSelectionViewer) || working.skills[0] || {};
         const to = working.skills.find(skill => skill.hiddenFromSelectionViewer && skill.id !== from.id);
@@ -1177,6 +1256,17 @@
       return;
     }
     if (target.dataset.slCond !== undefined) { slCondition(target); return; }
+    if (target.dataset.slTrigger) {
+      slTriggerInput(target);
+      if (target.type === 'number') refreshStatus(); else rerenderForm();
+      return;
+    }
+    if (target.dataset.slAddTrigger !== undefined) {
+      const id = target.value;
+      target.value = '';
+      if (id) slAddTrigger(id);
+      return;
+    }
     if (target.dataset.slAdd !== undefined || target.dataset.slAddAlways !== undefined) {
       const id = target.value;
       target.value = '';
@@ -1341,7 +1431,7 @@
     if (!sentence) return;
     if (target.dataset.slAddAlways !== undefined) {
       const ctx = slContext({ name: (working.passive && working.passive.name) || 'passive' });
-      const effect = sentence.create({ ...SL.defaults(id), who: 'self', turns: 99 }, ctx);
+      const effect = sentence.create({ ...(slStartValues(id, -1) || SL.defaults(id)), who: 'self', turns: 99 }, ctx);
       const spec = { statusId: effect.statusId, duration: 99, metadata: { ...effect.metadata, permanent: true, cannotBeCleansed: true } };
       delete spec.metadata.turnDurationAnchor;
       (working.startStatuses = working.startStatuses || []).push(spec);
@@ -1352,6 +1442,17 @@
       if (!values) return;
       (skill.effects = skill.effects || []).push(sentence.create(values, slContext(skill)));
     }
+    rerenderForm();
+  }
+  // A new "when something happens" line on the passive.
+  function slAddTrigger(id) {
+    if (!working.passive) return;
+    const values = slStartValues(id, -1);
+    if (!values) return;
+    const helpful = ['self', 'all-allies', undefined].includes(values.who);
+    const ctx = slContext({ name: working.passive.name || 'passive' });
+    const rule = SL.createTrigger(helpful ? 'healthBelow' : 'enemySkillOnOwner', id, values, ctx);
+    (working.passive.rules = Array.isArray(working.passive.rules) ? working.passive.rules : []).push(rule);
     rerenderForm();
   }
   function slClick(button) {
@@ -1379,6 +1480,7 @@
     if (button.dataset.slRemove) {
       list.splice(index, 1);
       if (at[0] === 'startStatuses' && !list.length) delete working.startStatuses;
+      if (at[0] === 'passive' && at[1] === 'rules' && !list.length) delete working.passive.rules;
     } else {
       const to = index + Number(button.dataset.dir);
       if (to < 0 || to >= list.length) return;

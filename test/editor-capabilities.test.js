@@ -235,3 +235,68 @@ test('the editor checks accept the new settings', () => {
     const issues = checkCharacter(naruto, { catalog, roster: live }).filter((issue) => /Skill 1/.test(issue.where || ''));
     assert.deepEqual(issues, []);
 });
+
+// ---------------------------------------------------------------- passive lines
+test('passive rules can land on all allies or all enemies, and can fire only once', () => {
+    const naruto = clone(byId('uzumaki-naruto'));
+    naruto.passive = { ...naruto.passive, rules: [
+        { when: { event: 'matchStart' }, do: [{ type: 'apply_status', statusId: 'test_marked', duration: 99, metadata: { harmful: true, tooltipText: 'Marked.' }, on: 'enemies' }] },
+        { when: { event: 'damaged' }, once: true, do: [{ type: 'damage', amount: 5, on: 'enemies' }] },
+    ] };
+    const attacker = live.find((character) => character.characterId === 'uchiha-sasuke');
+    const hitSkill = attacker.skills.find((skill) => skill.target === 'single-enemy' && !skill.cooldown &&
+        (skill.effects || []).some((effect) => effect.type === 'damage'));
+    const enemies = ['uchiha-sasuke', 'nara-shikamaru', 'inuzuka-kiba'];
+    const hitNaruto = { do: 'cast', side: 'p2', slot: 0, skillId: hitSkill.id, target: { side: 'p1', slot: 0 } };
+    const result = bench(naruto, [{ do: 'endTurn' }, hitNaruto, { do: 'endTurn' }, { do: 'endTurn' }, hitNaruto], enemies);
+    const first = result.frames[0];
+    [0, 1, 2].forEach((slot) => assert.ok(unitIn(first, 'p2', slot).statuses.some((status) => status.id === 'test_marked'), `enemy ${slot} marked`));
+    const last = result.frames.at(-1);
+    // Hit twice, but the passive's damage to every enemy happened only the first time.
+    assert.equal(unitIn(last, 'p2', 1).hp, 95);
+    assert.equal(unitIn(last, 'p2', 2).hp, 95);
+});
+
+test('the passive offers every lasting line as always active, and any line as a trigger', () => {
+    const always = S.SENTENCES.filter((sentence) => sentence.status && (sentence.fixedWho ? sentence.fixedWho === 'self'
+        : !S.excludedWho(sentence.fields.find((field) => field.kind === 'who') || {}).includes('self'))).map((sentence) => sentence.id);
+    ['reduction', 'afflictionDefense', 'cannotDie', 'defense', 'boost', 'healOverTime', 'invulnerable', 'costLess', 'skillCostLess', 'portrait']
+        .forEach((id) => assert.ok(always.includes(id), `${id} can be always active`));
+    ['damage', 'stun', 'heal', 'portrait', 'transform', 'removeAfflictions', 'gainChakra', 'cleanse'].forEach((id) => assert.ok(S.canTrigger(id), `${id} can be a trigger`));
+});
+
+test('a trigger line reads back, and changing its event, target and numbers keeps its status name', () => {
+    const tsunade = byId('tsunade');
+    const ctx = S.contextFor(tsunade, { name: 'passive' });
+    const rule = S.createTrigger('healthBelow', 'portrait', { ...S.defaults('portrait'), image: '/assets/x.png' }, ctx);
+    assert.deepEqual(rule.when, { event: 'healthBelow', who: 'owner', below: 50 });
+    assert.equal(rule.once, true);
+    assert.equal(rule.do[0].on, 'owner');
+    assert.equal(rule.do[0].metadata.facePictureOverride, '/assets/x.png');
+    const stun = S.createTrigger('enemySkillOnOwner', 'stun', S.defaults('stun'), ctx);
+    assert.equal(stun.do[0].on, 'attacker');
+    const statusId = stun.do[0].statusId;
+    S.writeTrigger(stun, { turns: 2 }, ctx);
+    S.writeTrigger(stun, { on: 'enemies' }, ctx);
+    S.writeTrigger(stun, { event: 'healthBelow' }, ctx);
+    S.writeTrigger(stun, { below: 30 }, ctx);
+    S.writeTrigger(stun, { once: true }, ctx);
+    const found = S.readTrigger(stun);
+    assert.deepEqual({ event: found.event, below: found.below, once: found.once, on: found.on, turns: found.values.turns },
+        { event: 'healthBelow', below: 30, once: true, on: 'enemies', turns: 2 });
+    assert.equal(stun.do[0].statusId, statusId);
+    // The attacker only exists for "an enemy uses a skill on her".
+    assert.deepEqual(S.triggerTargets('stun', 'healthBelow').map((target) => target.id), ['oppositeEnemy', 'enemies']);
+    const issues = checkCharacter({ ...clone(tsunade), passive: { ...tsunade.passive, rules: [rule, stun] } },
+        { catalog: getBuilderCatalog(live), roster: live }).filter((issue) => /Passive/.test(issue.where || ''));
+    assert.deepEqual(issues, []);
+});
+
+test('a quest can change the portrait', () => {
+    const passive = { name: 'Quest' };
+    const ctx = S.contextFor({ name: 'Test' }, { name: 'quest' });
+    S.writeQuest(passive, { skills: 3, heal: 0, reduction: 0, boost: 0, partialStuns: false, swapFrom: '', swapTo: '', portrait: '/assets/y.png' }, null, ctx);
+    assert.equal(passive.awakening.metadata.facePictureOverride, '/assets/y.png');
+    assert.equal(S.readQuest(passive.awakening).portrait, '/assets/y.png');
+    assert.match(passive.awakening.completedTooltipText, /changes appearance/);
+});
