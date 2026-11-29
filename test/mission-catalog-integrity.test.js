@@ -79,7 +79,9 @@ test('mission rewards are reachable except the Forest of Death team requiring hi
     const available = new Set(['uzumaki-naruto', 'uchiha-sasuke', 'haruno-sakura',
         'aburame-shino', 'hyuuga-hinata', 'inuzuka-kiba', 'rock-lee', 'tenten', 'neji-hyuuga',
         'gaara-of-the-desert', 'kankuro', 'temari', 'akimichi-chouji', 'nara-shikamaru',
-        'young-kakashi', 'uchiha-obito', 'nohara-rin']);
+        'young-kakashi', 'uchiha-obito', 'nohara-rin',
+        // Characters made in the Character Editor without an unlock mission.
+        'tsunade', 'shizune', 'tayuya', 'rehabilitated-gaara', 'kurama']);
     // Characters hidden from Members (Ino, and Pakkun while staff test him) aren't free starters.
     const hiddenFromMembers = new Set(Object.keys(INITIAL_POLICIES));
     assert.deepEqual(ACTIVE_ROSTER_IDS.filter((id) => !rewardIds.has(id) && !hiddenFromMembers.has(id)),
@@ -113,7 +115,9 @@ test('new Members get the mission-free roster; staff see and use all active char
     assert.deepEqual(member, ['uzumaki-naruto', 'uchiha-sasuke', 'haruno-sakura',
         'aburame-shino', 'hyuuga-hinata', 'inuzuka-kiba', 'rock-lee', 'tenten', 'neji-hyuuga',
         'gaara-of-the-desert', 'kankuro', 'temari', 'akimichi-chouji', 'nara-shikamaru',
-        'young-kakashi', 'uchiha-obito', 'nohara-rin']);
+        'young-kakashi', 'uchiha-obito', 'nohara-rin',
+        // Characters made in the Character Editor without an unlock mission.
+        'tsunade', 'shizune', 'tayuya', 'rehabilitated-gaara', 'kurama']);
     const guest = ACTIVE_ROSTER_IDS.filter((characterId) => getCharacterAvailability({
         policies: INITIAL_POLICIES, user: null, profile: null,
         characterId, lockedCharacterIds,

@@ -17,7 +17,7 @@ const isStunned = (unit) => hasLiveStatusWith(unit, (metadata) =>
 const hpOf = (unit) => Math.max(0, Number(unit?.hp) || 0);
 const hpCapOf = (unit) => Math.max(1, Number(unit?.hpCap) || 100);
 
-const STUN_KEYS = ['cannotUseSkills', 'cannotUseHarmfulSkills', 'cannotUseNonMentalSkills', 'cannotUseSkillClasses'];
+const STUN_KEYS = ['cannotUseSkills', 'cannotUseHarmfulSkills', 'cannotUseNonMentalSkills', 'cannotUseNonStrategicSkills', 'cannotUseSkillClasses'];
 const DEFENSE_KEYS = ['invulnerable', 'invulnerableToAllSkills', 'invulnerableToNonAffliction',
     'invulnerableToSkillClasses', 'damageReductionFlat', 'destructibleDefensePoints', 'unpierceableDamageReductionFlat'];
 const COUNTER_KEYS = ['counterCancelsSkill', 'triggerOnEnemyHarmfulSkillClassesAny', 'reflect'];

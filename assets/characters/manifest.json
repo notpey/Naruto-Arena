@@ -3250,5 +3250,37 @@
   "https://i.imgur.com/fKOKfwm.png": {
     "local": "/assets/characters/fKOKfwm.png",
     "sha256": "98fa856fc52b5ccfca9b2ae3439a873af5cf278cfcadcf73a7003ed25fca0836"
+  },
+  "https://i.imgur.com/HnlTxDp.png": {
+    "local": "/assets/characters/HnlTxDp.png",
+    "sha256": "71251c409e4f87c2278299676aac20b3731373d34c8d93c2e6af97a2afdb0b74"
+  },
+  "https://i.imgur.com/iKXHjJh.png": {
+    "local": "/assets/characters/iKXHjJh.png",
+    "sha256": "2c553d4fc838bfc0a62310fe210b8bb793f8c678da65ea09927fa8ef3d64910e"
+  },
+  "https://i.imgur.com/tyBl7dv.png": {
+    "local": "/assets/characters/tyBl7dv.png",
+    "sha256": "b4122a516686e5d5c7995fe0c0f754882fc114177791cdc5029057fa67aade50"
+  },
+  "https://i.imgur.com/UX27vmF.png": {
+    "local": "/assets/characters/UX27vmF.png",
+    "sha256": "a1d3af3b92d278610c85f46c74a39a080b15d1bb6e710a32cf2230ab1abc2ec7"
+  },
+  "https://i.imgur.com/8T47bFk.png": {
+    "local": "/assets/characters/8T47bFk.png",
+    "sha256": "e5b1ef3eb1ba1dfb6cb20ebea1eacb634654237624b04b0ef749992681e34bfe"
+  },
+  "https://i.imgur.com/EDutQr5.png": {
+    "local": "/assets/characters/EDutQr5.png",
+    "sha256": "d9a87753c00b0acd5118deaa0d4107ab820b0c6a0b519d3466bb958cefd9aab8"
+  },
+  "https://i.imgur.com/G7QyojZ.png": {
+    "local": "/assets/characters/G7QyojZ.png",
+    "sha256": "5b4d9296e001836b3b90eb7d57e15da620ecda753c7497a4e415c1065fbe46a0"
+  },
+  "https://i.imgur.com/wuGCMu6.png": {
+    "local": "/assets/characters/wuGCMu6.png",
+    "sha256": "71743db5c524ba2d54041eb97906b6f1408d280a101219f5cae1fef26fa6a1e1"
   }
 }

@@ -553,14 +553,24 @@
     const moves = `${j > 0 ? `<button type="button" class="cb-link" data-sl-move="${pathAttr(at)}" data-dir="-1" aria-label="Move line ${j + 1} up">Up</button>` : ''}${j < count - 1 ? `<button type="button" class="cb-link" data-sl-move="${pathAttr(at)}" data-dir="1" aria-label="Move line ${j + 1} down">Down</button>` : ''}`;
     const remove = `<button type="button" class="cb-link cb-danger" data-sl-remove="${pathAttr(at)}" aria-label="Remove line ${j + 1}">Remove</button>`;
     const delay = found && found.values.delay ? found.values.delay : 0;
-    const when = found && (delay || SL.canDelay(found.sentence))
+    const when = found && !found.condition && (delay || SL.canDelay(found.sentence))
       ? `<select class="sl-select sl-delay" data-sl-delay="${pathAttr(at)}" aria-label="When line ${j + 1} happens">${SL.DELAYS.map(option => `<option value="${option.id}"${Number(option.id) === delay ? ' selected' : ''}>${escapeHtml(option.label)}</option>`).join('')}${delay > 3 ? `<option value="${delay}" selected>In ${delay} turns:</option>` : ''}</select> `
       : '';
-    const body = found ? `<span class="sl-sentence">${when}${slSentence(SL.BY_ID[found.sentence], found.values, at, ctx)}</span>` : `<div class="sl-special">${slSpecial(effect, at)}</div>`;
+    const body = found ? `<span class="sl-sentence">${when}${slSentence(SL.BY_ID[found.sentence], found.values, at, ctx)}</span>${slIf(found, at, j, ctx)}` : `<div class="sl-special">${slSpecial(effect, at)}</div>`;
     const invisible = effect && effect.type === 'apply_status'
       ? `<label class="sl-check sl-invisible" title="Hide this effect from the other team (See invisible skills still shows it)."><input type="checkbox" data-sl-invisible="${pathAttr(at)}" ${SL.isInvisible(effect) ? 'checked' : ''}>Invisible</label>`
       : '';
     return `<li class="sl-line${found ? '' : ' is-special'}"><span class="sl-index">${j + 1}</span><div class="sl-body">${body}</div><span class="sl-actions">${invisible}${moves}${remove}</span></li>`;
+  }
+  // "Only if the target has at most [50] health": a health check on a line that happens now.
+  function slIf(found, at, j, ctx) {
+    if (found.delayed) return '';
+    const chosen = found.condition ? found.condition.id : '';
+    const health = found.condition ? found.condition.health : 50;
+    const options = SL.CONDITIONS.map(option => `<option value="${option.id}"${option.id === chosen ? ' selected' : ''}>${escapeHtml(option.label.replace('{name}', ctx.name))}</option>`).join('');
+    return `<span class="sl-if"><select class="sl-select sl-if-pick" data-sl-if="${pathAttr(at)}" aria-label="When line ${j + 1} applies">${options}</select>${chosen
+      ? ` <input type="number" class="sl-num" data-sl-if-health="${pathAttr(at)}" value="${escapeHtml(health)}" min="0" max="999" aria-label="Health"> health`
+      : ''}</span>`;
   }
   function slAddPicker(attrs, filter) {
     const groups = {};
@@ -591,9 +601,21 @@
       return `<fieldset class="sl-cond-list"><legend>${escapeHtml(label)}</legend>${list.length ? list.map(entry => `<label class="sl-check"><input type="checkbox" data-sl-cond="${i}" data-cond-place="targetCondition" data-cond-key="${key}" value="${escapeHtml(entry.id)}" ${chosen.includes(entry.id) ? 'checked' : ''}>${escapeHtml(entry.label)}</label>`).join('') : '<span class="ce-muted">This character has no statuses yet.</span>'}</fieldset>`;
     };
     const notAffected = `<label class="sl-check"><input type="checkbox" data-sl-cond="${i}" data-cond-place="targetCondition" data-cond-key="notAffectedByThisSkill" ${targeting.notAffectedByThisSkill ? 'checked' : ''}>Can't be used on a target already affected by it</label>`;
+    // "Ignores invulnerability once Kurama has at least [2] [Calamity stacks]".
+    const ctx = slContext(skill);
+    const stackRule = skill.ignoreInvulnerabilityAtStacks || null;
+    const stackValue = stackRule ? `${stackRule.statusId}|${stackRule.metadataKey}` : '';
+    const stackChoices = ctx.stacks.filter(stack => stack.metadata || stack.id === stackValue);
+    const invulnerableAtStacks = stackChoices.length || stackRule
+      ? `<label class="sl-extra-num">Ignores invulnerability once ${escapeHtml(ctx.name)} has at least
+          <input type="number" class="sl-num" min="1" max="99" data-sl-invul-count="${i}" value="${escapeHtml(stackRule ? stackRule.value : 2)}" aria-label="Stacks needed">
+          <select class="sl-select" data-sl-invul-stack="${i}" aria-label="Stack"><option value="">(no rule)</option>${stackChoices.map(stack =>
+            `<option value="${escapeHtml(stack.id)}"${stack.id === stackValue ? ' selected' : ''}>${escapeHtml(stack.label)}</option>`).join('')}</select></label>`
+      : '';
     return `<details class="inline-skill-more sl-extras" data-open-key="skills.${i}.extras"><summary>Extras</summary><div class="sl-extras-body">
       ${number('maxUses', 'Uses per match', 'no limit')}${number('startingCooldown', 'Starts on cooldown for', '0')}
       ${flag('cannotBeCountered', "Can't be countered")}${flag('ignoreInvulnerability', 'Ignores invulnerability')}${flag('hiddenFromSelectionViewer', 'Alternate form (hidden on selection)')}
+      ${invulnerableAtStacks}
       ${flag('invisible', 'Invisible (everything it applies is hidden from the other team)')}
       <div class="sl-extras-rules"><strong>When it can be used</strong>
         ${statusSelect('statusId', `Only while ${slContext(skill).name} has`, actor.statusId)}
@@ -1253,6 +1275,35 @@
       if (Array.isArray(list) && SL.setDelay(list, Number(at[at.length - 1]), Number(target.value), slContext(working.skills[at[1]]))) rerenderForm();
       return;
     }
+    if (target.dataset.slIf) {
+      const effect = getAt(working, JSON.parse(target.dataset.slIf));
+      const found = SL.readEffect(effect);
+      SL.setCondition(effect, target.value, found && found.condition ? found.condition.health : 50);
+      rerenderForm();
+      return;
+    }
+    if (target.dataset.slIfHealth) {
+      const effect = getAt(working, JSON.parse(target.dataset.slIfHealth));
+      const found = SL.readEffect(effect);
+      if (found && found.condition && target.value !== '') SL.setCondition(effect, found.condition.id, target.value);
+      refreshStatus();
+      return;
+    }
+    if (target.dataset.slInvulStack !== undefined || target.dataset.slInvulCount !== undefined) {
+      const index = Number(target.dataset.slInvulStack ?? target.dataset.slInvulCount);
+      const skill = working.skills[index];
+      if (!skill) return;
+      const row = target.closest('.sl-extra-num');
+      const choice = row.querySelector('[data-sl-invul-stack]').value;
+      const count = Math.max(1, Math.min(99, Math.round(Number(row.querySelector('[data-sl-invul-count]').value) || 1)));
+      if (!choice) delete skill.ignoreInvulnerabilityAtStacks;
+      else {
+        const [statusId, metadataKey] = choice.split('|');
+        skill.ignoreInvulnerabilityAtStacks = { statusId, metadataKey, value: count };
+      }
+      refreshStatus();
+      return;
+    }
     if (target.dataset.slInvisible) {
       const at = JSON.parse(target.dataset.slInvisible);
       SL.setInvisible(getAt(working, at), target.checked, working.skills[at[1]]);
@@ -1409,13 +1460,17 @@
     const values = SL.defaults(id);
     const ctx = slContext(working.skills[skillIndex] || {});
     if (id === 'gainStack') {
-      const name = (prompt('What are the stacks called? For example: Clone, Pill, Sand Flow.') || '').trim();
+      const existing = ctx.stacks.filter(stack => stack.metadata).map(stack => stack.label);
+      const name = (prompt(existing.length
+        ? `What are the stacks called? To add to a stack another skill already gives, use its name: ${existing.join(', ')}.`
+        : 'What are the stacks called? For example: Clone, Pill, Sand Flow.') || '').trim();
       if (!name) return null;
       values.name = name;
     }
-    if (id === 'damagePerStack') {
-      if (!ctx.stacks.length) { setState('Add a "Gain a stack" line first, so there is a stack to count.', 'error'); return null; }
-      values.stack = ctx.stacks[0].id;
+    if (id === 'damagePerStack' || id === 'spendStacks') {
+      const stacks = ctx.stacks.filter(stack => stack.metadata);
+      if (!stacks.length) { setState('Add a "Gain a stack" line first, so there is a stack to count.', 'error'); return null; }
+      values.stack = stacks[0].id;
     }
     if (id === 'skillCostLess') {
       const own = working.skills[skillIndex];

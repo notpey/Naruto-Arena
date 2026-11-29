@@ -69,6 +69,7 @@ const STATUS_SETTINGS = {
     // ------------------------------------------------------------- stuns
     cannotUseSkills: S('stuns', 'bool', 'Stun (all skills)', 'The owner cannot use any skill.'),
     cannotUseSkillClasses: S('stuns', 'classes', 'Stun skills of these classes', 'A partial stun: the owner cannot use skills with any of these classes.'),
+    cannotUseNonStrategicSkills: S('stuns', 'bool', 'Stun (non-Strategic skills)', 'A partial stun: the owner can only use Strategic skills.'),
     cannotUseSkillIndices: S('stuns', 'skillSlots', 'Stun these skill slots', 'A partial stun by position (1st, 2nd, 3rd, 4th skill).', { advanced: true }),
     ignoresPartialStuns: S('stuns', 'bool', 'Ignores partial stuns', 'Stuns that only lock some skills have no effect on the owner.'),
     cannotBeStunned: S('stuns', 'bool', 'Cannot be stunned', 'Enemy stuns, full or partial, have no effect on the owner.'),

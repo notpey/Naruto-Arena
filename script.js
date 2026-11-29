@@ -1908,8 +1908,17 @@ document.addEventListener('DOMContentLoaded', async () => {
             return false;
         };
 
+        // Mirrors the server: some skills ignore invulnerability once their user has enough stacks.
+        const hasSkillInvulnerabilityStacks = (skill, actorUnit) => {
+            const rule = skill?.ignoreInvulnerabilityAtStacks;
+            if (!rule?.statusId || !rule?.metadataKey) return false;
+            const status = getLiveStatuses(actorUnit).find((entry) => entry?.id === rule.statusId);
+            return (Number(status?.metadata?.[rule.metadataKey]) || 0) >= Math.max(1, Number(rule.value) || 1);
+        };
+
         const canActorIgnoreTargetInvulnerability = ({ actorUnit, skill, targetUnit }) => {
-            if (doesSkillIgnoreInvulnerability(skill) || hasLiveStatusMetadataFlag(actorUnit, 'ignoreEnemyInvulnerability')) {
+            if (doesSkillIgnoreInvulnerability(skill) || hasSkillInvulnerabilityStacks(skill, actorUnit) ||
+                hasLiveStatusMetadataFlag(actorUnit, 'ignoreEnemyInvulnerability')) {
                 return true;
             }
             // Hidden permanent passives (hideTooltip) never reach the client board, so read them

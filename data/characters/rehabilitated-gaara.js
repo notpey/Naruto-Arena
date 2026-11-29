@@ -75,12 +75,14 @@
             },
             "actorCondition": {
                 "missingStatusId": "rehabilitated_gaara_sand_mastery_reduction"
-            }
+            },
+            "cannotBeCountered": true,
+            "ignoreInvulnerability": true
         },
         {
             "id": "rehabilitated-gaara-sand-mastery",
             "name": "Sand Mastery",
-            "skillimage": "https://i.imgur.com/q60UfkP.png",
+            "skillimage": "https://i.imgur.com/HnlTxDp.png",
             "skilldescription": "Gaara assails an enemy with sand, dealing 15 physical damage each turn for 3 turns. During this time, Gaara gains 15 damage reduction that piercing damage cannot ignore and cannot use other skills. This effect ends if Gaara dies.",
             "energy": [
                 "Bloodline",
@@ -127,7 +129,7 @@
         {
             "id": "rehabilitated-gaara-enriched-sand-defense",
             "name": "Enriched Sand Defense",
-            "skillimage": "https://i.imgur.com/Kr87iAU.png",
+            "skillimage": "https://i.imgur.com/UX27vmF.png",
             "skilldescription": "Rehabilitated Gaara becomes invulnerable for 1 turn.",
             "energy": [
                 "Random"

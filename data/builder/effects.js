@@ -136,7 +136,7 @@ const EFFECT_TYPES = {
             scope: SCOPE_FIELD,
             condition: { ...CONDITION_FIELD, fields: ['statusFromActor'] },
         },
-        settings: ['deferUntilAfterDamage', 'harmfulOnly', 'afflictionOnly'],
+        settings: ['deferUntilAfterDamage', 'harmfulOnly', 'afflictionOnly', 'stackMetadataKey'],
     },
     cleanse_statuses: {
         label: 'Remove statuses', group: 'Statuses', triggered: true,
@@ -291,6 +291,7 @@ const EFFECT_SETTINGS = {
     bonusFromStatusMetadataKey: { kind: 'counterKey', label: "Add the status's counter to the damage", advanced: true, description: 'Inside a status\'s effects: adds the value of this counter on that status to the damage.' },
     randomScopeGroupKey: { kind: 'text', label: 'Same random pick as', advanced: true, anyEffect: true, description: 'Effects with the same key in one skill hit the same randomly chosen enemy.' },
     alsoTargetMarkedStatusId: { kind: 'statusId', label: 'Also hit characters marked with', advanced: true, anyEffect: true, description: 'Characters carrying this status from the user are hit as well as the chosen target.' },
+    stackMetadataKey: { kind: 'counterKey', label: 'Stack it uses up', advanced: true, description: 'Names the stack a "Use up all stacks after the damage" line removes, so the editor can show it. The game removes the whole status either way.' },
     deferUntilAfterDamage: { kind: 'bool', label: 'Remove after the damage', description: "Waits until this skill's damage has landed before removing the status." },
     harmfulOnly: { kind: 'bool', label: 'Only if harmful', description: 'Only removes the status if it is a harmful one.' },
     afflictionOnly: { kind: 'bool', label: 'Only if it deals affliction damage', advanced: true },

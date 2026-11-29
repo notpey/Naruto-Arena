@@ -43,6 +43,11 @@ const ACTIVE_ROSTER_IDS = [
     'nohara-rin',
     'namikaze-minato',
     'pakkun',
+    'tsunade',
+    'shizune',
+    'tayuya',
+    'rehabilitated-gaara',
+    'kurama',
 ];
 
 const ACTIVE_ROSTER_SET = new Set(ACTIVE_ROSTER_IDS);

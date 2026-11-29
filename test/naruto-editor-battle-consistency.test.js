@@ -245,7 +245,7 @@ const collectTooltipNumericOmissions = () => {
                     typeof child === 'number' &&
                     Number.isFinite(child) &&
                     child > 0 &&
-                    !/duration|cooldown|remaining|maxuses|minimumhp|threshold|atleast|stackmax/i.test(childPath)
+                    !/duration|cooldown|remaining|maxuses|minimumhp|threshold|atleast|atmost|stackmax/i.test(childPath)
                 ) {
                     values.push(child);
                 } else {

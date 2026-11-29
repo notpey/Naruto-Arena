@@ -191,6 +191,11 @@ const {
     DESCRIPTION_UPDATE_1128_CHARACTER_IDS,
     applyDescriptionUpdate1128,
 } = require('./services/descriptionUpdate1128');
+const {
+    CHARACTER_UPDATES_1129_MIGRATION_ID,
+    CHARACTER_UPDATES_1129_CHARACTER_IDS,
+    applyCharacterUpdates1129,
+} = require('./services/characterUpdates1129');
 const TEAM_7_QUEST_PROGRESS_CHARACTER_IDS = ['uzumaki-naruto', 'haruno-sakura', 'uchiha-sasuke'];
 const {
     BALANCE_UPDATE_0_5_MIGRATION_ID,
@@ -3299,6 +3304,7 @@ const saveCharacters = async (nextCharacters, { savedBy = '', action = 'edit' } 
                 [`completed.${FINISHED_CHARACTERS_1128_MIGRATION_ID}`]: now,
                 [`completed.${TEAM_7_KAKASHI_MIGRATION_ID}`]: now,
                 [`completed.${DESCRIPTION_UPDATE_1128_MIGRATION_ID}`]: now,
+                [`completed.${CHARACTER_UPDATES_1129_MIGRATION_ID}`]: now,
                 [`completed.${LAUNCH_UNLOCKS_MIGRATION_ID}`]: now,
                 [`completed.${NEW_MISSION_UNLOCKS_MIGRATION_ID}`]: now,
                 [`completed.${ROSTER_IN_DB_MIGRATION_ID}`]: now,
@@ -3404,6 +3410,7 @@ const getStoredCharacters = async () => {
                     [`completed.${FINISHED_CHARACTERS_1128_MIGRATION_ID}`]: now,
                     [`completed.${TEAM_7_KAKASHI_MIGRATION_ID}`]: now,
                     [`completed.${DESCRIPTION_UPDATE_1128_MIGRATION_ID}`]: now,
+                    [`completed.${CHARACTER_UPDATES_1129_MIGRATION_ID}`]: now,
                     [`completed.${LAUNCH_UNLOCKS_MIGRATION_ID}`]: now,
                     [`completed.${NEW_MISSION_UNLOCKS_MIGRATION_ID}`]: now,
                     [`completed.${ROSTER_IN_DB_MIGRATION_ID}`]: now,
@@ -3470,6 +3477,7 @@ const getStoredCharacters = async () => {
     const shouldApplyFinishedCharacters1128 = !completedMigrations[FINISHED_CHARACTERS_1128_MIGRATION_ID];
     const shouldApplyTeam7Kakashi = !completedMigrations[TEAM_7_KAKASHI_MIGRATION_ID];
     const shouldApplyDescriptionUpdate1128 = !completedMigrations[DESCRIPTION_UPDATE_1128_MIGRATION_ID];
+    const shouldApplyCharacterUpdates1129 = !completedMigrations[CHARACTER_UPDATES_1129_MIGRATION_ID];
     const shouldApplyLaunchUnlocks = !completedMigrations[LAUNCH_UNLOCKS_MIGRATION_ID];
     const shouldApplyNewMissionUnlocks = !completedMigrations[NEW_MISSION_UNLOCKS_MIGRATION_ID];
     const rosterManagedInDb = Boolean(completedMigrations[ROSTER_IN_DB_MIGRATION_ID]);
@@ -3521,6 +3529,7 @@ const getStoredCharacters = async () => {
         ...(shouldApplyFinishedCharacters1128 ? FINISHED_CHARACTERS_1128_CHARACTER_IDS : []),
         ...(shouldApplyTeam7Kakashi ? TEAM_7_KAKASHI_CHARACTER_IDS : []),
         ...(shouldApplyDescriptionUpdate1128 ? DESCRIPTION_UPDATE_1128_CHARACTER_IDS : []),
+        ...(shouldApplyCharacterUpdates1129 ? CHARACTER_UPDATES_1129_CHARACTER_IDS : []),
         ...(shouldApplyLaunchUnlocks ? Array.from(LAUNCH_UNLOCK_RULE_CHARACTER_IDS) : []),
         ...(shouldApplyNewMissionUnlocks ? Array.from(NEW_MISSION_UNLOCK_CHARACTER_IDS) : []),
     ]);
@@ -3656,6 +3665,10 @@ const getStoredCharacters = async () => {
             if (shouldApplyDescriptionUpdate1128 && DESCRIPTION_UPDATE_1128_CHARACTER_IDS.includes(characterId)) {
                 entry = applyDescriptionUpdate1128(entry, seedEntry);
             }
+            // Field-level: Kurama finished; Gaara, Tayuya, Tsunade and Shizune get the Nov 28 updates.
+            if (shouldApplyCharacterUpdates1129 && CHARACTER_UPDATES_1129_CHARACTER_IDS.includes(characterId)) {
+                entry = applyCharacterUpdates1129(entry, seedEntry);
+            }
             // Only the rebalanced skills change; stored art and other edits are kept.
             if (shouldApplyBalanceUpdate05 && BALANCE_UPDATE_0_5_CHARACTER_IDS.includes(characterId)) {
                 return applyBalanceUpdate05(entry, seedEntry);
@@ -3714,7 +3727,7 @@ const getStoredCharacters = async () => {
             { upsert: true }
         ),
     };
-    if (shouldApplyStarterRebalance || shouldApplyExamsRebalance || shouldApplyAuditRebalance || shouldApplyNarutoRework || shouldApplySakuraSasukeRework || shouldApplyWavesAndMizukiRework || shouldApplyDemonBrothersRework || shouldApplyInoKonohamaruRework || shouldApplyHokageHiruzenRework || shouldApplyKibaRework || shouldApplyNejiRework || shouldApplyTentenRework || shouldApplyIrukaRework || shouldApplyRainGeninRework || shouldApplySoundGeninRework || shouldApplyChoujiRework || shouldApplyShikamaruRework || shouldApplyOboroAmbushRework || shouldApplyShikamaruMarkIconRework || shouldApplyHinataShikamaruTargetingFix || shouldApplyMisumiRework || shouldApplyShioreOrochimaruRework || shouldApplyBakiRework || shouldApplyGekkoHayateRework || shouldApplyMitarashiAnkoRework || shouldApplyBalanceUpdate03 || shouldApplyKankuroTrapPoisonFix || shouldApplyZabuzaHinataMizukiFix || shouldApplyUniqueSkills || shouldApplyBalanceUpdate04 || shouldApplyTeamMinatoDrafts || shouldApplyTeamMinatoReview || shouldApplyRockLeeImmortalityFix || shouldApplyMizukiWindmillFix || shouldApplySasukeTwoTomoeRework || shouldApplySakuraInnerSakuraRework || shouldApplyNarutoKyuubiRework || shouldApplyTeam7QuestProgress || shouldApplyBalanceUpdate05 || shouldApplyZoriWarajiRework || shouldApplySasukeShadowShurikenFix || shouldApplyBugReportFixes1128 || shouldApplyHayateTooltipFix || shouldApplyFinishedCharacters1128 || shouldApplyTeam7Kakashi || shouldApplyDescriptionUpdate1128 || shouldApplyLaunchUnlocks || shouldApplyNewMissionUnlocks || !rosterManagedInDb) {
+    if (shouldApplyStarterRebalance || shouldApplyExamsRebalance || shouldApplyAuditRebalance || shouldApplyNarutoRework || shouldApplySakuraSasukeRework || shouldApplyWavesAndMizukiRework || shouldApplyDemonBrothersRework || shouldApplyInoKonohamaruRework || shouldApplyHokageHiruzenRework || shouldApplyKibaRework || shouldApplyNejiRework || shouldApplyTentenRework || shouldApplyIrukaRework || shouldApplyRainGeninRework || shouldApplySoundGeninRework || shouldApplyChoujiRework || shouldApplyShikamaruRework || shouldApplyOboroAmbushRework || shouldApplyShikamaruMarkIconRework || shouldApplyHinataShikamaruTargetingFix || shouldApplyMisumiRework || shouldApplyShioreOrochimaruRework || shouldApplyBakiRework || shouldApplyGekkoHayateRework || shouldApplyMitarashiAnkoRework || shouldApplyBalanceUpdate03 || shouldApplyKankuroTrapPoisonFix || shouldApplyZabuzaHinataMizukiFix || shouldApplyUniqueSkills || shouldApplyBalanceUpdate04 || shouldApplyTeamMinatoDrafts || shouldApplyTeamMinatoReview || shouldApplyRockLeeImmortalityFix || shouldApplyMizukiWindmillFix || shouldApplySasukeTwoTomoeRework || shouldApplySakuraInnerSakuraRework || shouldApplyNarutoKyuubiRework || shouldApplyTeam7QuestProgress || shouldApplyBalanceUpdate05 || shouldApplyZoriWarajiRework || shouldApplySasukeShadowShurikenFix || shouldApplyBugReportFixes1128 || shouldApplyHayateTooltipFix || shouldApplyFinishedCharacters1128 || shouldApplyTeam7Kakashi || shouldApplyDescriptionUpdate1128 || shouldApplyCharacterUpdates1129 || shouldApplyLaunchUnlocks || shouldApplyNewMissionUnlocks || !rosterManagedInDb) {
         const completedMigrationUpdates = {};
         const migrationCompletedAt = new Date();
         if (shouldApplyStarterRebalance) {
@@ -3857,6 +3870,9 @@ const getStoredCharacters = async () => {
         }
         if (shouldApplyDescriptionUpdate1128) {
             completedMigrationUpdates[`completed.${DESCRIPTION_UPDATE_1128_MIGRATION_ID}`] = migrationCompletedAt;
+        }
+        if (shouldApplyCharacterUpdates1129) {
+            completedMigrationUpdates[`completed.${CHARACTER_UPDATES_1129_MIGRATION_ID}`] = migrationCompletedAt;
         }
         if (shouldApplyLaunchUnlocks) {
             completedMigrationUpdates[`completed.${LAUNCH_UNLOCKS_MIGRATION_ID}`] = migrationCompletedAt;

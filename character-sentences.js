@@ -783,6 +783,13 @@
       parts: ['Gain 1', 'name', '(up to', 'max', ')'],
       create(values, ctx) {
         const key = stackKey(values.name);
+        // A stack with this name already exists (another skill gives it): add to the same stack, so
+        // every skill counts toward one total, with the same limit, tooltip and icon.
+        const existing = (ctx.stacks || []).find(stack => stack.key === key && stack.metadata);
+        if (existing) {
+          return { type: 'apply_status', statusId: existing.statusId, duration: 99, scope: 'self',
+            metadata: { ...existing.metadata, stackMetadataKey: key, stackDelta: 1 } };
+        }
         return { type: 'apply_status', statusId: ctx.newStatusId(slug(values.name) || 'stacks'), duration: 99, scope: 'self',
           metadata: { helpful: true, cannotBeCleansed: true, stackMetadataKey: key, stackDelta: 1, stackMax: Number(values.max) || 5,
             tooltipTextTemplate: `${ctx.name}'s ${values.name} stacks: {${key}}.` } };
@@ -839,6 +846,30 @@
         }
       },
       describe: (v, ctx) => `${ctx.name} deals ${v.amount} ${v.kind === 'normal' ? '' : `${v.kind} `}damage to ${whoText(v.who, ctx)}, plus ${v.per} for each ${ctx.stackName(v.stack)}.`,
+    },
+    {
+      // Spends every stack once the skill's damage is done, so "plus N for each stack" counts them
+      // on every target first. The stack's key rides along only so the line can name it again.
+      id: 'spendStacks', group: 'Signature mechanics', label: 'Use up all stacks after the damage',
+      fields: [{ key: 'stack', label: 'Stack', kind: 'stack', default: '' }],
+      parts: ['Lose all', 'stack', 'after the damage'],
+      create(values) {
+        const [statusId, metadataKey] = String(values.stack || '|').split('|');
+        return { type: 'remove_status', statusId, scope: 'self', metadata: { deferUntilAfterDamage: true, stackMetadataKey: metadataKey } };
+      },
+      read(effect) {
+        if (!effect || effect.type !== 'remove_status' || effect.condition || (effect.scope || 'target') !== 'self' || typeof effect.statusId !== 'string') return null;
+        if (Object.keys(effect).some(key => !['type', 'statusId', 'scope', 'metadata'].includes(key))) return null;
+        const m = effect.metadata || {};
+        if (m.deferUntilAfterDamage !== true || typeof m.stackMetadataKey !== 'string' || !onlyKeys(m, ['deferUntilAfterDamage', 'stackMetadataKey'])) return null;
+        return { stack: `${effect.statusId}|${m.stackMetadataKey}` };
+      },
+      write(effect, values) {
+        const [statusId, metadataKey] = String(values.stack || '|').split('|');
+        effect.statusId = statusId;
+        (effect.metadata || (effect.metadata = {})).stackMetadataKey = metadataKey;
+      },
+      describe: (v, ctx) => `${ctx.name} then loses all ${ctx.stackName(v.stack)} stacks.`,
     },
   ];
 
@@ -981,12 +1012,60 @@
 
   // Which sentence (if any) an existing effect is, and its values. A line that happens later
   // (see "timing" below) reads as its sentence with values.delay set to the turns it waits.
+  // A line that only happens on a health check ("only if the target has 50 health or less") reads
+  // as its sentence plus found.condition. Other conditions stay special.
   function readEffect(effect) {
+    if (effect && effect.condition) {
+      const condition = readCondition(effect.condition);
+      if (!condition) return null;
+      const { condition: _ignored, ...plain } = effect;
+      for (const sentence of SENTENCES) {
+        const values = sentence.read(plain);
+        if (values) return { sentence: sentence.id, values, condition };
+      }
+      return null;
+    }
     for (const sentence of SENTENCES) {
       const values = sentence.read(effect);
       if (values) return { sentence: sentence.id, values };
     }
     return readDelayed(effect);
+  }
+
+  // ------------------------------------------------------------- health checks on a line
+  // The game checks health before the skill's damage lands, so "deal 25 if above 50" and
+  // "deal 35 if 50 or less" make one hit, never both.
+  const CONDITIONS = [
+    { id: '', label: 'Always' },
+    { id: 'target-atMost', label: 'Only if the target has at most' },
+    { id: 'target-above', label: 'Only if the target has more than' },
+    { id: 'self-atMost', label: 'Only if {name} has at most' },
+    { id: 'self-above', label: 'Only if {name} has more than' },
+  ];
+  function readCondition(condition) {
+    if (!condition || typeof condition !== 'object' || Array.isArray(condition)) return null;
+    const keys = Object.keys(condition);
+    if (keys.some(key => !['scope', 'sourceCurrentHpAtMost', 'sourceCurrentHpAtLeast'].includes(key))) return null;
+    const who = condition.scope === 'target' ? 'target' : 'self';
+    const atMost = Number(condition.sourceCurrentHpAtMost);
+    const atLeast = Number(condition.sourceCurrentHpAtLeast);
+    if (Number.isFinite(atMost) && !('sourceCurrentHpAtLeast' in condition)) return { id: `${who}-atMost`, health: atMost };
+    if (Number.isFinite(atLeast) && !('sourceCurrentHpAtMost' in condition)) return { id: `${who}-above`, health: Math.max(0, atLeast - 1) };
+    return null;
+  }
+  // Puts a health check on a line ({ id, health }), or takes it off (id '').
+  function setCondition(effect, id, health) {
+    if (!effect) return;
+    const [who, test] = String(id || '').split('-');
+    if (!who || !test) { delete effect.condition; return; }
+    const value = Math.max(0, Math.min(999, Math.round(Number(health) || 0)));
+    effect.condition = test === 'atMost'
+      ? { scope: who, sourceCurrentHpAtMost: value }
+      : { scope: who, sourceCurrentHpAtLeast: value + 1 };
+  }
+  function conditionText(condition, ctx) {
+    const subject = condition.id.startsWith('target') ? 'the target has' : `${ctx.name} has`;
+    return condition.id.endsWith('atMost') ? `if ${subject} ${condition.health} health or less` : `if ${subject} more than ${condition.health} health`;
   }
 
   // ------------------------------------------------------------- timing: "the following turn"
@@ -1052,7 +1131,7 @@
   function setDelay(effects, index, delay, ctx) {
     const effect = effects[index];
     const found = readEffect(effect);
-    if (!found) return false;
+    if (!found || found.condition) return false;
     const sentence = BY_ID[found.sentence];
     const turns = Math.max(0, Math.min(5, Math.round(Number(delay) || 0)));
     if (found.delayed) {
@@ -1258,7 +1337,15 @@
     JSON.stringify(character || {}, (key, value) => {
       if (value && typeof value === 'object' && typeof value.statusId === 'string' && value.metadata && typeof value.metadata.stackMetadataKey === 'string') {
         const id = `${value.statusId}|${value.metadata.stackMetadataKey}`;
-        if (!stacks.some(entry => entry.id === id)) stacks.push({ id, label: stackLabel(value.metadata.stackMetadataKey) });
+        if (!stacks.some(entry => entry.id === id)) {
+          stacks.push({ id, statusId: value.statusId, key: value.metadata.stackMetadataKey,
+            label: stackLabel(value.metadata.stackMetadataKey),
+            // Only a "Gain a stack" line carries the stack's settings (limit, tooltip, icon).
+            metadata: value.type === 'apply_status' && value.metadata.stackDelta ? { ...value.metadata } : null });
+        } else if (value.type === 'apply_status' && value.metadata.stackDelta) {
+          const entry = stacks.find(stack => stack.id === id);
+          if (!entry.metadata) entry.metadata = { ...value.metadata };
+        }
       }
       return value;
     });
@@ -1289,11 +1376,19 @@
       const text = BY_ID[found.sentence].describe(found.values, ctx);
       // "The following turn, the target is stunned", but names keep their capital.
       const rest = /^(The|All|Harmful|Enemy) /.test(text) ? `${text.charAt(0).toLowerCase()}${text.slice(1)}` : text;
+      if (found.condition) {
+        // Area lines check each enemy's own health: "…are stunned for 1 turn if they have 50 health or less."
+        if (found.condition.id.startsWith('target') && ['all-enemy', 'all-other-enemy'].includes(found.values.who)) {
+          const test = found.condition.id.endsWith('atMost') ? `${found.condition.health} health or less` : `more than ${found.condition.health} health`;
+          return `${text.replace(/\.$/, '')} if they have ${test}.`;
+        }
+        return `${cap(conditionText(found.condition, ctx))}, ${rest}`;
+      }
       return found.delayed ? `${cap(delayText(found.values.delay))}, ${rest}` : text;
     }).filter(Boolean).join(' ');
   }
 
-  return { SENTENCES, BY_ID, WHO, DELAYS, readEffect, writeLine, setDelay, canDelay, isInvisible, setInvisible, excludedWho,
+  return { SENTENCES, BY_ID, WHO, DELAYS, CONDITIONS, readEffect, readCondition, setCondition, writeLine, setDelay, canDelay, isInvisible, setInvisible, excludedWho,
     TRIGGER_EVENTS, TRIGGER_TARGETS, canTrigger, triggerTargets, readTrigger, createTrigger, writeTrigger,
     defaults, contextFor, describeSkill, stackKey, stackLabel, readQuest, writeQuest };
 });

@@ -188,17 +188,20 @@ async function main() {
     }
 
     // Characters made in the editor join the code roster, so a fresh database starts with them.
+    // That includes live characters whose file already existed but was not on the active list
+    // (deploy-time character updates only reach characters on that list).
     let nextIndex = indexSource;
     let nextActive = fs.readFileSync(ACTIVE_ROSTER_FILE, 'utf8');
     if (added.length) {
         const lines = added.map((id) => `    require('./${id}'),`).join('\n');
         nextIndex = indexSource.replace(/(const rawCharacters = \[[\s\S]*?)(\n\];)/, `$1\n${lines}$2`);
-        const { ACTIVE_ROSTER_IDS } = require(ACTIVE_ROSTER_FILE);
-        const missing = added.filter((id) => !ACTIVE_ROSTER_IDS.includes(id));
-        if (missing.length) {
-            nextActive = nextActive.replace(/(const ACTIVE_ROSTER_IDS = \[[\s\S]*?)(\n\];)/,
-                `$1\n${missing.map((id) => `    '${id}',`).join('\n')}$2`);
-        }
+    }
+    const { ACTIVE_ROSTER_IDS } = require(ACTIVE_ROSTER_FILE);
+    const missing = live.map((entry) => entry.characterId).filter((id) => id && !ACTIVE_ROSTER_IDS.includes(id));
+    if (missing.length) {
+        nextActive = nextActive.replace(/(const ACTIVE_ROSTER_IDS = \[[\s\S]*?)(\n\];)/,
+            `$1\n${missing.map((id) => `    '${id}',`).join('\n')}$2`);
+        console.log(`Joining the active roster list: ${missing.join(', ')}`);
     }
 
     const art = [...collectArt(live)].filter((file) => ART_FILE_PATTERN.test(file) && !fs.existsSync(path.join(ART_DIR, file)));

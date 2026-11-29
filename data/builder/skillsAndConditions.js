@@ -18,6 +18,11 @@ const SKILL_FIELDS = {
     cannotBeReflected: { kind: 'bool', label: "Can't be reflected" },
     invisible: { kind: 'bool', label: 'Invisible', description: 'Every status this skill applies is hidden from the other team (shown again by "See invisible skills"). Damage and healing are still seen.' },
     ignoreInvulnerability: { kind: 'bool', label: 'Ignores invulnerability', description: 'Can target and hit invulnerable characters.' },
+    ignoreInvulnerabilityAtStacks: { kind: 'object', label: 'Ignores invulnerability at a stack count', description: 'Can target and hit invulnerable characters while the user has at least this many of a stack.', fields: {
+        statusId: { kind: 'statusId', label: 'Status holding the stacks', required: true },
+        metadataKey: { kind: 'counterKey', label: 'Stack', required: true },
+        value: { kind: 'int', label: 'Stacks needed', min: 1, max: 99, required: true },
+    } },
     ignoreDamageReflection: { kind: 'bool', label: 'Ignores damage reflection', advanced: true },
     targetCondition: { kind: 'targetCondition', label: 'Can only target characters who…', description: 'Characters that fail this cannot be chosen as targets.' },
     actorCondition: { kind: 'actorCondition', label: 'Can only be used while the user…', description: 'The skill is locked until this is met.' },

@@ -838,9 +838,20 @@ const isUnitInvulnerableForSkill = (unit, skillClasses = [], { afflictionDamage 
     return false;
 };
 
-const doesSkillIgnoreInvulnerability = (skill) => {
+// ignoreInvulnerabilityAtStacks: { statusId, metadataKey, value } ignores invulnerability only while
+// the user has at least that many stacks (Kurama's Bijuu Dama at 2+ Calamity of the Nine-Tails).
+const hasSkillInvulnerabilityStacks = (skill, actorUnit) => {
+    const rule = skill?.ignoreInvulnerabilityAtStacks;
+    if (!rule?.statusId || !rule?.metadataKey || !actorUnit) return false;
+    const statuses = Array.isArray(actorUnit.state?.statuses) ? actorUnit.state.statuses : [];
+    const status = statuses.find((entry) => entry?.id === rule.statusId && (Number(entry.remainingTurns) || 0) > 0);
+    return (Number(status?.metadata?.[rule.metadataKey]) || 0) >= Math.max(1, Number(rule.value) || 1);
+};
+
+const doesSkillIgnoreInvulnerability = (skill, actorUnit = null) => {
     if (!skill) return false;
     if (Boolean(skill.ignoreInvulnerability)) return true;
+    if (hasSkillInvulnerabilityStacks(skill, actorUnit)) return true;
     if (Array.isArray(skill.effects)) {
         return skill.effects.some(
             (effect) =>
@@ -1053,7 +1064,7 @@ const computeTargetOptions = ({ match, actingUsername, actorSlot, skillIndex, ch
     }
     const bypassEnemyInvulnerability =
         canActorIgnoreEnemyInvulnerability(actorUnit, effectiveSkill?.id || null) ||
-        doesSkillIgnoreInvulnerability(effectiveSkill);
+        doesSkillIgnoreInvulnerability(effectiveSkill, actorUnit);
     const targetType = effectiveSkill?.target || null;
     result.targetType = targetType;
 
@@ -6317,7 +6328,7 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
         const selection = normalizeTargetSelection(queued.targetSelection);
         const bypassEnemyInvulnerability =
             canActorIgnoreEnemyInvulnerability(actorUnit, skill?.id || null) ||
-            doesSkillIgnoreInvulnerability(skill);
+            doesSkillIgnoreInvulnerability(skill, actorUnit);
         const opponentEntry = (match.players || []).find((p) => p.username !== actingUsername);
         const opponentUsername = opponentEntry?.username;
         const actorAllies = (match.board?.[actingUsername] || [])

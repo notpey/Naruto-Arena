@@ -218,8 +218,9 @@ test('new lines read back as themselves, and Rin\'s cleanse reads as removing en
     });
     assert.equal(S.BY_ID.reduction.create(cases.reduction, ctx).metadata.unpierceableChakraDamageReductionFlat, 10);
     assert.equal(S.BY_ID.portrait.create(cases.portrait, ctx).metadata.facePictureOverride, '/assets/x.png');
+    // Admins moved Rin's cleanse ahead of her heal; it is still read as removing enemy afflictions.
     const rin = byId('nohara-rin');
-    assert.equal(S.readEffect(rin.skills[1].effects[1]).sentence, 'removeAfflictions');
+    assert.ok(rin.skills[1].effects.some((effect) => S.readEffect(effect)?.sentence === 'removeAfflictions'));
 });
 
 test('the editor checks accept the new settings', () => {

@@ -31,7 +31,7 @@ test('every sentence reads back as itself', () => {
     S.SENTENCES.forEach((sentence) => {
         const values = S.defaults(sentence.id);
         if (sentence.id === 'transform') Object.assign(values, { from: 'test-kick', to: 'test-big-kick' });
-        if (sentence.id === 'damagePerStack') values.stack = 'test_kick_clone|clone';
+        if (sentence.id === 'damagePerStack' || sentence.id === 'spendStacks') values.stack = 'test_kick_clone|clone';
         if (sentence.id === 'gainStack') values.name = 'Clone';
         const effect = sentence.create(values, S.contextFor(character, character.skills[0]));
         const back = S.readEffect(effect);
