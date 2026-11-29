@@ -65,6 +65,9 @@ const STATUS_SETTINGS = {
     expireEffectsOnEarlyEnd: S('lifetime', 'bool', 'Run end effects if broken early', 'If a Control status is broken early, its "when it ends" effects still run.', { advanced: true }),
     fromPassive: S('lifetime', 'bool', 'Counts as a passive', 'Treated as part of a passive: cannot be cleansed or ignored.', { advanced: true }),
     activeOnlyWithDestructibleDefense: S('lifetime', 'bool', 'Works only while it has defense left', 'Its other effects only work while its own destructible defense is above 0.', { advanced: true }),
+    endsWithCasterStatusId: S('lifetime', 'statusId', 'Ends when this status ends on the user', "Ends as soon as the character who applied it no longer has this status (or dies). Pick a destructible defense to end it when the defense is destroyed."),
+    endsWithOwnerStatusId: S('lifetime', 'statusId', 'Ends when the owner loses this status', 'Ends as soon as its owner no longer has this status.', { advanced: true }),
+    cannotBeIgnored: S('lifetime', 'bool', 'Cannot be ignored', 'Effects that ignore harmful statuses do not ignore this one.', { advanced: true }),
 
     // ------------------------------------------------------------- stuns
     cannotUseSkills: S('stuns', 'bool', 'Stun (all skills)', 'The owner cannot use any skill.'),
@@ -76,6 +79,7 @@ const STATUS_SETTINGS = {
     stunImmune: S('stuns', 'bool', 'Cannot be fully stunned', 'Stuns that lock every skill have no effect on the owner. Partial stuns still work.'),
     partialStunsBecomeFull: S('stuns', 'bool', 'Partial stuns become full stuns', 'Any harmful stun that locks only some skills locks every skill on the owner instead.'),
     stunsBecomeRandomCost: S('stuns', 'int', "Stuns don't stop the owner, but cost more", 'Enemy stuns still land, but the owner can keep using the skills they lock: while stunned, each of those skills costs this much more random chakra.'),
+    removeSelfOnSkillUseSkillIds: S('stuns', 'skillIds', 'Ends when the owner uses one of these skills', 'Used up once the owner uses any of these skills (e.g. a bonus for the next use of a skill).'),
     outgoingStunDurationReduction: S('stuns', 'int', "Owner's stuns are shorter", 'Stuns the owner applies last this many fewer turns (and may not land).', { advanced: true }),
     copyStunLocksFromTargetStatusId: S('stuns', 'statusId', 'Copy the stun from', "Copies the locked skill classes from this status on the target, so the stun matches what was done to the user's team.", { advanced: true }),
 
@@ -95,6 +99,7 @@ const STATUS_SETTINGS = {
     afflictionDefensePoints: S('protection', 'int', 'Affliction defense', 'Like destructible defense, but it only absorbs affliction damage. The status ends when it runs out. Use {afflictionDefensePoints} in a live-number tooltip to show what is left.'),
     cannotReduceDamage: S('protection', 'bool', 'Cannot reduce damage', "The owner's damage reduction stops working."),
     minimumHp: S('protection', 'int', 'Cannot die below', 'Health cannot go below this. 1 means damage cannot kill the owner (instant kills and executes still can).'),
+    minimumHpFromSelfSkillDamage: S('protection', 'int', "The owner's own skills can't take health below", "Damage the owner's own skills deal to the owner can't take their health below this. 1 means self-damage can't kill."),
     cannotDie: S('protection', 'bool', 'Cannot die', 'Health never drops below 1, and instant kills and executes have no effect on the owner.'),
     ignoreAllDamage: S('protection', 'bool', 'Takes no damage'),
     ignoreHarmfulNonDamageEffects: S('protection', 'bool', "Ignores enemies' harmful effects", "Enemies' harmful statuses only keep their damage on the owner; stuns, cost increases and the rest are ignored. Also blocks chakra removal."),
@@ -152,6 +157,12 @@ const STATUS_SETTINGS = {
     triggerOnApply: S('eachTurn', 'bool', 'Also works on the turn it is applied', 'Its each-turn effects also happen at the end of the turn it was applied.'),
     turnEndDamageRequiresNoTeamChakra: S('eachTurn', 'bool', "Only damages if the owner's team has no chakra", { advanced: true }),
     turnEndDrainRandomToSource: S('eachTurn', 'int', 'Drains chakra each turn', "Moves this much random chakra from the owner's team to the user's team each turn."),
+    turnEndRemoveRandomChakra: S('eachTurn', 'int', 'Removes chakra each turn', "The owner's team loses this much random chakra each turn (it goes to nobody). Stops if the owner dies."),
+    turnEndGainChakra: S('eachTurn', 'object', 'Gains chakra each turn', "The owner's team gains chakra each turn. Stops if the owner dies.", { fields: {
+        chakraType: { kind: 'chakraEffectType', label: 'Type', default: 'random' },
+        amount: { kind: 'int', label: 'Chakra', required: true },
+    } }),
+    exactSelfDamage: S('eachTurn', 'bool', 'Self-damage is exactly its amount', "On a status a character put on themself: its damage each turn isn't raised by that character's own damage bonuses."),
     turnEndDrainRandomToSourceRequiresSourceStatusId: S('eachTurn', 'statusId', '…only while the user has', 'The drain above only happens while the user has this status.', { advanced: true }),
     growPerTurn: S('eachTurn', 'list', 'Grows each turn', 'Adds to a setting or counter on this status every turn, up to an optional maximum.', { item: {
         key: { kind: 'counterKey', label: 'Setting or counter', required: true },
@@ -177,6 +188,10 @@ const STATUS_SETTINGS = {
     skillReplacements: S('skills', 'skillSwapMap', 'Swap skills', "While it lasts, the owner's skill on the left is replaced by the skill on the right (usually an alternate skill)."),
     skillCooldownOverridesBySkillId: S('skills', 'skillMap', "Change these skills' cooldown", 'Sets the cooldown of named skills while it lasts (0 removes it).'),
     skillDurationBonuses: S('skills', 'skillMap', "Make these skills' effects last longer", 'Statuses applied by these skills last this many more turns.'),
+    usedSkillCooldownIncrease: S('skills', 'int', 'Skills the owner uses get a longer cooldown', 'Any skill the owner uses has its cooldown increased by this much. Counts as increasing an enemy cooldown for quests.'),
+    usedSkillCooldownPenalty: S('skills', 'int', "Enemies' skills get a longer cooldown", "While the owner has this, every skill the owner's enemies use has its cooldown increased by this much.", { advanced: true }),
+    skillCooldownIncreaseBySkillId: S('skills', 'skillMap', "These skills get a longer cooldown", 'When the owner uses one of these skills, its cooldown is increased by this much.', { advanced: true }),
+    freezeCooldowns: S('skills', 'bool', 'Cooldowns are frozen', "The owner's cooldowns don't count down while it lasts (they are paralyzed). Counts as increasing an enemy cooldown for quests."),
     skillTargetOverrides: S('skills', 'skillTargetMap', "Change who these skills target", 'Example: let a self skill target an ally.'),
 
     // ------------------------------------------------------------- counters (stacks)
@@ -221,11 +236,16 @@ const STATUS_SETTINGS = {
     counterStatusDuration: S('counters', 'int', '…for this many turns'),
     counterStatusMetadata: S('counters', 'statusSettings', '…with these settings'),
     counterStatusApplyIfTargetHpAtMost: S('counters', 'int', '…only if their health is at most'),
+    counterDamageIgnoresReduction: S('counters', 'bool', 'That damage pierces', 'The counter damage ignores damage reduction.'),
+    triggerOnEnemyHarmfulNonStrategic: S('counters', 'bool', 'Only on non-Strategic skills', 'The counter or trap ignores Strategic skills.'),
+    trapReappliesSelf: S('counters', 'bool', 'Keeps working after it goes off', 'The counter or trap is not used up when it goes off, so it can go off again while it lasts.'),
     counterApplyStatusToRecipient: S('counters', 'status', 'Status put on the owner when it goes off'),
     counterApplyStatusToSourceOwner: S('counters', 'status', 'Status put on the user when it goes off', 'Goes on the character who placed the counter.'),
     counterEffectsToAttacker: S('counters', 'effects', 'Effects on whoever set it off', null, { triggered: true }),
     counterEffectsToSourceOwner: S('counters', 'effects', 'Effects on the user when it goes off', null, { triggered: true }),
     removeStatusGroupIdOnTrigger: S('counters', 'text', 'Remove group when triggered', "When it goes off, removes every status with this group name from the owner's team.", { advanced: true }),
+    removeStatusIdsOnBreak: S('protection', 'statusIds', 'When its defense is destroyed, end these statuses on the owner', 'Statuses on the owner that end once this destructible defense reaches 0.'),
+    removeStatusIdsFromEnemyOnBreak: S('protection', 'statusIds', "When its defense is destroyed, end these statuses on enemies", "The owner's enemies lose these statuses (only the copies the same caster placed) once this destructible defense reaches 0."),
     counterCopySkillReplacementFor: S('counters', 'skillId', 'Copy the countered skill into', "Copy counter: the countered skill replaces this skill of the user for a while.", { advanced: true }),
     counterCopySkillReplacementDuration: S('counters', 'int', '…for this many turns', null, { advanced: true }),
     counterCopiedSkillEnergy: S('counters', 'chakraList', '…and the copy costs', null, { advanced: true }),

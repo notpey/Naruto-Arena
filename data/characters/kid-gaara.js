@@ -45,7 +45,8 @@ module.exports = {
                             }
                         ],
                         "invisible": true,
-                        "hideTooltipFromUnitOwner": true
+                        "hideTooltipFromUnitOwner": true,
+                        "ongoingClass": "control"
                     }
                 },
                 {
@@ -73,7 +74,8 @@ module.exports = {
                             }
                         ],
                         "invisible": true,
-                        "hideTooltipFromUnitOwner": true
+                        "hideTooltipFromUnitOwner": true,
+                        "ongoingClass": "control"
                     }
                 }
             ]
@@ -141,7 +143,7 @@ module.exports = {
                     "metadata": {
                         "helpful": true,
                         "tooltipTextTemplate": "This character has {afflictionDefensePoints} affliction defense: it absorbs affliction damage.",
-                        "tooltipText": "This character has 20 affliction defense: it absorbs affliction damage.",
+                        "tooltipText": "This character has 10 affliction defense: it absorbs affliction damage.",
                         "afflictionDefensePoints": 10,
                         "invisible": true,
                         "hideTooltipFromEnemy": true

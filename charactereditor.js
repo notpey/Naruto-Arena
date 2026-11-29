@@ -291,6 +291,7 @@
   // Adds the open live character's changes to the patch, or updates its patch version.
   async function saveToPatch() {
     if (!working || isNew || busy) return;
+    syncOngoingClasses();
     if (view === 'raw' && raw.dataset.dirty === 'true') { setState('Apply or discard your Raw data edits first.', 'error'); return; }
     const adding = !inPatch;
     if (!checksAllowSave(adding ? 'Add to the patch' : 'Update the patch')) return;
@@ -476,8 +477,22 @@
     }
     if (field.kind === 'label') return `<strong class="sl-fixed">${escapeHtml(value || '')}</strong>`;
     if (field.kind === 'image') return `<span class="sl-image">${art(at.concat(field.path), field.label)}</span>`;
+    // Several skills (by id) or skill slots (1st to 4th skill, by position) as tick boxes.
+    if (field.kind === 'skills' || field.kind === 'slots') {
+      const chosen = (Array.isArray(value) ? value : []).map(String);
+      const choices = field.kind === 'slots'
+        ? ctx.skills.filter(skill => !skill.alternate).slice(0, 4).map((skill, index) => ({ id: String(index), label: skill.name }))
+        : ctx.skills.map(skill => ({ id: skill.id, label: `${skill.name}${skill.alternate ? ' (alternate)' : ''}` }));
+      chosen.filter(id => !choices.some(choice => choice.id === id)).forEach(id => choices.push({ id, label: field.kind === 'slots' ? `skill ${Number(id) + 1}` : `${id} (missing)` }));
+      return `<span class="sl-multi" role="group" aria-label="${escapeHtml(field.label)}">${choices.map(choice =>
+        `<label class="sl-check"><input type="checkbox" ${data} value="${escapeHtml(choice.id)}"${chosen.includes(choice.id) ? ' checked' : ''}>${escapeHtml(choice.label)}</label>`).join('') || '<span class="ce-muted">No skills yet</span>'}</span>`;
+    }
     let options;
-    if (field.kind === 'skill') {
+    if (field.kind === 'status') {
+      options = (ctx.statuses || []).map(entry => ({ id: entry.id, label: entry.label }));
+      if (!options.length) options.push({ id: '', label: '(this character has no statuses yet)' });
+      if (value && !options.some(option => option.id === value)) options.unshift({ id: value, label: `${humanId(value)} (not made by this character)` });
+    } else if (field.kind === 'skill') {
       options = [
         ...(field.allowAll ? [{ id: '', label: `all of ${ctx.name}'s skills` }] : []),
         ...ctx.skills.map(skill => ({ id: skill.id, label: `${skill.name}${skill.alternate ? ' (alternate)' : ''}` })),
@@ -492,12 +507,24 @@
     }
     return `<select class="sl-select" ${data} aria-label="${escapeHtml(field.label)}">${options.map(option => `<option value="${escapeHtml(option.id)}"${option.id === value ? ' selected' : ''}>${escapeHtml(option.label)}</option>`).join('')}</select>`;
   }
+  // A part names a blank only the first time it appears: "cost [1] less [Taijutsu] chakra" uses the
+  // word "chakra" after the chakra blank, so a second "chakra" is that word, not a second dropdown.
+  function slBlankParts(sentence) {
+    const keys = new Set(sentence.fields.map(field => field.key));
+    const seen = new Set();
+    return sentence.parts.map(part => {
+      const blank = keys.has(part) && !seen.has(part);
+      if (blank) seen.add(part);
+      return blank;
+    });
+  }
   function slSentence(sentence, values, at, ctx) {
     const fields = Object.fromEntries(sentence.fields.map(field => [field.key, field]));
+    const blanks = slBlankParts(sentence);
     // Words are spaced, but punctuation sits against the word before it ("for 1 turn, if").
     const html = sentence.parts.map((part, index) => {
-      const piece = fields[part] ? slBlank(fields[part], values[part], at, ctx) : `<span>${escapeHtml(part)}</span>`;
-      return index > 0 && !fields[part] && /^[,.:;)]/.test(part) ? piece : ` ${piece}`;
+      const piece = blanks[index] ? slBlank(fields[part], values[part], at, ctx) : `<span>${escapeHtml(part.replace(/\{name\}/g, ctx.name))}</span>`;
+      return index > 0 && !blanks[index] && /^[,.:;)]/.test(part) ? piece : ` ${piece}`;
     }).join('').trim();
     return sentence.parts[0] === 'turns' ? html.replace('<span class="sl-turns">for', '<span class="sl-turns">For') : html;
   }
@@ -556,7 +583,7 @@
     const when = found && !found.condition && (delay || SL.canDelay(found.sentence))
       ? `<select class="sl-select sl-delay" data-sl-delay="${pathAttr(at)}" aria-label="When line ${j + 1} happens">${SL.DELAYS.map(option => `<option value="${option.id}"${Number(option.id) === delay ? ' selected' : ''}>${escapeHtml(option.label)}</option>`).join('')}${delay > 3 ? `<option value="${delay}" selected>In ${delay} turns:</option>` : ''}</select> `
       : '';
-    const body = found ? `<span class="sl-sentence">${when}${slSentence(SL.BY_ID[found.sentence], found.values, at, ctx)}</span>${slIf(found, at, j, ctx)}` : `<div class="sl-special">${slSpecial(effect, at)}</div>`;
+    const body = found ? `<span class="sl-sentence">${when}${slSentence(SL.BY_ID[found.sentence], found.values, at, ctx)}</span>${slIf(found, at, j, ctx)}${slLifetime(effect, at, ctx)}` : `<div class="sl-special">${slSpecial(effect, at)}</div>`;
     const invisible = effect && effect.type === 'apply_status'
       ? `<label class="sl-check sl-invisible" title="Hide this effect from the other team (See invisible skills still shows it)."><input type="checkbox" data-sl-invisible="${pathAttr(at)}" ${SL.isInvisible(effect) ? 'checked' : ''}>Invisible</label>`
       : '';
@@ -566,11 +593,35 @@
   function slIf(found, at, j, ctx) {
     if (found.delayed) return '';
     const chosen = found.condition ? found.condition.id : '';
-    const health = found.condition ? found.condition.health : 50;
-    const options = SL.CONDITIONS.map(option => `<option value="${option.id}"${option.id === chosen ? ' selected' : ''}>${escapeHtml(option.label.replace('{name}', ctx.name))}</option>`).join('');
-    return `<span class="sl-if"><select class="sl-select sl-if-pick" data-sl-if="${pathAttr(at)}" aria-label="When line ${j + 1} applies">${options}</select>${chosen
+    const option = SL.CONDITIONS.find(entry => entry.id === chosen);
+    const health = found.condition && found.condition.health !== undefined ? found.condition.health : 50;
+    const options = SL.CONDITIONS.map(entry => `<option value="${entry.id}"${entry.id === chosen ? ' selected' : ''}>${escapeHtml(entry.label.replace('{name}', ctx.name))}</option>`).join('');
+    // "Only if Jirobo has [Cursed Seal: quest complete]": any status this character makes, quests included.
+    const status = option && option.status
+      ? ` <select class="sl-select" data-sl-if-status="${pathAttr(at)}" aria-label="Status">${(ctx.statuses || []).concat(found.condition.status && !(ctx.statuses || []).some(entry => entry.id === found.condition.status)
+        ? [{ id: found.condition.status, label: `${humanId(found.condition.status)} (not made by this character)` }] : [])
+        .map(entry => `<option value="${escapeHtml(entry.id)}"${entry.id === found.condition.status ? ' selected' : ''}>${escapeHtml(entry.label)}</option>`).join('') || '<option value="">(no statuses yet)</option>'}</select>`
+      : '';
+    const number = chosen && !(option && option.status)
       ? ` <input type="number" class="sl-num" data-sl-if-health="${pathAttr(at)}" value="${escapeHtml(health)}" min="0" max="999" aria-label="Health"> health`
-      : ''}</span>`;
+      : '';
+    return `<span class="sl-if"><select class="sl-select sl-if-pick" data-sl-if="${pathAttr(at)}" aria-label="When line ${j + 1} applies">${options}</select>${status}${number}</span>`;
+  }
+  // "Ends early": when a status from this line ends before its turns run out. Shown folded, with a
+  // summary of what is set, so an everyday line stays short.
+  function slLifetime(effect, at, ctx) {
+    if (!effect || effect.type !== 'apply_status') return '';
+    const meta = effect.metadata || {};
+    const parent = meta.endsWithCasterStatusId || '';
+    const others = (ctx.statuses || []).filter(entry => entry.id !== effect.statusId);
+    const list = parent && !others.some(entry => entry.id === parent) ? [{ id: parent, label: `${humanId(parent)} (not made by this character)` }, ...others] : others;
+    const summary = [meta.removeOnSourceDeath ? `if ${ctx.name} dies` : '', parent ? `when ${ctx.statusName(parent)} ends` : ''].filter(Boolean).join(', or ');
+    return `<details class="sl-life"><summary>Ends early${summary ? `: ${escapeHtml(summary)}` : ''}</summary>
+      <label class="sl-check"><input type="checkbox" data-sl-life="${pathAttr(at)}" data-life="death"${meta.removeOnSourceDeath ? ' checked' : ''}>Ends if ${escapeHtml(ctx.name)} dies</label>
+      <label class="sl-extra-num">Ends when this ends on ${escapeHtml(ctx.name)}: <select class="sl-select" data-sl-life="${pathAttr(at)}" data-life="parent" aria-label="Ends with">
+        <option value="">(nothing else)</option>${list.map(entry => `<option value="${escapeHtml(entry.id)}"${entry.id === parent ? ' selected' : ''}>${escapeHtml(entry.label)}</option>`).join('')}</select></label>
+      <p class="sl-note">Pick a destructible defense to end this when the defense is destroyed. The other status must be on ${escapeHtml(ctx.name)}.</p>
+    </details>`;
   }
   function slAddPicker(attrs, filter) {
     const groups = {};
@@ -682,7 +733,9 @@
       if (found && (found.values.who === 'self' || SL.BY_ID[found.sentence].fixedWho === 'self')) {
         const sentence = SL.BY_ID[found.sentence];
         const fields = sentence.fields.filter(field => field.key !== 'who' && field.kind !== 'turns');
-        const parts = sentence.parts.filter(part => part !== 'turns').map(part => (part === 'who' ? escapeHtml(ctx.name) : fields.some(field => field.key === part) ? slBlank(fields.find(field => field.key === part), found.values[part], at, ctx) : escapeHtml(part)));
+        const blanks = slBlankParts(sentence);
+        const parts = sentence.parts.map((part, index) => ({ part, blank: blanks[index] })).filter(entry => entry.part !== 'turns')
+          .map(({ part, blank }) => (part === 'who' ? escapeHtml(ctx.name) : blank && fields.some(field => field.key === part) ? slBlank(fields.find(field => field.key === part), found.values[part], at, ctx) : escapeHtml(part.replace(/\{name\}/g, ctx.name))));
         return `<li class="sl-line"><span class="sl-index">${index + 1}</span><div class="sl-body"><span class="sl-sentence" data-sl-always="1">${parts.join(' ')} <span class="sl-muted">(always)</span></span></div><span class="sl-actions">${remove}</span></li>`;
       }
       return `<li class="sl-line is-special"><span class="sl-index">${index + 1}</span><div class="sl-body"><div class="sl-special">${slSpecial({ ...spec, type: 'apply_status' }, at, humanId(spec.statusId) || 'Starting status')}</div></div><span class="sl-actions">${remove}</span></li>`;
@@ -743,8 +796,9 @@
     const sentence = SL.BY_ID[found.sentence];
     const fields = Object.fromEntries(sentence.fields.map(field => [field.key, field]));
     const targets = SL.triggerTargets(found.sentence, found.event);
+    const blanks = slBlankParts(sentence);
     const body = sentence.parts.map((part, index) => {
-      const field = fields[part];
+      const field = blanks[index] ? fields[part] : null;
       let piece;
       if (field && field.kind === 'who') {
         piece = targets.length > 1
@@ -755,7 +809,7 @@
       } else if (field) {
         piece = slBlank(field, found.values[part], at, ctx).replace(/data-sl="/g, 'data-sl-trigger="');
       } else {
-        piece = `<span>${escapeHtml(part)}</span>`;
+        piece = `<span>${escapeHtml(nameIn(part))}</span>`;
       }
       return index > 0 && !field && /^[,.:;)]/.test(part) ? piece : ` ${piece}`;
     }).join('').trim();
@@ -771,6 +825,7 @@
     const ctx = slContext({ name: (working.passive && working.passive.name) || 'passive' });
     let value = target.type === 'checkbox' ? target.checked : target.value;
     const field = SL.BY_ID[found.sentence].fields.find(entry => entry.key === key);
+    if (field && (field.kind === 'skills' || field.kind === 'slots')) value = slMultiValue(field, found.values[key], target);
     if (key === 'below' || (field && (field.kind === 'number' || field.kind === 'turns'))) {
       if (value === '') return;
       const min = key === 'below' ? 1 : field.min ?? (field.kind === 'turns' ? 1 : 0);
@@ -792,20 +847,44 @@
     const at = ['passive', 'awakening'];
     const num = (key, value, label) => `<input type="number" class="sl-num" min="0" max="99" data-sl-quest-field="${key}" value="${escapeHtml(value)}" aria-label="${escapeHtml(label)}">`;
     const check = (key, on, label, body) => `<li class="sl-reward"><label class="sl-check"><input type="checkbox" data-sl-quest-toggle="${key}" ${on ? 'checked' : ''}><span>${label}</span></label>${body || ''}</li>`;
-    const skillSelect = (key, value) => `<select class="sl-select" data-sl-quest-field="${key}" aria-label="${key === 'swapFrom' ? 'Skill' : 'Becomes'}">${ctx.skills.map(skill => `<option value="${escapeHtml(skill.id)}"${skill.id === value ? ' selected' : ''}>${escapeHtml(skill.name)}${skill.alternate ? ' (alternate)' : ''}</option>`).join('')}</select>`;
+    const skillSelect = (attrs, value, label) => `<select class="sl-select" ${attrs} aria-label="${escapeHtml(label)}">${ctx.skills.map(skill => `<option value="${escapeHtml(skill.id)}"${skill.id === value ? ' selected' : ''}>${escapeHtml(skill.name)}${skill.alternate ? ' (alternate)' : ''}</option>`).join('')}</select>`;
+    const goalOptions = [['skills', `${ctx.name} uses skills`], ['stuns', `${ctx.name}'s team stuns enemies`], ['events', 'progress from things that happen']];
+    const goal = `<select class="sl-select" data-sl-quest-field="goal" aria-label="Quest goal">${goalOptions.map(([id, label]) => `<option value="${id}"${quest.goal === id ? ' selected' : ''}>${escapeHtml(label)}</option>`).join('')}</select>`;
+    const nameIn = text => text.replace(/\{name\}/g, ctx.name);
+    // What adds progress to an event quest: one row each, "+1 each time Kimimaro's team counters an enemy skill".
+    const events = quest.goal === 'events' ? `<ul class="sl-rewards">${(quest.events || []).map((entry, index) => `<li class="sl-reward">
+        <span>+</span><input type="number" class="sl-num" min="1" max="99" data-sl-quest-event="${index}" data-quest-key="amount" value="${escapeHtml(entry.amount)}" aria-label="Progress">
+        <span>${SL.QUEST_EVENTS.find(event => event.id === entry.id && event.each) ? 'for each time' : 'each time'}</span>
+        <select class="sl-select" data-sl-quest-event="${index}" data-quest-key="id" aria-label="What counts">${SL.QUEST_EVENTS.map(event => `<option value="${event.id}"${event.id === entry.id ? ' selected' : ''}>${escapeHtml(nameIn(event.label))}</option>`).join('')}</select>
+        <button type="button" class="cb-link cb-danger" data-sl-quest="remove-event" data-index="${index}">Remove</button></li>`).join('')}</ul>
+      <div class="sl-tools"><select class="sl-add" data-sl-quest-add-event="1" aria-label="Add something that counts"><option value="">+ Add something that counts</option>${SL.QUEST_EVENTS.map(event => `<option value="${event.id}">${escapeHtml(nameIn(event.label))}</option>`).join('')}</select></div>
+      <p class="sl-note">Only things that worked count: a counter that cancelled the skill, an invulnerability that wasn't blocked. Using a counter skill or an invulnerability skill doesn't count by itself.</p>` : '';
+    // Every skill the reward swaps (Kimimaro swaps all four).
+    const swaps = [...(quest.swapFrom ? [{ from: quest.swapFrom, to: quest.swapTo }] : []), ...(quest.moreSwaps || [])];
+    const swapRows = swaps.map((swap, index) => `<div class="sl-swap">${skillSelect(`data-sl-quest-swap="${index}" data-quest-key="from"`, swap.from, 'Skill')} <span>becomes</span> ${skillSelect(`data-sl-quest-swap="${index}" data-quest-key="to"`, swap.to, 'Becomes')}${swaps.length > 1 ? ` <button type="button" class="cb-link cb-danger" data-sl-quest="remove-swap" data-index="${index}">Remove</button>` : ''}</div>`).join('');
     return `<section class="sl-section"><h3>Quest</h3>
-      <p class="sl-sentence">After <select class="sl-select" data-sl-quest-field="goal" aria-label="Quest goal"><option value="skills"${quest.goal !== 'stuns' ? ' selected' : ''}>${escapeHtml(ctx.name)} uses</option><option value="stuns"${quest.goal === 'stuns' ? ' selected' : ''}>${escapeHtml(ctx.name)}'s team stuns enemies</option></select> ${num('skills', quest.skills, quest.goal === 'stuns' ? 'Stuns needed' : 'Skills to use')} ${quest.goal === 'stuns' ? 'times' : 'skills'}, ${escapeHtml(ctx.name)} completes the quest and:</p>
+      <p class="sl-sentence">After ${goal} ${quest.goal === 'events' ? `reaches ${num('skills', quest.skills, 'Progress needed')} progress` : `${num('skills', quest.skills, quest.goal === 'stuns' ? 'Stuns needed' : 'Skills to use')} ${quest.goal === 'stuns' ? 'times' : 'skills'}`}, ${escapeHtml(ctx.name)} completes the quest and:</p>
       ${quest.goal === 'stuns' ? '<p class="sl-note">Each enemy stunned by a skill of the team counts once.</p>' : ''}
+      ${events}
       <ul class="sl-rewards">
         ${check('heal', quest.heal > 0, 'heals', quest.heal > 0 ? `${num('heal', quest.heal, 'Healing each turn')} <span>health each turn</span>` : '<span class="sl-muted">health each turn</span>')}
         ${check('reduction', quest.reduction > 0, 'takes', quest.reduction > 0 ? `${num('reduction', quest.reduction, 'Less damage taken')} <span>less damage</span>` : '<span class="sl-muted">less damage</span>')}
         ${check('boost', quest.boost > 0, 'deals', quest.boost > 0 ? `${num('boost', quest.boost, 'More damage dealt')} <span>more damage</span>` : '<span class="sl-muted">more damage</span>')}
         ${check('partialStuns', quest.partialStuns, 'ignores partial stuns')}
-        ${check('swap', Boolean(quest.swapFrom), 'turns a skill into another', quest.swapFrom ? `${skillSelect('swapFrom', quest.swapFrom)} <span>becomes</span> ${skillSelect('swapTo', quest.swapTo)}` : '')}
+        ${check('swap', swaps.length > 0, swaps.length > 1 ? 'turns skills into others' : 'turns a skill into another', swaps.length ? `<div class="sl-swaps">${swapRows}<button type="button" class="cb-link" data-sl-quest="add-swap">+ Swap another skill</button></div>` : '')}
         ${check('portrait', typeof quest.portrait === 'string', 'changes portrait', typeof quest.portrait === 'string' ? `<span class="sl-image">${art(['passive', 'awakening', 'metadata', 'facePictureOverride'], 'Portrait after the quest')}</span>` : '')}
       </ul>
+      <p class="sl-note">For anything else the quest unlocks (lifting a lock, cheaper skills), add a line under "When something happens" with "${escapeHtml(ctx.name)}'s quest is completed", or give a skill line the condition "Only if ${escapeHtml(ctx.name)} has ${escapeHtml(passive.name || 'the passive')}: quest complete".</p>
       <div class="sl-tools"><button type="button" class="cb-link cb-danger" data-sl-quest="remove">Remove quest</button></div>
     </section>`;
+  }
+  // The quest's swaps as one list, and back: the first is swapFrom/swapTo, the rest moreSwaps.
+  function questSwapList(quest) {
+    return [...(quest.swapFrom ? [{ from: quest.swapFrom, to: quest.swapTo }] : []), ...(quest.moreSwaps || [])];
+  }
+  function questSwapValues(list) {
+    const swaps = list.filter(swap => swap && swap.from);
+    return { swapFrom: swaps[0] ? swaps[0].from : '', swapTo: swaps[0] ? swaps[0].to : '', moreSwaps: swaps.slice(1) };
   }
   function questContext() { return SL.contextFor(working, { name: (working.passive && working.passive.name) || 'quest' }); }
   function questChange(change) {
@@ -813,6 +892,10 @@
     if (!passive) return;
     const previous = passive.awakening ? SL.readQuest(passive.awakening) : null;
     const values = { ...(previous || { goal: 'skills', skills: 4, heal: 5, reduction: 0, boost: 0, partialStuns: false, swapFrom: '', swapTo: '', portrait: null }), ...change };
+    // An event quest starts with one thing that counts.
+    if (values.goal === 'events' && !(Array.isArray(values.events) && values.events.length)) values.events = [{ id: SL.QUEST_EVENTS[0].id, amount: 1 }];
+    if (values.goal !== 'events') delete values.events;
+    if (Array.isArray(values.moreSwaps) && !values.moreSwaps.length) delete values.moreSwaps;
     SL.writeQuest(passive, values, previous, questContext());
   }
 
@@ -1245,7 +1328,7 @@
       else if (key === 'swap') {
         const from = working.skills.find(skill => !skill.hiddenFromSelectionViewer) || working.skills[0] || {};
         const to = working.skills.find(skill => skill.hiddenFromSelectionViewer && skill.id !== from.id);
-        questChange(on ? { swapFrom: from.id, swapTo: to ? to.id : newAlternateSkill(from.id) } : { swapFrom: '', swapTo: '' });
+        questChange(on ? { swapFrom: from.id, swapTo: to ? to.id : newAlternateSkill(from.id) } : { swapFrom: '', swapTo: '', moreSwaps: [] });
       } else questChange({ [key]: on ? defaults[key] : 0 });
       rerenderForm();
       return;
@@ -1276,9 +1359,51 @@
       return;
     }
     if (target.dataset.slIf) {
-      const effect = getAt(working, JSON.parse(target.dataset.slIf));
+      const at = JSON.parse(target.dataset.slIf);
+      const effect = getAt(working, at);
       const found = SL.readEffect(effect);
-      SL.setCondition(effect, target.value, found && found.condition ? found.condition.health : 50);
+      const statuses = slContext(working.skills[at[1]]).statuses;
+      SL.setCondition(effect, target.value, found && found.condition && found.condition.health !== undefined ? found.condition.health : 50,
+        (found && found.condition && found.condition.status) || ((statuses.find(entry => entry.quest) || statuses[0] || {}).id || ''));
+      rerenderForm();
+      return;
+    }
+    // Quest: one thing that counts changed, one was added, or a swap changed.
+    if (target.dataset.slQuestEvent !== undefined || target.dataset.slQuestAddEvent || target.dataset.slQuestSwap !== undefined) {
+      const quest = working.passive && working.passive.awakening ? SL.readQuest(working.passive.awakening) : null;
+      if (!quest) return;
+      if (target.dataset.slQuestAddEvent) {
+        const id = target.value;
+        target.value = '';
+        if (id) questChange({ events: [...(quest.events || []), { id, amount: 1 }] });
+      } else if (target.dataset.slQuestEvent !== undefined) {
+        const index = Number(target.dataset.slQuestEvent);
+        const key = target.dataset.questKey;
+        const value = key === 'amount' ? Math.max(1, Math.min(99, Math.round(Number(target.value) || 1))) : target.value;
+        questChange({ events: (quest.events || []).map((entry, i) => (i === index ? { ...entry, [key]: value } : entry)) });
+      } else {
+        const index = Number(target.dataset.slQuestSwap);
+        const key = target.dataset.questKey;
+        questChange(questSwapValues(questSwapList(quest).map((swap, i) => (i === index ? { ...swap, [key]: target.value } : swap))));
+      }
+      rerenderForm();
+      return;
+    }
+    if (target.dataset.slIfStatus) {
+      const effect = getAt(working, JSON.parse(target.dataset.slIfStatus));
+      const found = SL.readEffect(effect);
+      if (found && found.condition) SL.setCondition(effect, found.condition.id, 0, target.value);
+      rerenderForm();
+      return;
+    }
+    if (target.dataset.slLife) {
+      const effect = getAt(working, JSON.parse(target.dataset.slLife));
+      if (!effect || effect.type !== 'apply_status') return;
+      const metadata = effect.metadata || (effect.metadata = {});
+      if (target.dataset.life === 'death') {
+        if (target.checked) metadata.removeOnSourceDeath = true; else delete metadata.removeOnSourceDeath;
+      } else if (target.value) metadata.endsWithCasterStatusId = target.value;
+      else delete metadata.endsWithCasterStatusId;
       rerenderForm();
       return;
     }
@@ -1340,6 +1465,7 @@
       if (name === '__custom') name = (prompt('Class name (for example Physical or Instant*):') || '').trim();
       if (name && !skill.classes.includes(name)) skill.classes.push(name);
       if (name && !knownClasses.includes(name)) knownClasses.push(name);
+      if (SL && SL.syncOngoingClass) SL.syncOngoingClass(skill);
       rerenderSkill(Number(target.dataset.addClass));
       return;
     }
@@ -1379,6 +1505,7 @@
     if (removeClass) {
       const index = Number(removeClass.dataset.removeClass);
       working.skills[index].classes.splice(Number(removeClass.dataset.classIndex), 1);
+      if (SL && SL.syncOngoingClass) SL.syncOngoingClass(working.skills[index]);
       rerenderSkill(index);
       return;
     }
@@ -1391,8 +1518,19 @@
     }
     const questButton = event.target.closest('[data-sl-quest]');
     if (questButton) {
-      if (questButton.dataset.slQuest === 'add') questChange({});
-      else if (confirm('Remove the quest and its rewards?')) delete working.passive.awakening;
+      const act = questButton.dataset.slQuest;
+      const quest = working.passive && working.passive.awakening ? SL.readQuest(working.passive.awakening) : null;
+      const index = Number(questButton.dataset.index);
+      if (act === 'add') questChange({});
+      else if (act === 'remove-event' && quest) questChange({ events: (quest.events || []).filter((entry, i) => i !== index) });
+      else if (act === 'add-swap' && quest) {
+        const swaps = questSwapList(quest);
+        const used = new Set(swaps.map(swap => swap.from));
+        const from = working.skills.find(skill => !skill.hiddenFromSelectionViewer && !used.has(skill.id)) || working.skills[0] || {};
+        const to = working.skills.find(skill => skill.hiddenFromSelectionViewer && !swaps.some(swap => swap.to === skill.id));
+        questChange(questSwapValues([...swaps, { from: from.id, to: to ? to.id : newAlternateSkill(from.id) }]));
+      } else if (act === 'remove-swap' && quest) questChange(questSwapValues(questSwapList(quest).filter((swap, i) => i !== index)));
+      else if (act === 'remove' && confirm('Remove the quest and its rewards?')) delete working.passive.awakening;
       rerenderForm();
       return;
     }
@@ -1425,6 +1563,7 @@
     const sentence = SL.BY_ID[found.sentence];
     const field = sentence.fields.find(entry => entry.key === target.dataset.slField);
     let value = target.value;
+    if (field && (field.kind === 'skills' || field.kind === 'slots')) value = slMultiValue(field, found.values[field.key], target);
     if (field && (field.kind === 'number' || field.kind === 'turns')) {
       if (value === '') return;
       value = Math.max(field.min ?? (field.kind === 'turns' ? 1 : 0), Math.min(field.max ?? 999, Math.round(Number(value) || 0)));
@@ -1444,6 +1583,13 @@
       owner.metadata = { ...effect.metadata, permanent: true, cannotBeCleansed: true };
     }
     refreshStatus();
+  }
+  // A tick box in a "several skills" blank: the list with that skill (or slot) added or taken out.
+  function slMultiValue(field, current, target) {
+    const set = new Set((Array.isArray(current) ? current : []).map(String));
+    if (target.checked) set.add(target.value); else set.delete(target.value);
+    const list = [...set];
+    return field.kind === 'slots' ? list.map(Number).filter(Number.isInteger).sort((a, b) => a - b) : list;
   }
   function newAlternateSkill(fromId) {
     const from = working.skills.find(skill => skill.id === fromId) || working.skills[0] || {};
@@ -1472,9 +1618,15 @@
       if (!stacks.length) { setState('Add a "Gain a stack" line first, so there is a stack to count.', 'error'); return null; }
       values.stack = stacks[0].id;
     }
-    if (id === 'skillCostLess') {
+    // Lines about other skills start on the first other skill ("Arhat Fist makes Earth Mausoleum Dumpling...").
+    const sentence = SL.BY_ID[id];
+    if (sentence && sentence.fields.some(field => field.kind === 'skills')) {
       const own = working.skills[skillIndex];
-      values.skill = (working.skills.find(skill => skill !== own && !skill.hiddenFromSelectionViewer) || own || {}).id || '';
+      const other = working.skills.find(skill => skill !== own && !skill.hiddenFromSelectionViewer) || own;
+      values.skills = other && other.id ? [other.id] : [];
+    }
+    if (sentence && sentence.fields.some(field => field.kind === 'status')) {
+      values.status = (ctx.statuses[0] || {}).id || '';
     }
     if (id === 'transform') {
       const own = working.skills[skillIndex];
@@ -1500,6 +1652,7 @@
       const values = slStartValues(id, Number(target.dataset.slAdd));
       if (!values) return;
       (skill.effects = skill.effects || []).push(sentence.create(values, slContext(skill)));
+      if (SL.syncOngoingClass) SL.syncOngoingClass(skill);
     }
     rerenderForm();
   }
@@ -1573,8 +1726,18 @@
   }
 
   // ---------- saving ----------
+  // Statuses placed by Action and Control skills end with their user (Control ones also when the user
+  // is stunned). The engine reads that from each status's ongoing class, so saving fills it in
+  // wherever an Action or Control skill's status is missing it.
+  // Live-number tooltips also get their saved text brought in line with the numbers.
+  function syncOngoingClasses() {
+    if (!working || !SL || !SL.syncOngoingClass) return 0;
+    const tooltips = SL.refreshTemplatedTooltips ? SL.refreshTemplatedTooltips(working) : 0;
+    return (working.skills || []).reduce((sum, skill) => sum + SL.syncOngoingClass(skill), 0) + tooltips;
+  }
   async function save() {
     if (!working || busy) return;
+    syncOngoingClasses();
     if (!String(working.name || '').trim()) { setState('Give the character a name before saving.', 'error'); return; }
     if (view === 'raw' && raw.dataset.dirty === 'true') { setState('Apply or discard your Raw data edits first.', 'error'); return; }
     if (isNew) { await saveDraft(); return; }
@@ -1618,6 +1781,7 @@
 
   async function saveDraft() {
     if (!draftMeta) return false;
+    syncOngoingClasses();
     busy = true;
     refreshStatus();
     setState('Saving draft…');

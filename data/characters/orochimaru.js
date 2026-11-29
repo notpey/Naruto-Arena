@@ -88,9 +88,19 @@ module.exports = {
                     "scope": "target"
                 },
                 {
-                    "type": "gain_chakra",
-                    "amount": 1,
-                    "chakraType": "random"
+                    "type": "apply_status",
+                    "statusId": "orochimaru_manda_chakra_gain",
+                    "duration": 99,
+                    "scope": "self",
+                    "metadata": {
+                        "helpful": true,
+                        "turnEndGainChakra": {
+                            "chakraType": "random",
+                            "amount": 1
+                        },
+                        "triggerOnApply": true,
+                        "tooltipText": "This character's team gains 1 random chakra each turn."
+                    }
                 },
                 {
                     "type": "apply_status",
@@ -99,8 +109,10 @@ module.exports = {
                     "scope": "self",
                     "metadata": {
                         "helpful": true,
-                        "tooltipText": "This character deals 10 additional damage.",
-                        "damageBonusFlat": 10
+                        "tooltipText": "Kusanagi deals 10 additional damage.",
+                        "skillDamageBonuses": {
+                            "orochimaru-kusanagi": 10
+                        }
                     }
                 }
             ],

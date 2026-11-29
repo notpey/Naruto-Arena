@@ -110,7 +110,8 @@ module.exports = {
                         "turnEndSkillClasses": [
                             "Physical"
                         ],
-                        "removeOnSourceDeath": true
+                        "removeOnSourceDeath": true,
+                        "ongoingClass": "action"
                     }
                 },
                 {
@@ -121,7 +122,8 @@ module.exports = {
                     "metadata": {
                         "helpful": true,
                         "tooltipText": "This character has 15 damage reduction that piercing damage cannot ignore.",
-                        "unpierceableDamageReductionFlat": 15
+                        "unpierceableDamageReductionFlat": 15,
+                        "ongoingClass": "action"
                     }
                 }
             ]

@@ -16,12 +16,17 @@
     const TARGETS = [
         { id: 'owner', label: 'the holder', hint: 'the character this status is on' },
         { id: 'caster', label: 'the caster', hint: 'the character who placed this status' },
-        { id: 'attacker', label: 'the attacker', hint: 'the enemy who used the skill', events: ['enemySkillOnOwner'] },
+        { id: 'attacker', label: 'the attacker', hint: 'the enemy who used the skill',
+            events: ['enemySkillOnOwner', 'damaged', 'counterSucceeds', 'trapSprung', 'reflectSucceeds'] },
         { id: 'oppositeEnemy', label: 'the enemy opposite the holder', hint: 'the enemy in the same position' },
         { id: 'randomEnemy', label: 'a random enemy', hint: 'one living enemy, picked at random each time' },
         { id: 'allies', label: 'the holder and allies', hint: "everyone alive on the holder's team" },
+        { id: 'otherAllies', label: "the holder's allies (not the holder)", hint: "everyone else alive on the holder's team" },
         { id: 'enemies', label: 'all enemies', hint: 'every living enemy' },
     ];
+    // "Who did it" for the success events: the holder only, or anyone on the holder's team.
+    const WHOSE = { key: 'whose', kind: 'choice', label: 'Who', options: [{ id: 'owner', label: 'the holder' },
+        { id: 'team', label: 'the holder or an ally' }], default: 'owner' };
     const CLASSES = ['Physical', 'Chakra', 'Strategic', 'Affliction'];
     const DAMAGE_KINDS = [
         { id: 'normal', label: 'damage' },
@@ -59,7 +64,20 @@
             { key: 'relation', kind: 'choice', label: 'Who', options: [{ id: 'enemy', label: 'an enemy' }, { id: 'ally', label: 'an ally' }, { id: 'any', label: 'anyone' }], default: 'enemy' }] },
         { id: 'unitDies', label: 'a character dies', fields: [{ key: 'who', kind: 'choice', label: 'Who',
             options: [{ id: 'owner', label: 'the holder' }, { id: 'ally', label: 'an ally of the holder' }, { id: 'enemy', label: 'an enemy of the holder' }], default: 'owner' }] },
-        { id: 'damaged', label: 'the holder takes damage' },
+        { id: 'damaged', label: 'the holder takes damage', fields: [
+            { key: 'classesAny', kind: 'classes', label: 'Only from skills of these classes' },
+            { key: 'fromEnemyOnly', kind: 'bool', label: 'Only damage from enemies' }] },
+        // Success events: they happen only when it actually worked (not on an attempt).
+        { id: 'counterSucceeds', label: 'a counter cancels an enemy skill', fields: [WHOSE,
+            { key: 'classesAny', kind: 'classes', label: 'Only enemy skills of these classes' }] },
+        { id: 'trapSprung', label: 'a trap or reaction goes off (the enemy skill still lands)', fields: [WHOSE,
+            { key: 'classesAny', kind: 'classes', label: 'Only enemy skills of these classes' }] },
+        { id: 'reflectSucceeds', label: 'a reflect sends an enemy skill back', fields: [WHOSE] },
+        { id: 'becomesInvulnerable', label: 'someone becomes invulnerable (and it works)', fields: [WHOSE] },
+        { id: 'chakraRemoved', label: 'enemy chakra is removed or stolen', fields: [WHOSE,
+            { key: 'stolenOnly', kind: 'bool', label: 'Only stolen chakra' }] },
+        { id: 'cooldownIncreased', label: 'an enemy cooldown is increased or frozen', fields: [WHOSE] },
+        { id: 'questCompleted', label: "the holder's quest is completed" },
         { id: 'undamagedTurn', label: "the holder's team ends a turn in which the holder took no damage" },
         { id: 'healthBelow', label: 'health drops below a number', fields: [
             { key: 'who', kind: 'choice', label: 'Whose health', options: [{ id: 'owner', label: "the holder's" }, { id: 'ally', label: "an ally's" }], default: 'owner' },
@@ -77,7 +95,10 @@
         { id: 'has', label: 'has a status' },
         { id: 'lacks', label: 'does not have a status' },
         { id: 'counter', label: 'a counter is at least / at most' },
+        { id: 'quest', label: 'the quest is complete / not complete / has progress' },
     ];
+    const QUEST_CHECKS = [{ id: 'complete', label: 'is complete' }, { id: 'incomplete', label: 'is not complete' },
+        { id: 'progress', label: 'has progress of at least' }];
 
     const ACTIONS = [
         { id: 'damage', label: 'Deal damage' },
@@ -87,8 +108,12 @@
         { id: 'add_counter', label: 'Add to a counter' },
         { id: 'gain_chakra', label: 'Gain chakra' },
         { id: 'clear_cooldown', label: "Reset a skill's cooldown" },
+        { id: 'adjust_cooldown', label: 'Make cooldowns longer or shorter' },
         { id: 'grant_skill_use', label: 'Give one more use of a skill' },
+        { id: 'quest_progress', label: 'Add quest progress' },
     ];
+    // Events whose actions may land on "the attacker".
+    const ATTACKER_EVENTS = TARGETS.find((target) => target.id === 'attacker').events;
     const KNOWN_ACTIONS = new Set(ACTIONS.map((action) => action.id).concat(['health_steal_damage', 'cleanse_statuses']));
 
     const byId = (list, id) => list.find((entry) => entry.id === id) || null;
@@ -148,9 +173,37 @@
                 return when.who === 'ally' ? 'an ally of the holder dies' : when.who === 'enemy' ? 'an enemy of the holder dies' : 'the holder dies';
             case 'healthBelow':
                 return `${when.who === 'ally' ? "an ally's" : "the holder's"} health drops below ${Number(when.below) || 0}`;
+            case 'damaged': {
+                const classes = Array.isArray(when.classesAny) && when.classesAny.length ? ` from a ${orList(when.classesAny)} skill` : '';
+                return `the holder takes damage${when.fromEnemyOnly ? ' from an enemy' : ''}${classes}`;
+            }
+            case 'counterSucceeds':
+            case 'trapSprung':
+            case 'reflectSucceeds':
+            case 'becomesInvulnerable':
+            case 'chakraRemoved':
+            case 'cooldownIncreased': {
+                const who = when.whose === 'team' ? 'the holder or an ally' : 'the holder';
+                const classes = Array.isArray(when.classesAny) && when.classesAny.length ? `${orList(when.classesAny)} ` : '';
+                return {
+                    counterSucceeds: `${who} counters an enemy ${classes}skill`,
+                    trapSprung: `a trap or reaction of ${who} goes off on an enemy ${classes}skill`,
+                    reflectSucceeds: `${who} reflects an enemy skill`,
+                    becomesInvulnerable: `${who} becomes invulnerable`,
+                    chakraRemoved: `${who} ${when.stolenOnly ? 'steals' : 'removes or steals'} enemy chakra`,
+                    cooldownIncreased: `${who} increases or freezes an enemy cooldown`,
+                }[event.id];
+            }
             default:
                 return event.label;
         }
+    }
+    function describeLimit(limit) {
+        if (!limit || typeof limit !== 'object') return '';
+        const parts = [];
+        if (Number(limit.perTurn) > 0) parts.push(`at most ${limit.perTurn} time${Number(limit.perTurn) === 1 ? '' : 's'} a turn`);
+        if (Number(limit.total) > 0) parts.push(`at most ${limit.total} time${Number(limit.total) === 1 ? '' : 's'} a match`);
+        return parts.length ? ` (${list(parts)})` : '';
     }
     function describeCheck(check, ctx) {
         if (!check || typeof check !== 'object') return '';
@@ -163,6 +216,12 @@
             if (check.atLeast !== undefined) parts.push(`at least ${check.atLeast}`);
             if (check.atMost !== undefined) parts.push(`at most ${check.atMost}`);
             return `${counterLabel(check.counter)}${where} is ${parts.join(' and ') || 'set'}`;
+        }
+        if ('quest' in check) {
+            const whose = check.on === 'caster' ? "the caster's" : "the holder's";
+            if (check.quest === 'incomplete') return `${whose} quest is not complete`;
+            if (check.quest === 'progress') return `${whose} quest progress is at least ${Number(check.atLeast) || 0}`;
+            return `${whose} quest is complete`;
         }
         return '';
     }
@@ -195,6 +254,17 @@
             }
             case 'clear_cooldown': return `reset the cooldown of ${list((action.skillIds || []).map((id) => named(ctx, 'skill', id)))}`;
             case 'grant_skill_use': return `give ${to} ${Number(action.amount ?? 1) || 1} more use of ${named(ctx, 'skill', action.skillId)}`;
+            case 'adjust_cooldown': {
+                const amount = Math.round(Number(action.amount) || 0);
+                const which = Array.isArray(action.skillIds) && action.skillIds.length
+                    ? `the cooldown of ${list(action.skillIds.map((id) => named(ctx, 'skill', id)))}` : 'every cooldown';
+                return `${amount < 0 ? `take ${-amount} turn${amount === -1 ? '' : 's'} off` : `add ${amount} turn${amount === 1 ? '' : 's'} to`} ${which} of ${to}`;
+            }
+            case 'quest_progress': {
+                const amount = Number(action.amount ?? 1) || 0;
+                const per = action.perEventAmount ? ' for each one' : '';
+                return amount < 0 ? `take ${-amount} away from the holder's quest progress${per}` : `add ${amount} to the holder's quest progress${per}`;
+            }
             default: return `do "${action.type}"`;
         }
     }
@@ -203,7 +273,7 @@
         const checks = (Array.isArray(rule.if) ? rule.if : []).map((check) => describeCheck(check, ctx)).filter(Boolean);
         const actions = (Array.isArray(rule.do) ? rule.do : []).map((action) => describeAction(action, ctx)).filter(Boolean);
         const chance = rule.chance !== undefined && Number(rule.chance) < 100 ? ` (${Math.max(0, Number(rule.chance) || 0)}% of the time)` : '';
-        const sentence = `${rule.once ? 'The first time ' : 'When '}${describeWhen(rule.when, ctx)}${checks.length ? `, if ${list(checks)}` : ''}${chance}: ${actions.length ? list(actions) : 'nothing happens yet'}.`;
+        const sentence = `${rule.once ? 'The first time ' : 'When '}${describeWhen(rule.when, ctx)}${checks.length ? `, if ${list(checks)}` : ''}${chance}${describeLimit(rule.limit)}: ${actions.length ? list(actions) : 'nothing happens yet'}.`;
         return sentence.charAt(0).toUpperCase() + sentence.slice(1);
     }
 
@@ -235,6 +305,16 @@
             if (rule.chance !== undefined && !(Number(rule.chance) >= 1 && Number(rule.chance) <= 100)) {
                 add('error', `${at} has a chance of ${rule.chance}%. Use a number from 1 to 100.`);
             }
+            if (rule.limit !== undefined) {
+                const limit = rule.limit;
+                const bad = (value) => value !== undefined && !(Number.isInteger(Number(value)) && Number(value) >= 1);
+                if (!limit || typeof limit !== 'object' || bad(limit.perTurn) || bad(limit.total)) {
+                    add('error', `${at} has a limit that isn't a whole number of times (1 or more), so the engine can't use it.`);
+                }
+            }
+            if (event.id === 'questCompleted' && ctx && !ctx.isPassive) {
+                add('warning', `${at}: only a passive has a quest, so "${event.label}" never happens on this status.`);
+            }
             actions.forEach((action, i) => {
                 const where = `${at}, action ${i + 1}`;
                 if (!action || !KNOWN_ACTIONS.has(action.type)) { add('error', `${where} isn't an action the engine knows.`); return; }
@@ -243,7 +323,16 @@
                 else if (target.events && !target.events.includes(event.id)) add('error', `${where} lands on ${target.label}, but there is no attacker when ${event.label}.`);
                 if (['damage', 'heal'].includes(action.type) && !(Number(action.amount) > 0)) add('warning', `${where} has no amount.`);
                 if (['apply_status', 'remove_status'].includes(action.type) && !action.statusId) add('error', `${where} doesn't name a status.`);
-                if (action.type === 'add_counter' && ['allies', 'enemies', 'randomEnemy'].includes(action.on)) {
+                if (action.type === 'quest_progress' && ctx && ctx.hasQuest === false) {
+                    add('error', `${where} adds quest progress, but this character's passive has no quest with a progress goal.`);
+                }
+                if (action.type === 'quest_progress' && action.perEventAmount && !['chakraRemoved', 'cooldownIncreased'].includes(event.id)) {
+                    add('warning', `${where} counts "for each one", but ${event.label} has no amount to count, so it adds nothing.`);
+                }
+                if (action.type === 'adjust_cooldown' && !(Number(action.amount) !== 0 && Number.isFinite(Number(action.amount)))) {
+                    add('warning', `${where} changes cooldowns by 0 turns, so it does nothing.`);
+                }
+                if (action.type === 'add_counter' && ['allies', 'otherAllies', 'enemies', 'randomEnemy'].includes(action.on)) {
                     add('warning', `${where} adds to a counter on ${target.label}, but a counter belongs to one character, so it does nothing.`);
                 }
                 if (action.type === 'add_counter' && !action.counter) add('error', `${where} doesn't name a counter.`);
@@ -251,12 +340,19 @@
                 if (action.type === 'clear_cooldown' && !(action.skillIds || []).length) add('error', `${where} doesn't name a skill.`);
             });
             (Array.isArray(rule.if) ? rule.if : []).forEach((check, i) => {
+                if (check && check.quest) {
+                    if (!['complete', 'incomplete', 'progress'].includes(check.quest)) add('error', `${at}, check ${i + 1} asks about the quest in a way the engine doesn't know.`);
+                    if (ctx && ctx.hasQuest === false && check.quest !== 'incomplete') {
+                        add('warning', `${at}, check ${i + 1} looks at the quest, but this character has no quest, so it never passes.`);
+                    }
+                    return;
+                }
                 if (!check || !(check.has || check.lacks || check.counter)) add('error', `${at}, check ${i + 1} is empty, so the rule never passes it.`);
             });
         });
         return problems;
     }
 
-    return { TARGETS, CLASSES, DAMAGE_KINDS, CHAKRA_TYPES, EVENTS, CHECKS, ACTIONS, describeRule, describeWhen,
-        describeCheck, describeAction, checkRules, counterNamesIn, counterLabel, damageKind };
+    return { TARGETS, CLASSES, DAMAGE_KINDS, CHAKRA_TYPES, EVENTS, CHECKS, QUEST_CHECKS, ACTIONS, ATTACKER_EVENTS,
+        describeRule, describeWhen, describeCheck, describeAction, describeLimit, checkRules, counterNamesIn, counterLabel, damageKind };
 });

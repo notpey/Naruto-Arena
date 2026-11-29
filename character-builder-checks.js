@@ -76,7 +76,8 @@
         const skillNameOf = (id) => ((character.skills || []).find((skill) => skill && skill.id === id) || {}).name || id;
         const checkRulesAt = (rules, where, isPassive) => {
             if (!RulesVocab) return;
-            RulesVocab.checkRules(rules, { statusName: statusNameOf, skillName: skillNameOf, isPassive })
+            RulesVocab.checkRules(rules, { statusName: statusNameOf, skillName: skillNameOf, isPassive,
+                hasQuest: Number(character.passive && character.passive.awakening && character.passive.awakening.progressGoal) > 0 })
                 .forEach((problem) => add(problem.level, where, problem.message));
             rulesIn(rules).forEach((rule) => (Array.isArray(rule && rule.do) ? rule.do : []).forEach((action) => {
                 if (!action) return;
@@ -212,10 +213,11 @@
             Object.keys(spec).forEach((key) => {
                 if (!STATUS_SPEC_KEYS.includes(key)) add('warning', where, `"${key}" isn't read on a status here.`);
             });
-            checkStatusSettings(spec.metadata, `${where} (${spec.statusId || 'status'})`);
+            checkStatusSettings(spec.metadata, `${where} (${spec.statusId || 'status'})`, { statusId: spec.statusId });
         }
         function checkStatusSettings(metadata, where, place) {
             if (!metadata || typeof metadata !== 'object') return;
+            checkSettingDetails(metadata, where, place && place.statusId);
             // A quest reward with a "completed" tooltip shows that on the passive instead of its own row.
             const visible = !metadata.hideTooltip && (metadata.helpful || metadata.harmful) && !(place && place.tooltipShownElsewhere);
             if (visible && !metadata.tooltipText && !metadata.tooltipTextTemplate) {
@@ -278,8 +280,11 @@
                 add('warning', label, `"${key}" isn't read on this kind of effect.`);
             });
             if (type === 'apply_status') {
-                checkStatusSettings(effect.metadata, `${label} › ${effect.statusId || 'status'}`, { onEffect: true });
+                checkStatusSettings(effect.metadata, `${label} › ${effect.statusId || 'status'}`, { onEffect: true, statusId: effect.statusId });
                 return;
+            }
+            if (effect.metadata && effect.metadata.exactSelfDamage && (effect.scope || 'target') !== 'self') {
+                add('warning', label, '"Self-damage is exactly its amount" only changes damage the user deals to themself, and this damage lands on someone else.');
             }
             const allowed = Array.isArray(definition.settings) ? definition.settings : [];
             Object.entries(effect.metadata || {}).forEach(([key, value]) => {
@@ -290,6 +295,120 @@
                 }
                 const setting = effectSettings[key];
                 if (setting) checkKind(setting.kind, value, `${label} › ${setting.label}`, setting);
+            });
+        }
+
+        // ------------------------------------------------------------ quests driven by events
+        function checkQuestEvents(quest, where) {
+            const goal = Number(quest.progressGoal) || 0;
+            const events = quest.progressEvents;
+            if (events !== undefined && !Array.isArray(events)) {
+                add('error', `${where} › What adds progress`, 'What adds progress must be a list.');
+                return;
+            }
+            if (Array.isArray(events) && events.length && !(goal > 0)) {
+                add('error', where, 'The quest lists what adds progress, but has no progress goal, so progress never completes it.');
+            }
+            const rulesAddProgress = rulesIn(character.passive).some((rule) =>
+                (Array.isArray(rule && rule.do) ? rule.do : []).some((action) => action && action.type === 'quest_progress'));
+            if (goal > 0 && !(Array.isArray(events) && events.length) && !rulesAddProgress) {
+                add('error', where, 'Nothing adds progress to this quest, so it can never be completed. Add something that counts.');
+            }
+            if (goal > 0 && Number(quest.startingProgress) >= goal) {
+                add('warning', where, `The quest starts at ${quest.startingProgress} progress, which already reaches its goal of ${goal}, so it is complete from the start.`);
+            }
+            (Array.isArray(events) ? events : []).forEach((entry, index) => {
+                const at = `${where} › What adds progress ${index + 1}`;
+                if (!entry || !entry.when || typeof entry.when.event !== 'string') {
+                    add('error', at, "This doesn't say what happens, so it never adds progress.");
+                    return;
+                }
+                if (!(Number(entry.amount ?? 1) > 0)) add('warning', at, 'This adds no progress (its amount is 0 or less).');
+                // Each entry runs as a rule on the passive, so it is checked as one.
+                checkRulesAt([{ when: entry.when, ...(entry.if ? { if: entry.if } : {}), ...(entry.limit ? { limit: entry.limit } : {}),
+                    do: [{ type: 'quest_progress', amount: entry.amount ?? 1, ...(entry.perEventAmount ? { perEventAmount: true } : {}) }] }], at, true);
+            });
+        }
+
+        // ------------------------------------------------------------ settings that need a closer look
+        // Skill swaps. The engine follows a chain of swaps (A becomes B, B becomes C: A ends as C) and
+        // stops when it comes back round, so a loop of swaps ends where it started and does nothing.
+        // Every swap on the character is collected, since any of them could be in force together.
+        const swapEdges = [];
+        function checkSwaps(map, where) {
+            if (!map || typeof map !== 'object') return;
+            Object.entries(map).forEach(([from, to]) => {
+                if (from === to) add('warning', where, `"${skillNameOf(from)}" is swapped into itself, so nothing changes.`);
+                else swapEdges.push({ from, to, where });
+            });
+        }
+        function checkSwapLoops() {
+            const next = new Map();
+            swapEdges.forEach((edge) => { if (!next.has(edge.from)) next.set(edge.from, []); next.get(edge.from).push(edge); });
+            const reported = new Set();
+            swapEdges.forEach((start) => {
+                // Walk every path from this swap; a path that reaches its own start again is a loop.
+                const stack = [[start]];
+                while (stack.length) {
+                    const path = stack.pop();
+                    const last = path[path.length - 1];
+                    if (last.to === start.from) {
+                        const names = path.map((edge) => skillNameOf(edge.from));
+                        const key = [...names].sort().join('|');
+                        if (!reported.has(key)) {
+                            reported.add(key);
+                            add('warning', start.where, `${names.map((name) => `"${name}"`).join(' and ')} swap into each other. If those swaps are in force together, the skill turns back into itself, so nothing changes.`);
+                        }
+                        continue;
+                    }
+                    if (path.length > 8) continue;
+                    (next.get(last.to) || []).forEach((edge) => { if (!path.includes(edge)) stack.push([...path, edge]); });
+                }
+            });
+        }
+        const SKILL_LIST_SETTINGS = ['skillDamageBonuses', 'randomCostReductionForSkillIds', 'randomCostIncreaseForSkillIds',
+            'ignoreInvulnerabilityForSkillIds', 'ignoreDamageReductionForSkillIds', 'ignoreDestructibleDefenseForSkillIds'];
+        function checkSettingDetails(metadata, where, statusId) {
+            if (!metadata || typeof metadata !== 'object') return;
+            if (metadata.skillReplacements) checkSwaps(metadata.skillReplacements, where);
+            SKILL_LIST_SETTINGS.forEach((key) => {
+                const value = metadata[key];
+                if (value === undefined) return;
+                const empty = Array.isArray(value) ? !value.length : !(value && typeof value === 'object' && Object.keys(value).length);
+                if (empty) add('warning', where, `"${labelOfSetting(key)}" names no skills yet, so it changes nothing.`);
+            });
+            if (metadata.cannotUseSkillIndices !== undefined) {
+                const slots = metadata.cannotUseSkillIndices;
+                if (!Array.isArray(slots) || slots.some((slot) => !Number.isInteger(Number(slot)) || Number(slot) < 0 || Number(slot) > 3)) {
+                    add('error', where, "Locked skills must be skill positions 1 to 4; others don't exist and are ignored.");
+                } else if (!slots.length) add('warning', where, 'This locks no skills yet, so it changes nothing.');
+            }
+            // (Cost cuts larger than a skill's random cost need no check: the engine stops costs at 0,
+            // and a cut can deliberately cancel an enemy's cost increase.)
+            if (typeof metadata.endsWithCasterStatusId === 'string' && metadata.endsWithCasterStatusId === statusId) {
+                add('error', where, 'This status is set to end when it itself ends, so it does nothing extra. Pick another status.');
+            }
+            if (typeof metadata.endsWithOwnerStatusId === 'string' && metadata.endsWithOwnerStatusId === statusId) {
+                add('error', where, 'This status is set to end when it itself ends, so it does nothing extra. Pick another status.');
+            }
+            // A rule that re-applies its own status when it is applied would loop until the safety stop.
+            (Array.isArray(metadata.rules) ? metadata.rules : []).forEach((rule, index) => {
+                if (rule && rule.when && rule.when.event === 'statusApplied' && (rule.do || []).some((action) =>
+                    action && action.type === 'apply_status' && action.statusId === statusId)) {
+                    add('warning', `${where} › Rules`, `Rule ${index + 1} applies this status again every time it is applied, which loops until the engine's safety stop. Use "Refresh" settings or a different status.`);
+                }
+            });
+        }
+        // Statuses from an Action or Control skill need that ongoing class, or they won't end with their user.
+        function checkOngoingClass(skill, where) {
+            const classes = (skill.classes || []).map((entry) => String(entry).trim().toLowerCase());
+            const expected = classes.includes('action') ? 'action' : classes.includes('control') ? 'control' : null;
+            if (!expected) return;
+            (skill.effects || []).forEach((effect, index) => {
+                if (!effect || effect.type !== 'apply_status' || !effect.metadata) return;
+                if (!((Number(effect.duration) || 0) >= 1 || effect.metadata.infiniteDuration)) return;
+                if (effect.metadata.ongoingClass === expected) return;
+                add('warning', `${where} › effect ${index + 1}`, `This is a${expected === 'action' ? 'n Action' : ' Control'} skill, but "${statusNameOf(effect.statusId)}" isn't marked as ${expected}, so it won't end when ${expected === 'control' ? 'its user dies, is stunned, or the target becomes invulnerable' : 'its user dies'}. Saving in the editor fills this in.`);
             });
         }
 
@@ -313,6 +432,7 @@
                 checkKind(field.kind, skill[key], `${where} › ${field.label}`, field);
             });
             (skill.effects || []).forEach((effect, effectIndex) => checkEffect(effect, `${where} › effect ${effectIndex + 1}`, { triggered: false }));
+            checkOngoingClass(skill, where);
             checkDescription(skill, where);
         });
 
@@ -380,12 +500,13 @@
             const quest = passive.awakening;
             if (quest && typeof quest === 'object') {
                 const where = 'Quest';
-                if (!quest.afterOwnerSkillUses && !quest.afterTeamStuns && !quest.afterOwnerTurns && !quest.allyHpBelow && !(quest.allyCharacterIdsAny || []).length) {
+                if (!quest.afterOwnerSkillUses && !quest.afterTeamStuns && !quest.afterOwnerTurns && !quest.allyHpBelow && !(quest.allyCharacterIdsAny || []).length && !(Number(quest.progressGoal) > 0)) {
                     add('error', where, 'The quest has no goal, so it can never be completed.');
                 }
+                checkQuestEvents(quest, where);
                 Object.entries(quest).forEach(([key, value]) => {
                     if (key === 'metadata') {
-                        checkStatusSettings(value, `${where} › Reward`, { tooltipShownElsewhere: Boolean(quest.completedTooltipText) });
+                        checkStatusSettings(value, `${where} › Reward`, { tooltipShownElsewhere: Boolean(quest.completedTooltipText), statusId: quest.statusId });
                         return;
                     }
                     const field = questFields[key];
@@ -401,9 +522,14 @@
                 if (quest.afterTeamStuns && quest.progressTooltipTextTemplate && !/\{awakeningTeamStuns\}/.test(quest.progressTooltipTextTemplate)) {
                     add('warning', where, 'The in-progress tooltip doesn\'t show progress. Add {awakeningTeamStuns} where the count should appear.');
                 }
+                if (Number(quest.progressGoal) > 0 && quest.progressTooltipTextTemplate && !/\{awakeningProgress\}/.test(quest.progressTooltipTextTemplate)) {
+                    add('warning', where, 'The in-progress tooltip doesn\'t show progress. Add {awakeningProgress} where the count should appear.');
+                }
             }
         }
         checkKind('statusList', character.startStatuses, 'Starting status');
+
+        checkSwapLoops();
 
         // ------------------------------------------------------------ resolve references
         const producedOnRoster = new Set();

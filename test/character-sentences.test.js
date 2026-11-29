@@ -57,7 +57,10 @@ test('editing a blank keeps the status name and a hand-written tooltip', () => {
 });
 
 test('effects with mechanics a sentence does not cover stay special', () => {
-    assert.equal(S.readEffect({ type: 'damage', amount: 20, scope: 'target', condition: { statusId: 'x' } }), null);
+    // A status check is a line condition ("only if the user has X"); other checks stay special.
+    assert.deepEqual(S.readEffect({ type: 'damage', amount: 20, scope: 'target', condition: { statusId: 'x' } }).condition,
+        { id: 'self-has', status: 'x' });
+    assert.equal(S.readEffect({ type: 'damage', amount: 20, scope: 'target', condition: { statusId: 'x', statusFromActor: true } }), null);
     assert.equal(S.readEffect({ type: 'apply_status', statusId: 'x', duration: 1, scope: 'target',
         metadata: { harmful: true, cannotUseSkills: true, invulnerableToHelpfulSkills: true } }), null);
     assert.equal(S.readEffect({ type: 'apply_status', statusId: 'x', duration: 1, scope: 'target',

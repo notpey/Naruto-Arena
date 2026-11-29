@@ -8,9 +8,26 @@ const ruleRunner = () => {
         ruleRunnerInstance = createRuleRunner({
             applyTriggeredEffectsFromStatus, applyStatus, ensureUnitStateShape, refreshDerivedStatusTooltips,
             isStatusActive: (status, unit) => isStatusActiveForMetadata(status, unit),
+            // A cooldown reset aimed at the skill now being used is applied once its cooldown is set.
+            deferCooldownClear: ({ state, skillId }) => {
+                const use = activeResolution?.skillInUse;
+                if (use && use.state === state && use.skillId === skillId) use.clearAfter = true;
+            },
+            completeQuest: ({ match, username, slot, passive }) => {
+                const unit = match?.board?.[username]?.[slot];
+                if (!unit) return;
+                grantPassiveAwakening({ state: ensureUnitStateShape(unit), passive, username, slot, match });
+            },
         });
     }
     return ruleRunnerInstance;
+};
+
+// Character Rules success events ('counterSucceeds', 'becomesInvulnerable', 'chakraRemoved'...):
+// heard by every status with rules on the team of the unit that did it (actorUsername/actorSlot).
+const fireSuccessEvent = (match, event, info) => {
+    if (!match?.board || !info?.actorUsername || !Number.isInteger(info.actorSlot)) return;
+    ruleRunner().fireBoard({ match, event, usernames: [info.actorUsername], info });
 };
 
 const DEFAULT_HP = 100;
@@ -67,7 +84,47 @@ const ensureUnitStateShape = (unit) => {
     return unit.state;
 };
 
+// Dependent statuses: a status ends once its parent status is gone.
+//   endsWithCasterStatusId: the parent is a status on the character who applied this one (Earth
+//     Prison's chakra drain on an enemy ends when Jirobo's prison defense is gone or he dies).
+//   endsWithOwnerStatusId: the parent is a status on the holder itself.
+// The parent only counts if it is still in force (a defense-only status with no defense left is not).
+const endDependentStatuses = (match) => {
+    Object.entries(match?.board || {}).forEach(([username, units]) => {
+        (Array.isArray(units) ? units : []).forEach((unit, slot) => {
+            if (!unit) return;
+            const state = ensureUnitStateShape(unit);
+            const ended = [];
+            const before = state.statuses.length;
+            state.statuses = state.statuses.filter((status) => {
+                const casterParent = status?.metadata?.endsWithCasterStatusId;
+                const ownerParent = status?.metadata?.endsWithOwnerStatusId;
+                if (!casterParent && !ownerParent) return true;
+                const hasParent = (holder, parentId, placedBy) => Boolean(holder) && holder.alive !== false &&
+                    ensureUnitStateShape(holder).statuses.some((entry) => entry !== status && entry?.id === parentId &&
+                        isStatusActiveForMetadata(entry, holder) &&
+                        (!placedBy || !entry.sourceUsername ||
+                            (entry.sourceUsername === placedBy.username && entry.sourceSlot === placedBy.slot)));
+                let keep = true;
+                if (typeof casterParent === 'string' && casterParent) {
+                    const caster = status.sourceUsername && Number.isInteger(status.sourceSlot)
+                        ? match.board?.[status.sourceUsername]?.[status.sourceSlot] : null;
+                    keep = hasParent(caster, casterParent,
+                        caster ? { username: status.sourceUsername, slot: status.sourceSlot } : null);
+                }
+                if (keep && typeof ownerParent === 'string' && ownerParent) keep = hasParent(unit, ownerParent, null);
+                if (!keep && hasRules(status)) ended.push(status);
+                return keep;
+            });
+            ended.forEach((status) => ruleRunner().fireStatus({ match, event: 'statusEnds', username, slot, status,
+                info: { reason: 'parentEnded' } }));
+            if (state.statuses.length !== before) refreshDerivedStatusTooltips(state);
+        });
+    });
+};
+
 const syncLinkedStatuses = (match) => {
+    endDependentStatuses(match);
     Object.entries(match?.board || {}).forEach(([username, units]) => {
         (Array.isArray(units) ? units : []).forEach((unit, slot) => {
             if (!unit) return;
@@ -96,6 +153,27 @@ const syncLinkedStatuses = (match) => {
             });
         });
     });
+};
+
+// An event-driven quest (awakening.progressGoal): progress starts at startingProgress (0 by default).
+const getQuestStartingProgress = (awakening) => {
+    const goal = Math.max(0, Number(awakening?.progressGoal) || 0);
+    return Math.max(0, Math.min(goal, Number(awakening?.startingProgress) || 0));
+};
+
+// awakening.progressEvents: [{ when, if?, amount?, perEventAmount?, limit? }]. Each is one Character
+// Rule on the passive that adds to the quest ("when this character counters a skill: +1").
+const getPassiveRules = (passive) => {
+    const rules = Array.isArray(passive?.rules) ? passive.rules : [];
+    const events = Number(passive?.awakening?.progressGoal) > 0 && Array.isArray(passive.awakening.progressEvents)
+        ? passive.awakening.progressEvents.filter((entry) => entry && entry.when && typeof entry.when.event === 'string')
+        : [];
+    return [...rules, ...events.map((entry) => ({
+        when: entry.when,
+        ...(Array.isArray(entry.if) && entry.if.length ? { if: entry.if } : {}),
+        ...(entry.limit && typeof entry.limit === 'object' ? { limit: entry.limit } : {}),
+        do: [{ type: 'quest_progress', amount: entry.amount ?? 1, ...(entry.perEventAmount ? { perEventAmount: true } : {}) }],
+    }))];
 };
 
 const buildInitialBoard = (players = [], characters = defaultCharacters) => {
@@ -128,7 +206,8 @@ const buildInitialBoard = (players = [], characters = defaultCharacters) => {
                               ? renderTooltipTemplate(passive.stackTooltipTextTemplate, passive)
                               : passive.awakening?.progressTooltipTextTemplate
                               ? renderTooltipTemplate(passive.awakening.progressTooltipTextTemplate,
-                                  { awakeningSkillUses: 0, awakeningTeamStuns: 0 })
+                                  { awakeningSkillUses: 0, awakeningTeamStuns: 0,
+                                      awakeningProgress: getQuestStartingProgress(passive.awakening) })
                               : (passive.description || '').trim(),
                           physicalDamageBonusWhileHelpful:
                               Math.max(0, Number(passive.physicalDamageBonusWhileHelpful) || 0),
@@ -202,8 +281,11 @@ const buildInitialBoard = (players = [], characters = defaultCharacters) => {
                               ? { awakeningSkillUses: 0 } : {}),
                           ...(Number(passive.awakening?.afterTeamStuns) > 0
                               ? { awakeningTeamStuns: 0 } : {}),
-                          // Character Rules: the passive's rules, and its counters at their start values.
-                          ...(Array.isArray(passive.rules) && passive.rules.length ? { rules: passive.rules } : {}),
+                          ...(Number(passive.awakening?.progressGoal) > 0
+                              ? { awakeningProgress: getQuestStartingProgress(passive.awakening) } : {}),
+                          // Character Rules: the passive's rules (plus the quest's progress events, as
+                          // rules), and its counters at their start values.
+                          ...(getPassiveRules(passive).length ? { rules: getPassiveRules(passive) } : {}),
                           ...(passive.counters && typeof passive.counters === 'object' ? passive.counters : {}),
                       },
                   }
@@ -364,7 +446,7 @@ const buildInitialBoard = (players = [], characters = defaultCharacters) => {
                             passiveStatus.metadata.tooltipTextTemplate, passiveStatus.metadata);
                     }
                     if (required > 0 && bonus >= required) {
-                        grantPassiveAwakening({ state: unit.state, passive: passiveStatus, username, slot });
+                        grantPassiveAwakening({ state: unit.state, passive: passiveStatus, username, slot, match: { board } });
                     }
                 }
             }
@@ -376,7 +458,7 @@ const buildInitialBoard = (players = [], characters = defaultCharacters) => {
             const passiveStatus = unit.state.statuses.find((status) =>
                 status?.metadata?.passive === true && status?.metadata?.awakening?.statusId);
             if (passiveStatus) {
-                grantPassiveAwakening({ state: unit.state, passive: passiveStatus, username, slot });
+                grantPassiveAwakening({ state: unit.state, passive: passiveStatus, username, slot, match: { board } });
             }
         });
     });
@@ -2206,9 +2288,44 @@ const applyStatus = (args = {}) => {
     if (tower?.onStatusApply && args?.targetState && args?.statusId) {
         const next = tower.onStatusApply({ match: activeResolution.match, args });
         if (!next) return undefined;
-        return applyStatusCore(next);
+        const result = applyStatusCore(next);
+        noteInvulnerabilityGained(next);
+        noteCooldownsFrozen(next);
+        return result;
     }
-    return applyStatusCore(args);
+    const result = applyStatusCore(args);
+    noteInvulnerabilityGained(args);
+    noteCooldownsFrozen(args);
+    return result;
+};
+
+// Character Rules 'cooldownIncreased': an enemy froze ("paralyzed") this unit's cooldowns.
+const noteCooldownsFrozen = ({ targetState, statusId, metadata, sourceUsername, sourceSlot } = {}) => {
+    const match = activeResolution?.match;
+    if (!match?.board || !targetState || !metadata?.freezeCooldowns || !sourceUsername) return;
+    if (!hasStatus(targetState, statusId)) return;
+    const targetTeam = Object.keys(match.board).find((username) =>
+        (match.board[username] || []).some((unit) => unit?.state === targetState));
+    if (!targetTeam || targetTeam === sourceUsername) return;
+    fireSuccessEvent(match, 'cooldownIncreased', { actorUsername: sourceUsername, actorSlot: sourceSlot, amount: 1, frozen: true });
+};
+
+// Character Rules 'becomesInvulnerable': a status that grants invulnerability actually landed and
+// works (nothing on the unit says it cannot become invulnerable).
+const grantsInvulnerability = (metadata) => Boolean(metadata?.invulnerable) ||
+    Boolean(metadata?.invulnerableToNonStrategicSkills) ||
+    (Array.isArray(metadata?.invulnerableToSkillClasses) && metadata.invulnerableToSkillClasses.length > 0);
+const noteInvulnerabilityGained = ({ targetState, statusId, metadata } = {}) => {
+    const match = activeResolution?.match;
+    if (!match?.board || !targetState || !grantsInvulnerability(metadata)) return;
+    if (!hasStatus(targetState, statusId) || hasStatusMetadataFlag(targetState, 'cannotBecomeInvulnerable')) return;
+    for (const [username, units] of Object.entries(match.board)) {
+        const slot = (Array.isArray(units) ? units : []).findIndex((unit) => unit?.state === targetState);
+        if (slot >= 0) {
+            if (units[slot].alive !== false) fireSuccessEvent(match, 'becomesInvulnerable', { actorUsername: username, actorSlot: slot });
+            return;
+        }
+    }
 };
 
 const applyStatusCore = ({
@@ -2494,7 +2611,7 @@ const updateTeamPassiveAwakenings = ({ match, username, ownerTurnEnded = false }
         }
         const skillUsesReady = skillUsesRequired > 0 && skillUses >= skillUsesRequired;
         if (!turnsReady && !allyReady && !skillUsesReady) return;
-        grantPassiveAwakening({ state, passive, username, slot });
+        grantPassiveAwakening({ state, passive, username, slot, match });
     });
     // Character Rules: "when health drops below" is checked at the same moments as awakenings
     // (after damage to this team, and at the end of its turns).
@@ -2525,13 +2642,15 @@ const countTeamStunForQuests = ({ match, username, stunKey = '' }) => {
         if (typeof passive.metadata.tooltipTextTemplate === 'string' && passive.metadata.tooltipTextTemplate) {
             passive.metadata.tooltipText = renderTooltipTemplate(passive.metadata.tooltipTextTemplate, passive.metadata);
         }
-        if (stuns >= required) grantPassiveAwakening({ state, passive, username, slot });
+        if (stuns >= required) grantPassiveAwakening({ state, passive, username, slot, match });
     });
 };
 
-const grantPassiveAwakening = ({ state, passive, username, slot }) => {
+const grantPassiveAwakening = ({ state, passive, username, slot, match = null }) => {
     const awakening = passive?.metadata?.awakening;
     if (!awakening?.statusId || hasStatus(state, awakening.statusId)) return;
+    // An event-driven quest shows its goal as complete once it is done.
+    if (Number(awakening.progressGoal) > 0) passive.metadata.awakeningProgress = Number(awakening.progressGoal);
     applyStatus({
         targetState: state, statusId: awakening.statusId, duration: 99,
         sourceUsername: username, sourceSlot: slot,
@@ -2550,6 +2669,11 @@ const grantPassiveAwakening = ({ state, passive, username, slot }) => {
     if (typeof awakening.completedTooltipText === 'string' && awakening.completedTooltipText) {
         passive.metadata.tooltipTextTemplate = null;
         passive.metadata.tooltipText = awakening.completedTooltipText;
+    }
+    // Character Rules: "when the quest is completed" (e.g. lift a lock the quest was holding).
+    const board = match?.board || activeResolution?.match?.board || null;
+    if (board && Number.isInteger(slot)) {
+        ruleRunner().fireUnit({ match: match || activeResolution.match, event: 'questCompleted', username, slot });
     }
 };
 
@@ -3591,11 +3715,16 @@ const maybeTriggerReactiveDefenses = ({
         }
     }
     if (hasStatusMetadataFlag(targetState, 'ignoreCounters')) return false;
+    // A counter or trap that keeps working (trapReappliesSelf) goes off at most once for one use of
+    // an enemy skill, however many of that skill's effects reach its owner.
+    const castKey = [turnMarker ?? '', Object.values(match?.economy?.turnCounts || {}).reduce((sum, count) => sum + (Number(count) || 0), 0),
+        actingUsername, (match?.board?.[actingUsername] || []).indexOf(actorUnit), sourceSkillId || skill?.id || ''].join('|');
     const trapIndex = statuses.findIndex((status) => {
         const remaining = Number(status?.remainingTurns) || 0;
         // A counter placed by the acting team cannot counter that team's own skill.
         if (status?.sourceUsername === actingUsername) return false;
         const metadata = status?.metadata || {};
+        if (metadata.trapReappliesSelf && metadata._lastTriggerCast === castKey) return false;
         if (!skillIsHarmful && !Boolean(metadata.triggerOnOwnerHelpfulSkill)) return false;
         if (metadata.triggerOnEnemyPhysicalOrStrategicSkill &&
             !hasSkillClass(skillClasses, 'physical') && !hasSkillClass(skillClasses, 'strategic')) return false;
@@ -3623,6 +3752,7 @@ const maybeTriggerReactiveDefenses = ({
     if (trapIndex < 0) return false;
 
     const trapStatus = statuses[trapIndex];
+    if (trapStatus?.metadata?.trapReappliesSelf) trapStatus.metadata._lastTriggerCast = castKey;
     const trapMetadata = trapStatus?.metadata || {};
     const counterDamage = Math.max(0, Number(trapMetadata?.counterDamage) || 0);
     const counterDamageSkillClasses = Array.isArray(trapMetadata?.counterDamageSkillClasses)
@@ -3996,6 +4126,20 @@ const maybeTriggerReactiveDefenses = ({
         }
     }
     const cancelsSkill = Boolean(trapMetadata?.counterCancelsSkill ?? true);
+    // Character Rules: "a counter of this team succeeded" (it cancelled the skill), or "a trap or
+    // reaction went off" (the skill still lands). The owner is whoever placed it.
+    if (match) {
+        const ownerUsername = trapStatus?.sourceUsername || recipient?.username || null;
+        const ownerSlot = trapStatus?.sourceUsername ? trapStatus?.sourceSlot : recipient?.slot;
+        if (ownerUsername && ownerUsername !== actingUsername) {
+            fireSuccessEvent(match, cancelsSkill ? 'counterSucceeds' : 'trapSprung', {
+                actorUsername: ownerUsername, actorSlot: ownerSlot,
+                attackerUsername: actingUsername,
+                attackerSlot: (match.board?.[actingUsername] || []).indexOf(actorUnit),
+                skillId: skill?.id || sourceSkillId || null, classes: skill?.classes || skillClasses || [],
+            });
+        }
+    }
     // Character Rules: "when a skill is countered", for the unit whose skill this counter cancelled.
     if (cancelsSkill && match) {
         const counteredSlot = (match.board?.[actingUsername] || []).indexOf(actorUnit);
@@ -4255,20 +4399,8 @@ const applyDamageToUnitCore = (unit, rawAmount, context = {}) => {
                       )
                     : [];
                 if (removeStatusIdsFromEnemyOnBreak.length > 0 && context?.match && context?.targetUsername) {
-                    const opponentEntry = (context.match.players || []).find(
-                        (player) => player?.username && player.username !== context.targetUsername
-                    );
-                    const opponentUsername = opponentEntry?.username;
-                    const opponentUnits = opponentUsername
-                        ? context.match.board?.[opponentUsername] || []
-                        : [];
-                    opponentUnits.forEach((opponentUnit) => {
-                        if (!opponentUnit || opponentUnit.alive === false) return;
-                        const opponentState = ensureUnitStateShape(opponentUnit);
-                        opponentState.statuses = (
-                            Array.isArray(opponentState.statuses) ? opponentState.statuses : []
-                        ).filter((entry) => !removeStatusIdsFromEnemyOnBreak.includes(entry?.id));
-                    });
+                    removeLinkedEnemyStatusesOnBreak({ match: context.match, ownerUsername: context.targetUsername,
+                        ownerUnit: unit, status, statusIds: removeStatusIdsFromEnemyOnBreak });
                 }
                 targetState.statuses.splice(i, 1);
                 i -= 1;
@@ -4549,7 +4681,9 @@ const applyDamageToUnitCore = (unit, rawAmount, context = {}) => {
         const damagedSlot = (context.match.board?.[context.targetUsername] || []).indexOf(unit);
         if (damagedSlot >= 0) {
             ruleRunner().fireUnit({ match: context.match, event: 'damaged', username: context.targetUsername,
-                slot: damagedSlot, info: { amount: dealt } });
+                slot: damagedSlot, info: { amount: dealt, classes: skillClasses,
+                    attackerUsername: context.sourceUsername || null,
+                    attackerSlot: Number.isInteger(context.sourceSlot) ? context.sourceSlot : null } });
         }
     }
     if (dealt > 0) {
@@ -5019,6 +5153,28 @@ const applyHealthCapLossToUnit = (unit, rawAmount, context = {}) => {
     return Math.max(0, beforeCap - nextCap);
 };
 
+// removeStatusIdsFromEnemyOnBreak: when a defense breaks (from damage or from "destroy destructible
+// defense"), the listed statuses end on the defense owner's enemies. Only the copies placed by the
+// same caster as the defense end: another character's own copy of a status with that name stays.
+// A status saved without a caster is still removed, as before.
+const removeLinkedEnemyStatusesOnBreak = ({ match, ownerUsername, ownerUnit, status, statusIds }) => {
+    if (!match?.board || !ownerUsername || !Array.isArray(statusIds) || !statusIds.length) return;
+    const ownerSlot = (match.board[ownerUsername] || []).indexOf(ownerUnit);
+    const caster = status?.sourceUsername
+        ? { username: status.sourceUsername, slot: status.sourceSlot }
+        : { username: ownerUsername, slot: ownerSlot };
+    const placedByCaster = (entry) => !entry?.sourceUsername ||
+        (entry.sourceUsername === caster.username && entry.sourceSlot === caster.slot);
+    Object.keys(match.board).filter((username) => username !== ownerUsername).forEach((enemyUsername) => {
+        (match.board[enemyUsername] || []).forEach((enemyUnit) => {
+            if (!enemyUnit || enemyUnit.alive === false) return;
+            const enemyState = ensureUnitStateShape(enemyUnit);
+            enemyState.statuses = (enemyState.statuses || []).filter((entry) =>
+                !(statusIds.includes(entry?.id) && placedByCaster(entry)));
+        });
+    });
+};
+
 const destroyAllDestructibleDefenseOnUnit = (unit, maxPoints = Infinity, context = {}) => {
     if (!unit || unit.alive === false) return 0;
     const targetState = ensureUnitStateShape(unit);
@@ -5074,13 +5230,8 @@ const destroyAllDestructibleDefenseOnUnit = (unit, maxPoints = Infinity, context
             const removeStatusIdsFromEnemyOnBreak = Array.isArray(status?.metadata?.removeStatusIdsFromEnemyOnBreak)
                 ? status.metadata.removeStatusIdsFromEnemyOnBreak : [];
             if (removeStatusIdsFromEnemyOnBreak.length > 0) {
-                (context.match.board?.[context.sourceUsername] || []).forEach((enemyUnit) => {
-                    if (!enemyUnit || enemyUnit.alive === false) return;
-                    const enemyState = ensureUnitStateShape(enemyUnit);
-                    enemyState.statuses = (enemyState.statuses || []).filter(
-                        (entry) => !removeStatusIdsFromEnemyOnBreak.includes(entry?.id)
-                    );
-                });
+                removeLinkedEnemyStatusesOnBreak({ match: context.match, ownerUsername: context.targetUsername,
+                    ownerUnit: unit, status, statusIds: removeStatusIdsFromEnemyOnBreak });
             }
         }
         const onBreakApplyStatusToSelf = status?.metadata?.onBreakApplyStatusToSelf;
@@ -5794,7 +5945,48 @@ const applyChakraGainToMatch = ({ match, username, chakraType, amount = 1 }) => 
     return gain;
 };
 
-const removeRandomChakraFromMatch = ({ match, username, amount = 1 }) => {
+// Character Rules 'chakraRemoved': chakra that actually left an enemy's pool, credited to the
+// unit whose effect removed or stole it (source: { username, slot }).
+const noteChakraRemoved = (match, source, victimUsername, amount, stolen = false) => {
+    if (!(amount > 0) || !source?.username || source.username === victimUsername || !Number.isInteger(source.slot)) return;
+    fireSuccessEvent(match, 'chakraRemoved', { actorUsername: source.username, actorSlot: source.slot, amount, stolen });
+};
+
+// Removes chakra of one type (taijutsu, bloodline, ninjutsu, genjutsu) from a team, the way random
+// removal does: from the pool first, then from chakra the team set aside to pay random costs.
+const removeChakraFromMatch = ({ match, username, chakraType, amount = 1, source = null }) => {
+    if (!match || !username || !chakraTypes.includes(chakraType)) return 0;
+    const lossAmount = Math.max(0, Number(amount) || 0);
+    match.chakraPools = match.chakraPools || {};
+    const pool = match.chakraPools[username] || createEmptyChakraCost();
+    const pending = match.pendingTurns?.[username];
+    const randomAssignments = pending && pending.randomAssignments && typeof pending.randomAssignments === 'object'
+        ? pending.randomAssignments : null;
+    let removed = 0;
+    for (let i = 0; i < lossAmount; i += 1) {
+        if ((Number(pool[chakraType]) || 0) > 0) {
+            pool[chakraType] -= 1;
+            removed += 1;
+            continue;
+        }
+        if (!randomAssignments || !((Number(randomAssignments[chakraType]) || 0) > 0)) break;
+        randomAssignments[chakraType] -= 1;
+        pending.unresolvedRandom = Math.max(0, (Number(pending.unresolvedRandom) || 0) + 1);
+        match.pendingTurns[username] = pending;
+        removed += 1;
+    }
+    match.chakraPools[username] = pool;
+    noteChakraRemoved(match, source, username, removed);
+    return removed;
+};
+
+const removeRandomChakraFromMatch = ({ match, username, amount = 1, source = null }) => {
+    const removed = removeRandomChakraFromMatchCore({ match, username, amount });
+    noteChakraRemoved(match, source, username, removed);
+    return removed;
+};
+
+const removeRandomChakraFromMatchCore = ({ match, username, amount = 1 }) => {
     if (!match || !username) return 0;
     const lossAmount = Math.max(0, Number(amount) || 0);
     if (lossAmount <= 0) return 0;
@@ -5975,6 +6167,9 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
             continue;
         }
         if (isSkillIndexBlockedForActor(actorState, queued.skillIndex)) continue;
+        // The skill being used, so a rule that resets its cooldown while it resolves ("if this skill
+        // kills, its cooldown is refreshed") takes effect after the skill's own cooldown is set.
+        if (activeResolution) activeResolution.skillInUse = { state: actorState, skillId: cooldownSkillId };
 
         const blockedByCannotUseHarmfulSkills =
             hasStatusMetadataFlag(actorState, 'cannotUseHarmfulSkills') && skillHasHarmfulEffects(skill);
@@ -6608,12 +6803,19 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
         const reflectChakraGrantedKeys = new Set();
         // A reflect status may grant its owner chakra once for each skill it reflects.
         const grantReflectChakra = (owner, reflectStatus) => {
-            const gain = reflectStatus?.metadata?.onReflectGainChakra;
-            const amount = Math.max(0, Number(gain?.amount) || 0);
-            if (!amount || !owner?.username || owner.username === actingUsername) return;
-            const key = `${owner.username}:${owner.slot}:${reflectStatus.id}`;
+            if (!owner?.username || owner.username === actingUsername) return;
+            const key = `${owner.username}:${owner.slot}:${reflectStatus?.id}`;
             if (reflectChakraGrantedKeys.has(key)) return;
             reflectChakraGrantedKeys.add(key);
+            // Character Rules: "a reflect of this team succeeded", once per reflected skill.
+            fireSuccessEvent(match, 'reflectSucceeds', {
+                actorUsername: owner.username, actorSlot: owner.slot,
+                attackerUsername: actingUsername, attackerSlot: actorSlot,
+                skillId: skill?.id || null, classes: skill?.classes || [],
+            });
+            const gain = reflectStatus?.metadata?.onReflectGainChakra;
+            const amount = Math.max(0, Number(gain?.amount) || 0);
+            if (!amount) return;
             const chakraType = String(gain.chakraType || 'random').trim().toLowerCase();
             for (let i = 0; i < amount; i += 1) {
                 applyChakraGainToMatch({
@@ -6767,6 +6969,12 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
             }
             if (scope === 'all-allies') {
                 return filterHelpfulImmuneRecipients({ effect, recipients: actorAllies, actingUsername });
+            }
+            // The user's allies, leaving the user out.
+            if (scope === 'all-other-allies') {
+                return filterHelpfulImmuneRecipients({
+                    effect, recipients: actorAllies.filter((entry) => entry.slot !== actorSlot), actingUsername,
+                });
             }
             if (scope === 'target') {
                 // Units carrying the caster's mark (Minato's Flying Thunder God) are targeted too.
@@ -7358,6 +7566,16 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                             const scopedState = scope === 'target' ? targetState : actorState;
                             consumeStatus(scopedState, condition.statusId);
                         }
+                    }
+                    // exactSelfDamage: damage the user deals to themself is exactly its amount. The
+                    // user's own damage bonuses do not raise it, and their damage reduction and
+                    // destructible defense do not stop it. Without it, self-damage works as it always has.
+                    if (effect?.metadata?.exactSelfDamage && !controlledSource &&
+                        recipient.username === actingUsername && recipient.slot === actorSlot) {
+                        queueDamage(recipient, Math.max(0, Number(effect.amount) || 0), {
+                            ...effect, metadata: { ...effect.metadata, ignoreDamageReduction: true, ignoreDestructibleDefense: true },
+                        });
+                        return;
                     }
                     const damageActorUnit = controlledSource?.unit || actorUnit;
                     const damageActorState = controlledSource
@@ -8396,6 +8614,7 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                         match,
                         username: recipient.username,
                         amount: lossAmount,
+                        source: { username: actingUsername, slot: actorSlot },
                     });
                 });
                 return;
@@ -8506,6 +8725,7 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                             });
                         }
                     }
+                    let raised = 0;
                     skillIds.forEach((skillId) => {
                         const current = Math.max(0, Number(cooldowns[skillId]) || 0);
                         let next = current;
@@ -8518,6 +8738,7 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                         } else {
                             next = Math.max(0, current + amount);
                         }
+                        if (next > current) raised += 1;
                         if (next <= 0) {
                             delete cooldowns[skillId];
                         } else {
@@ -8525,6 +8746,10 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                         }
                     });
                     destinationState.cooldowns = cooldowns;
+                    // Character Rules: this team increased enemy cooldowns (once per enemy per effect).
+                    if (raised > 0 && !appliesToSelf && recipient.username !== actingUsername) {
+                        fireSuccessEvent(match, 'cooldownIncreased', { actorUsername: actingUsername, actorSlot, amount: raised });
+                    }
                 });
                 return;
             }
@@ -8938,15 +9163,18 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                     match.chakraPools = match.chakraPools || {};
                     const targetPool = match.chakraPools[recipient.username] || createEmptyChakraCost();
                     const sourcePool = match.chakraPools[actingUsername] || createEmptyChakraCost();
+                    let stolen = 0;
                     for (let i = 0; i < stealAmount; i += 1) {
                         const available = chakraTypes.filter((type) => (Number(targetPool[type]) || 0) > 0);
                         if (!available.length) break;
                         const picked = available[Math.floor(Math.random() * available.length)];
                         targetPool[picked] = Math.max(0, (Number(targetPool[picked]) || 0) - 1);
                         sourcePool[picked] = (Number(sourcePool[picked]) || 0) + 1;
+                        stolen += 1;
                     }
                     match.chakraPools[recipient.username] = targetPool;
                     match.chakraPools[actingUsername] = sourcePool;
+                    noteChakraRemoved(match, { username: actingUsername, slot: actorSlot }, recipient.username, stolen, true);
                 });
                 return;
             }
@@ -8974,9 +9202,11 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                     });
                     if (lossAmount <= 0) return;
                     if (chakraType === 'random') {
-                        removeRandomChakraFromMatch({ match, username: recipient.username, amount: lossAmount });
+                        removeRandomChakraFromMatch({ match, username: recipient.username, amount: lossAmount,
+                            source: { username: actingUsername, slot: actorSlot } });
                     } else {
-                        removeChakraFromMatch({ match, username: recipient.username, chakraType, amount: lossAmount });
+                        removeChakraFromMatch({ match, username: recipient.username, chakraType, amount: lossAmount,
+                            source: { username: actingUsername, slot: actorSlot } });
                     }
                 });
                 return;
@@ -9260,6 +9490,29 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                 Math.max(0, Number(actorState.cooldowns[cooldownSkillId]) || 0) + usedSkillPenalty;
             actorState._cooldownsStartedThisTurn = actorState._cooldownsStartedThisTurn || {};
             actorState._cooldownsStartedThisTurn[cooldownSkillId] = true;
+            // Credited to the enemy unit holding the strongest penalty.
+            const holderSlot = (match.board?.[opponentUsername] || []).findIndex((unit) => unit && unit.alive !== false &&
+                ensureUnitStateShape(unit).statuses.some((status) => isStatusActiveForMetadata(status, unit) &&
+                    Number(status?.metadata?.usedSkillCooldownPenalty) === usedSkillPenalty));
+            if (holderSlot >= 0) {
+                fireSuccessEvent(match, 'cooldownIncreased', { actorUsername: opponentUsername, actorSlot: holderSlot, amount: usedSkillPenalty });
+            }
+        }
+        // "Any skill this character uses gets +N cooldown" (usedSkillCooldownIncrease), from statuses on
+        // the user, such as an enemy's trap. Each status adds its own amount, credited to whoever placed it.
+        if (cooldownSkillId) {
+            (Array.isArray(actorState.statuses) ? actorState.statuses : []).forEach((status) => {
+                const increase = Math.max(0, Math.round(Number(status?.metadata?.usedSkillCooldownIncrease) || 0));
+                if (!increase || !isStatusActiveForMetadata(status, actorUnit)) return;
+                actorState.cooldowns = actorState.cooldowns || {};
+                actorState.cooldowns[cooldownSkillId] =
+                    Math.max(0, Number(actorState.cooldowns[cooldownSkillId]) || 0) + increase;
+                actorState._cooldownsStartedThisTurn = actorState._cooldownsStartedThisTurn || {};
+                actorState._cooldownsStartedThisTurn[cooldownSkillId] = true;
+                if (status.sourceUsername && status.sourceUsername !== actingUsername) {
+                    fireSuccessEvent(match, 'cooldownIncreased', { actorUsername: status.sourceUsername, actorSlot: status.sourceSlot, amount: increase });
+                }
+            });
         }
         const harmfulSkillPenalty = getTeamStatusMetadataMax({
             match,
@@ -9291,6 +9544,12 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                 });
             }
         }
+        // A rule reset this skill's cooldown while it resolved: the reset wins over the cooldown just set.
+        const skillInUse = activeResolution?.skillInUse;
+        if (skillInUse && skillInUse.state === actorState && skillInUse.clearAfter && cooldownSkillId && actorState.cooldowns) {
+            delete actorState.cooldowns[cooldownSkillId];
+        }
+        if (activeResolution) activeResolution.skillInUse = null;
         const actorCharacter = Number.isInteger(actorUnit?.rosterIndex)
             ? characters?.[actorUnit.rosterIndex]
             : null;
@@ -9433,17 +9692,20 @@ const tickStatusesAtTurnEnd = ({ match, endingUsername }) => {
                             harmful: status?.metadata?.controlSkillHarmful !== false,
                         }))
                     : false;
-                const sourceDamageBonusFlat = sourceState
-                    ? Number(getStatusMetadataTotals(sourceState).damageBonusFlat) || 0
+                // exactSelfDamage on a status a character put on themself: its damage each turn is
+                // exactly its amount, without the character's own damage bonuses or penalties.
+                const bonusState = status?.metadata?.exactSelfDamage && sourceUnit === unit ? null : sourceState;
+                const sourceDamageBonusFlat = bonusState
+                    ? Number(getStatusMetadataTotals(bonusState).damageBonusFlat) || 0
                     : 0;
-                const sourceDamageDebuffFlat = sourceState
-                    ? Number(getStatusMetadataTotals(sourceState).damageDebuffFlat) || 0
+                const sourceDamageDebuffFlat = bonusState
+                    ? Number(getStatusMetadataTotals(bonusState).damageDebuffFlat) || 0
                     : 0;
-                const sourceNonAfflictionDamageBonusFlat = sourceState
-                    ? Number(getStatusMetadataTotals(sourceState).nonAfflictionDamageBonusFlat) || 0
+                const sourceNonAfflictionDamageBonusFlat = bonusState
+                    ? Number(getStatusMetadataTotals(bonusState).nonAfflictionDamageBonusFlat) || 0
                     : 0;
-                const sourceNonAfflictionDamageDebuffFlat = sourceState
-                    ? Number(getStatusMetadataTotals(sourceState).nonAfflictionDamageDebuffFlat) || 0
+                const sourceNonAfflictionDamageDebuffFlat = bonusState
+                    ? Number(getStatusMetadataTotals(bonusState).nonAfflictionDamageDebuffFlat) || 0
                     : 0;
                 const targetInvulnerable = isUnitInvulnerable(unit);
                 if (
@@ -9754,8 +10016,8 @@ const tickStatusesAtTurnEnd = ({ match, endingUsername }) => {
                     status?.metadata?.ignoreSourceNonAfflictionDamageBonus
                 );
                 if (baseTurnEndDamage > 0) {
-                    const sourceSkillSpecificBonus = sourceState
-                        ? getSkillSpecificDamageBonus(sourceState, status?.sourceSkillId || null)
+                    const sourceSkillSpecificBonus = bonusState
+                        ? getSkillSpecificDamageBonus(bonusState, status?.sourceSkillId || null)
                         : 0;
                     turnEndDamage = Math.max(
                         0,
@@ -9918,7 +10180,7 @@ const tickStatusesAtTurnEnd = ({ match, endingUsername }) => {
                     Number(status?.metadata?.turnEndDrainNonBloodlineToSource) || 0
                 );
                 if (
-                    turnEndDrainNonBloodlineToSource > 0 &&
+                    turnEndDrainNonBloodlineToSource > 0 && unit.alive !== false &&
                     status?.sourceUsername &&
                     status.sourceUsername !== username &&
                     !isUnitImmuneToChakraLoss(unit)
@@ -9930,6 +10192,7 @@ const tickStatusesAtTurnEnd = ({ match, endingUsername }) => {
                     match.chakraPools = match.chakraPools || {};
                     const ownerPool = match.chakraPools[username] || createEmptyChakraCost();
                     const sourcePool = match.chakraPools[status.sourceUsername] || createEmptyChakraCost();
+                    let stolen = 0;
                     for (let i = 0; i < stealAmount; i += 1) {
                         const available = ['taijutsu', 'ninjutsu', 'genjutsu'].filter(
                             (type) => (Number(ownerPool[type]) || 0) > 0
@@ -9938,9 +10201,11 @@ const tickStatusesAtTurnEnd = ({ match, endingUsername }) => {
                         const picked = available[Math.floor(Math.random() * available.length)];
                         ownerPool[picked] = Math.max(0, (Number(ownerPool[picked]) || 0) - 1);
                         sourcePool[picked] = (Number(sourcePool[picked]) || 0) + 1;
+                        stolen += 1;
                     }
                     match.chakraPools[username] = ownerPool;
                     match.chakraPools[status.sourceUsername] = sourcePool;
+                    noteChakraRemoved(match, { username: status.sourceUsername, slot: status.sourceSlot }, username, stolen, true);
                 }
 
                 const turnEndDrainRandomToSource = Math.max(
@@ -9949,7 +10214,7 @@ const tickStatusesAtTurnEnd = ({ match, endingUsername }) => {
                 const requiredSourceStatusId = status?.metadata?.turnEndDrainRandomToSourceRequiresSourceStatusId;
                 const drainSource = status?.sourceUsername && Number.isInteger(status?.sourceSlot)
                     ? match.board?.[status.sourceUsername]?.[status.sourceSlot] : null;
-                if (turnEndDrainRandomToSource > 0 && drainSource && drainSource.alive !== false &&
+                if (turnEndDrainRandomToSource > 0 && unit.alive !== false && drainSource && drainSource.alive !== false &&
                     status?.sourceUsername !== username && !isUnitImmuneToChakraLoss(unit) &&
                     (!requiredSourceStatusId || ensureUnitStateShape(drainSource).statuses.some((entry) =>
                         entry?.id === requiredSourceStatusId && (Number(entry?.remainingTurns) || 0) > 0))) {
@@ -9960,22 +10225,25 @@ const tickStatusesAtTurnEnd = ({ match, endingUsername }) => {
                     match.chakraPools = match.chakraPools || {};
                     const targetPool = match.chakraPools[username] || createEmptyChakraCost();
                     const sourcePool = match.chakraPools[status.sourceUsername] || createEmptyChakraCost();
+                    let stolen = 0;
                     for (let i = 0; i < stealAmount; i += 1) {
                         const available = chakraTypes.filter((type) => (Number(targetPool[type]) || 0) > 0);
                         if (!available.length) break;
                         const picked = available[Math.floor(Math.random() * available.length)];
                         targetPool[picked] = Math.max(0, (Number(targetPool[picked]) || 0) - 1);
                         sourcePool[picked] = (Number(sourcePool[picked]) || 0) + 1;
+                        stolen += 1;
                     }
                     match.chakraPools[username] = targetPool;
                     match.chakraPools[status.sourceUsername] = sourcePool;
+                    noteChakraRemoved(match, { username: status.sourceUsername, slot: status.sourceSlot }, username, stolen, true);
                 }
 
                 const turnEndRemoveRandomChakra = Math.max(
                     0,
                     Number(status?.metadata?.turnEndRemoveRandomChakra) || 0
                 );
-                if (turnEndRemoveRandomChakra > 0 && !isUnitImmuneToChakraLoss(unit)) {
+                if (turnEndRemoveRandomChakra > 0 && unit.alive !== false && !isUnitImmuneToChakraLoss(unit)) {
                     removeRandomChakraFromMatch({
                         match,
                         username,
@@ -9983,6 +10251,7 @@ const tickStatusesAtTurnEnd = ({ match, endingUsername }) => {
                             match, sourceUsername: status?.sourceUsername, sourceSlot: status?.sourceSlot,
                             amount: turnEndRemoveRandomChakra,
                         }),
+                        source: { username: status?.sourceUsername, slot: status?.sourceSlot },
                     });
                 }
 
@@ -10055,7 +10324,8 @@ const tickStatusesAtTurnEnd = ({ match, endingUsername }) => {
                     }
                 }
                 const turnEndGainChakra = status?.metadata?.turnEndGainChakra;
-                if (turnEndGainChakra?.chakraType) {
+                // Chakra effects of a status stop once its holder has died (they still run on a living holder).
+                if (turnEndGainChakra?.chakraType && unit.alive !== false) {
                     const turnEndGainAmount = Math.max(0, Number(turnEndGainChakra.amount) || 1);
                     const turnEndGainType =
                         typeof turnEndGainChakra.chakraType === 'string'

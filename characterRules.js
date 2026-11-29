@@ -49,14 +49,47 @@ const MAX_RULE_CHAIN = 10;
 //                                      resolve); nameIncludes matches part of the skill's name
 //                                      ("Major Summoning"), alliesOnly leaves out the holder's own
 //
-// A rule may also carry `chance` (1-99): it then fires only that percent of the time.
-// Actions may land on 'randomEnemy': one living enemy, picked at random each time.
+// Success events. Each takes { whose }: 'owner' (default, the holder did it) or 'team' (the holder
+// or an ally did it). They fire only when the thing actually happened, never on an attempt:
+//   counterSucceeds { whose, classesAny }  a counter cancelled an enemy skill. A trap or reaction
+//                                      that lets the skill land is trapSprung, not this.
+//   trapSprung  { whose, classesAny }  a counter or trap went off without cancelling the skill
+//   reflectSucceeds { whose, classesAny } a reflect sent an enemy skill back
+//   becomesInvulnerable { whose }      gained an invulnerability that works ("cannot become
+//                                      invulnerable" blocks it, and then this does not fire)
+//   chakraRemoved { whose, stolenOnly } removed or stole enemy chakra; info.amount is how much
+//                                      actually left the enemy pool
+//   cooldownIncreased { whose }        increased or froze ("paralyzed") an enemy cooldown
+//   questCompleted                     the holder's quest was just completed
+// 'damaged' also takes { classesAny, fromEnemyOnly }: only hits from skills of those classes, or
+// only hits from the enemy team.
+//
+// A rule may also carry `chance` (1-99): it then fires only that percent of the time, and
+// `limit: { perTurn, total }`: it fires at most that many times in one turn, or in the match.
+// ('once: true' is the same as limit.total 1, kept for rules already saved that way.)
+// Actions may land on 'randomEnemy': one living enemy, picked at random each time, or on
+// 'otherAllies': the holder's living allies, leaving the holder out.
 const RULE_EVENTS = ['matchStart', 'turnEnds', 'countered', 'statusEnds', 'healthBelow', 'statusApplied',
     'ownerUsesSkill', 'enemySkillOnOwner', 'ownerKills', 'unitDies', 'damaged', 'undamagedTurn', 'ownerStuns',
-    'enemyPaysMore', 'skillCountered', 'teamUsesSkill'];
+    'enemyPaysMore', 'skillCountered', 'teamUsesSkill',
+    'counterSucceeds', 'trapSprung', 'reflectSucceeds', 'becomesInvulnerable', 'chakraRemoved', 'cooldownIncreased', 'questCompleted'];
 
 // Actions beyond ordinary effects (damage, heal, apply_status, gain_chakra and the rest, run by the engine).
-const RULE_ACTIONS = ['add_counter', 'clear_cooldown', 'remove_status', 'grant_skill_use'];
+//   quest_progress { amount, perEventAmount }  adds to the holder's quest (a passive quest with a
+//                                      progressGoal). perEventAmount multiplies by the event's own
+//                                      amount (1 progress per chakra removed). Negative amounts
+//                                      take progress away; progress never drops below 0.
+//   adjust_cooldown { skillIds, amount }  adds turns to (or, negative, takes turns off) cooldowns
+//                                      on the recipient: the listed skills, or every skill
+//                                      already on cooldown when skillIds is left out
+const RULE_ACTIONS = ['add_counter', 'clear_cooldown', 'remove_status', 'grant_skill_use', 'quest_progress', 'adjust_cooldown'];
+const SUCCESS_EVENTS = ['counterSucceeds', 'trapSprung', 'reflectSucceeds', 'becomesInvulnerable', 'chakraRemoved', 'cooldownIncreased'];
+
+// The holder's passive, when it has a quest.
+const questPassiveOf = (unit) => (unit?.state?.statuses || []).find((status) =>
+    status?.metadata?.passive === true && status?.metadata?.awakening?.statusId && isActive(status)) || null;
+const questComplete = (unit, passive) => Boolean(passive) && (unit?.state?.statuses || []).some((status) =>
+    status?.id === passive.metadata.awakening.statusId && isActive(status));
 
 // Class names as the engine reads them: Energy is Chakra, and there is no Mental class (it is Strategic).
 const classKey = (value) => {
@@ -67,6 +100,9 @@ const classesMatch = (wanted, classes) => !Array.isArray(wanted) || !wanted.leng
     wanted.some((entry) => (Array.isArray(classes) ? classes : []).some((cls) => classKey(cls) === classKey(entry)));
 
 const isActive = (status) => Boolean(status) && (Number(status.remainingTurns) || 0) > 0;
+// Which turn of the match it is: the number of turns both players have ended so far.
+const turnKey = (match) => Object.values(match?.economy?.turnCounts || {})
+    .reduce((sum, count) => sum + (Number(count) || 0), 0);
 const rulesOf = (status) => (Array.isArray(status?.metadata?.rules) ? status.metadata.rules : []);
 
 const createRuleRunner = (api) => {
@@ -108,16 +144,18 @@ const createRuleRunner = (api) => {
     };
     // Everyone an action lands on: "allies" (the owner's living team) and "enemies" (every living
     // enemy) are groups; every other target is one character.
+    const GROUPS = ['allies', 'otherAllies', 'enemies'];
     const resolveAll = (ctx, on = 'owner') => {
-        if (on !== 'allies' && on !== 'enemies') {
+        if (!GROUPS.includes(on)) {
             const one = resolve(ctx, on);
             return one ? [one] : [];
         }
-        const username = on === 'allies' ? ctx.username
-            : Object.keys(ctx.match?.board || {}).find((name) => name !== ctx.username);
+        const username = on === 'enemies' ? Object.keys(ctx.match?.board || {}).find((name) => name !== ctx.username)
+            : ctx.username;
         return (ctx.match?.board?.[username] || [])
             .map((unit, slot) => ({ username, slot, unit }))
-            .filter((entry) => entry.unit && entry.unit.alive !== false);
+            .filter((entry) => entry.unit && entry.unit.alive !== false)
+            .filter((entry) => on !== 'otherAllies' || entry.slot !== ctx.slot);
     };
     const findStatus = (unit, statusId) => (unit?.state?.statuses || [])
         .find((status) => status?.id === statusId && isActive(status)) || null;
@@ -138,7 +176,38 @@ const createRuleRunner = (api) => {
             if (check.atMost !== undefined && value > Number(check.atMost)) return false;
             return true;
         }
+        // { quest: 'complete' | 'incomplete' | 'progress', atLeast?, atMost? } on the holder (or `on`).
+        if (check.quest) {
+            const unit = resolve(ctx, check.on)?.unit;
+            const passive = questPassiveOf(unit);
+            if (!passive) return check.quest === 'incomplete';
+            const done = questComplete(unit, passive);
+            if (check.quest === 'complete') return done;
+            if (check.quest === 'incomplete') return !done;
+            const value = done ? Number(passive.metadata.awakening.progressGoal) || 0
+                : Number(passive.metadata.awakeningProgress) || 0;
+            if (check.atLeast !== undefined && value < Number(check.atLeast)) return false;
+            if (check.atMost !== undefined && value > Number(check.atMost)) return false;
+            return true;
+        }
         return true;
+    };
+
+    // Adds to the holder's quest progress and completes the quest at its goal.
+    const addQuestProgress = (ctx, action, target) => {
+        const passive = questPassiveOf(target.unit);
+        if (!passive || questComplete(target.unit, passive)) return;
+        const goal = Math.max(0, Number(passive.metadata.awakening.progressGoal) || 0);
+        if (!goal) return;
+        const each = Number(action.amount ?? 1) || 0;
+        const times = action.perEventAmount ? Math.max(0, Number(ctx.info?.amount) || 0) : 1;
+        const before = Math.max(0, Number(passive.metadata.awakeningProgress) || 0);
+        const next = Math.max(0, Math.min(goal, before + each * times));
+        passive.metadata = { ...passive.metadata, awakeningProgress: next };
+        refreshTooltip(target.unit.state, passive);
+        if (next >= goal && typeof api.completeQuest === 'function') {
+            api.completeQuest({ match: ctx.match, username: target.username, slot: target.slot, passive });
+        }
     };
 
     // ---------------------------------------------------------------- actions ("do")
@@ -174,7 +243,7 @@ const createRuleRunner = (api) => {
     const runAction = (ctx, action) => {
         if (!action || typeof action !== 'object') return;
         if (action.type === 'add_counter') return addToCounter(ctx, action);
-        if (action.on === 'allies' || action.on === 'enemies') {
+        if (GROUPS.includes(action.on)) {
             resolveAll(ctx, action.on).forEach((entry) => runActionOn(ctx, action, entry));
             return;
         }
@@ -186,7 +255,11 @@ const createRuleRunner = (api) => {
         const state = ensureUnitStateShape(target.unit);
         if (action.type === 'clear_cooldown') {
             (Array.isArray(action.skillIds) ? action.skillIds : []).forEach((skillId) => {
-                if (state.cooldowns && typeof skillId === 'string') delete state.cooldowns[skillId];
+                if (typeof skillId !== 'string') return;
+                // The skill may be the one being used right now: its cooldown is set after its
+                // effects, so the engine applies this reset again once that has happened.
+                if (typeof api.deferCooldownClear === 'function') api.deferCooldownClear({ state, skillId });
+                if (state.cooldowns) delete state.cooldowns[skillId];
             });
             return;
         }
@@ -196,6 +269,23 @@ const createRuleRunner = (api) => {
             state.bonusSkillUses = state.bonusSkillUses || {};
             state.bonusSkillUses[action.skillId] = Math.max(0, Number(state.bonusSkillUses[action.skillId]) || 0) +
                 Math.max(0, Number(action.amount ?? 1) || 0);
+            return;
+        }
+        if (action.type === 'quest_progress') {
+            addQuestProgress(ctx, action, target);
+            return;
+        }
+        if (action.type === 'adjust_cooldown') {
+            const amount = Math.round(Number(action.amount) || 0);
+            if (!amount) return;
+            state.cooldowns = state.cooldowns || {};
+            const ids = Array.isArray(action.skillIds) && action.skillIds.length
+                ? action.skillIds.filter((id) => typeof id === 'string' && id)
+                : Object.keys(state.cooldowns).filter((id) => Number(state.cooldowns[id]) > 0);
+            ids.forEach((skillId) => {
+                const next = Math.max(0, (Number(state.cooldowns[skillId]) || 0) + amount);
+                if (next > 0) state.cooldowns[skillId] = next; else delete state.cooldowns[skillId];
+            });
             return;
         }
         if (action.type === 'remove_status') {
@@ -244,6 +334,25 @@ const createRuleRunner = (api) => {
             }
             case 'statusEnds':
                 return !Array.isArray(when.reasons) || when.reasons.includes(info.reason);
+            case 'counterSucceeds':
+            case 'trapSprung':
+            case 'reflectSucceeds':
+            case 'becomesInvulnerable':
+            case 'chakraRemoved':
+            case 'cooldownIncreased': {
+                // Who did it: info.actorUsername / info.actorSlot (the counter's owner, the unit that
+                // turned invulnerable, the unit whose effect removed chakra or raised a cooldown).
+                if (info.actorUsername !== ctx.username) return false;
+                if ((when.whose || 'owner') !== 'team' && info.actorSlot !== ctx.slot) return false;
+                if (!classesMatch(when.classesAny, info.classes)) return false;
+                if (info.event === 'chakraRemoved' && when.stolenOnly && !info.stolen) return false;
+                return true;
+            }
+            case 'damaged': {
+                if (!classesMatch(when.classesAny, info.classes)) return false;
+                if (when.fromEnemyOnly && !(info.attackerUsername && info.attackerUsername !== ctx.username)) return false;
+                return true;
+            }
             case 'healthBelow': {
                 const below = Number(when.below) || 0;
                 if (below <= 0) return false;
@@ -306,11 +415,24 @@ const createRuleRunner = (api) => {
                 // A rule marked "once" fires only the first time in the match.
                 const firedOnce = Array.isArray(status.metadata?._rulesFiredOnce) ? status.metadata._rulesFiredOnce : [];
                 if (rule.once && firedOnce.includes(index)) return;
+                // limit: { perTurn, total }, counted per rule on this status.
+                const limit = rule.limit && typeof rule.limit === 'object' ? rule.limit : null;
+                const counts = status.metadata?._ruleFireCounts?.[index] || { turn: null, inTurn: 0, total: 0 };
+                const turn = turnKey(match);
+                const inTurn = counts.turn === turn ? counts.inTurn : 0;
+                if (limit && Number(limit.perTurn) > 0 && inTurn >= Number(limit.perTurn)) return;
+                if (limit && Number(limit.total) > 0 && counts.total >= Number(limit.total)) return;
                 if (!(Array.isArray(rule.if) ? rule.if : []).every((check) => passes(ctx, check))) return;
                 // A rule with a chance fires only that percent of the time.
                 const chance = Number(rule.chance);
                 if (rule.chance !== undefined && Number.isFinite(chance) && chance < 100 && !(Math.random() * 100 < chance)) return;
                 if (rule.once) status.metadata = { ...(status.metadata || {}), _rulesFiredOnce: [...firedOnce, index] };
+                if (limit) {
+                    status.metadata = { ...(status.metadata || {}), _ruleFireCounts: {
+                        ...(status.metadata?._ruleFireCounts || {}),
+                        [index]: { turn, inTurn: inTurn + 1, total: counts.total + 1 },
+                    } };
+                }
                 fired = true;
                 (Array.isArray(rule.do) ? rule.do : []).forEach((action) => runAction(ctx, action));
             });
@@ -358,4 +480,4 @@ const createRuleRunner = (api) => {
 
 const hasRules = (status) => rulesOf(status).length > 0;
 
-module.exports = { createRuleRunner, hasRules, MAX_RULE_CHAIN, RULE_EVENTS, RULE_ACTIONS };
+module.exports = { createRuleRunner, hasRules, MAX_RULE_CHAIN, RULE_EVENTS, RULE_ACTIONS, SUCCESS_EVENTS };

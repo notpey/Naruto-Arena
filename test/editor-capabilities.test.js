@@ -174,9 +174,10 @@ test('costs can go down: all skills by chakra type, or one named skill', () => {
     assert.equal(cost({ randomCostReductionForSkillIds: { 'other-skill': 1 } }).requiredRandom, 2);
     assert.equal(cost({ ninjutsuCostReduction: 1 }).reservedSpecific.ninjutsu, 0);
     const ctx = S.contextFor(byId('uzumaki-naruto'), byId('uzumaki-naruto').skills[0]);
-    const line = S.BY_ID.skillCostLess.create({ skill: 'uzumaki-naruto-rasengan', amount: 1, turns: 2 }, ctx);
+    // "Chosen skills cost more or less" (it replaced "One skill costs less") saves the same shape for one skill.
+    const line = S.BY_ID.skillCost.create({ skills: ['uzumaki-naruto-rasengan'], amount: 1, direction: 'less', turns: 2 }, ctx);
     assert.deepEqual(line.metadata.randomCostReductionForSkillIds, { 'uzumaki-naruto-rasengan': 1 });
-    assert.equal(S.readEffect(line).sentence, 'skillCostLess');
+    assert.equal(S.readEffect(line).sentence, 'skillCost');
     assert.equal(S.readEffect(S.BY_ID.costLess.create({ who: 'self', amount: 1, chakra: 'taijutsu', turns: 1 }, ctx)).values.chakra, 'taijutsu');
 });
 
@@ -261,7 +262,7 @@ test('passive rules can land on all allies or all enemies, and can fire only onc
 test('the passive offers every lasting line as always active, and any line as a trigger', () => {
     const always = S.SENTENCES.filter((sentence) => sentence.status && (sentence.fixedWho ? sentence.fixedWho === 'self'
         : !S.excludedWho(sentence.fields.find((field) => field.kind === 'who') || {}).includes('self'))).map((sentence) => sentence.id);
-    ['reduction', 'afflictionDefense', 'cannotDie', 'defense', 'boost', 'healOverTime', 'invulnerable', 'costLess', 'skillCostLess', 'portrait']
+    ['reduction', 'afflictionDefense', 'cannotDie', 'defense', 'boost', 'healOverTime', 'invulnerable', 'costLess', 'skillCost', 'portrait']
         .forEach((id) => assert.ok(always.includes(id), `${id} can be always active`));
     ['damage', 'stun', 'heal', 'portrait', 'transform', 'removeAfflictions', 'gainChakra', 'cleanse'].forEach((id) => assert.ok(S.canTrigger(id), `${id} can be a trigger`));
 });
@@ -286,8 +287,8 @@ test('a trigger line reads back, and changing its event, target and numbers keep
     assert.deepEqual({ event: found.event, below: found.below, once: found.once, on: found.on, turns: found.values.turns },
         { event: 'healthBelow', below: 30, once: true, on: 'enemies', turns: 2 });
     assert.equal(stun.do[0].statusId, statusId);
-    // The attacker only exists for "an enemy uses a skill on her".
-    assert.deepEqual(S.triggerTargets('stun', 'healthBelow').map((target) => target.id), ['oppositeEnemy', 'randomEnemy', 'enemies']);
+    // The attacker only exists for "an enemy uses a skill on her". A stun may also land on herself.
+    assert.deepEqual(S.triggerTargets('stun', 'healthBelow').map((target) => target.id), ['owner', 'oppositeEnemy', 'randomEnemy', 'enemies']);
     const issues = checkCharacter({ ...clone(tsunade), passive: { ...tsunade.passive, rules: [rule, stun] } },
         { catalog: getBuilderCatalog(live), roster: live }).filter((issue) => /Passive/.test(issue.where || ''));
     assert.deepEqual(issues, []);

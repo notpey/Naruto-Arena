@@ -71,7 +71,9 @@
     }
     const skillChoices = () => (working().skills || []).filter(skill => skill && skill.id).map(skill => ({ id: skill.id, name: skill.name || skill.id }));
     const skillName = id => (skillChoices().find(skill => skill.id === id) || {}).name || id;
-    const ctx = owner => ({ statusName, skillName, isPassive: owner.isPassive });
+    const hasQuest = () => Number(working()?.passive?.awakening?.progressGoal) > 0 || Boolean(working()?.passive?.awakening?.statusId);
+    const ctx = owner => ({ statusName, skillName, isPassive: owner.isPassive,
+      hasQuest: Number(working()?.passive?.awakening?.progressGoal) > 0 });
 
     // ------------------------------------------------------------ controls
     const select = (path, value, options, label) => `<select class="sl-select" data-r="${attr(path)}" aria-label="${esc(label)}">${options.map(([id, text]) => `<option value="${esc(id)}"${String(id) === String(value ?? '') ? ' selected' : ''}>${esc(text)}</option>`).join('')}</select>`;
@@ -112,9 +114,11 @@
       const checks = Array.isArray(rule.if) ? rule.if : [];
       const items = checks.map((item, i) => {
         const path = base.concat('if', i);
-        const kind = item.counter !== undefined ? 'counter' : item.lacks !== undefined ? 'lacks' : 'has';
+        const kind = item.quest !== undefined ? 'quest' : item.counter !== undefined ? 'counter' : item.lacks !== undefined ? 'lacks' : 'has';
         let body;
-        if (kind === 'counter') {
+        if (kind === 'quest') {
+          body = `${select(path.concat('on'), item.on || 'owner', [['owner', "the holder's"], ['caster', "the caster's"]], 'Whose')} quest ${select(path.concat('quest'), item.quest || 'complete', V.QUEST_CHECKS.map(q => [q.id, q.label]), 'Quest')}${item.quest === 'progress' ? ` ${number(path.concat('atLeast'), item.atLeast ?? 1, 'Progress', { max: 99 })}` : ''}${hasQuest() ? '' : ' <span class="ce-hint">(this character has no quest yet)</span>'}`;
+        } else if (kind === 'counter') {
           const bound = item.atMost !== undefined && item.atLeast === undefined ? 'atMost' : 'atLeast';
           body = `${text(path.concat('counter'), item.counter, 'Counter', 'counter name')} is ${select(path.concat('_bound'), bound, [['atLeast', 'at least'], ['atMost', 'at most']], 'Comparison')} ${number(path.concat(bound), item[bound], 'Value', { max: 99 })}`;
         } else {
@@ -123,9 +127,12 @@
         return `<li class="rr-item">${body}${button('remove', path, 'Remove')}</li>`;
       }).join('');
       const add = `<select class="sl-add" data-r-act="add-check" data-r="${attr(base.concat('if'))}" aria-label="Add a check"><option value="">+ Add a check</option>${V.CHECKS.map(c => `<option value="${c.id}">${esc(c.label)}</option>`).join('')}</select>`;
-      // How often it happens: 100% (blank) unless a chance is set.
+      // How often it happens: 100% (blank) unless a chance is set, and at most so many times.
       const chance = `<span class="rr-field">Happens ${number(base.concat('chance'), rule.chance ?? 100, 'Chance', { min: 1, max: 100, optional: true })}% of the time</span>`;
-      return `<div class="rr-part"><span class="rr-label is-if">If</span><div class="rr-part-body">${checks.length ? `<ul class="rr-items">${items}</ul>` : '<p class="sl-muted rr-none">Always (no checks).</p>'}${add}<div class="rr-fields">${chance}</div></div></div>`;
+      const limit = rule.limit || {};
+      const limits = `<span class="rr-field">At most ${number(base.concat('limit', 'perTurn'), limit.perTurn, 'Times per turn', { min: 1, max: 99, optional: true, placeholder: 'any' })} times a turn</span>
+        <span class="rr-field">and ${number(base.concat('limit', 'total'), limit.total, 'Times per match', { min: 1, max: 99, optional: true, placeholder: 'any' })} times a match</span>`;
+      return `<div class="rr-part"><span class="rr-label is-if">If</span><div class="rr-part-body">${checks.length ? `<ul class="rr-items">${items}</ul>` : '<p class="sl-muted rr-none">Always (no checks).</p>'}${add}<div class="rr-fields">${chance}${limits}</div></div></div>`;
     }
     function actionBody(action, path, event, owner) {
       const to = select(path.concat('on'), action.on || 'owner', targets(event), 'Who');
@@ -146,6 +153,11 @@
         case 'gain_chakra': return `${select(path.concat('on'), action.on || 'owner', targets(event), 'Whose team')}'s team gains ${number(path.concat('amount'), action.amount ?? 1, 'Chakra', { min: 1, max: 9 })} ${select(path.concat('chakraType'), action.chakraType || 'random', V.CHAKRA_TYPES.map(t => [t, t]), 'Chakra type')} chakra`;
         case 'clear_cooldown': return `Reset the cooldown of ${select(path.concat('_skill'), (action.skillIds || [])[0] || '', skillOptions((action.skillIds || [])[0]), 'Skill')} for ${to}`;
         case 'grant_skill_use': return `Give ${to} ${number(path.concat('amount'), action.amount ?? 1, 'Uses', { min: 1, max: 9 })} more use of ${select(path.concat('skillId'), action.skillId, skillOptions(action.skillId), 'Skill')}`;
+        case 'adjust_cooldown': {
+          const skill = (action.skillIds || [])[0] || '';
+          return `Change ${select(path.concat('_skill'), skill, [['', 'every cooldown'], ...skillOptions(skill).slice(1)], 'Which cooldown')} of ${to} by ${number(path.concat('amount'), action.amount ?? 1, 'Turns', { min: -9, max: 9 })} turns <span class="ce-hint">(negative makes it shorter)</span>`;
+        }
+        case 'quest_progress': return `Add ${number(path.concat('amount'), action.amount ?? 1, 'Progress', { min: -99, max: 99 })} to the holder's quest progress ${check(path.concat('perEventAmount'), action.perEventAmount, 'for each chakra or cooldown')}${hasQuest() ? '' : ' <span class="ce-hint">(add a quest with a progress goal first)</span>'}`;
         default: return `<span class="sl-tag">Advanced</span> ${esc(action.type)} (edit in Raw data)`;
       }
     }
@@ -231,6 +243,16 @@
         else object[rest[1]] = value;
         return changed(false);
       }
+      // "At most N times a turn / a match" live in rule.limit, made when first filled in.
+      if (rest.length === 3 && rest[1] === 'limit') {
+        const rule = rules[rest[0]];
+        if (!rule) return;
+        const limit = { ...(rule.limit || {}) };
+        const value = Math.round(Number(target.value) || 0);
+        if (target.value === '' || value < 1) delete limit[rest[2]]; else limit[rest[2]] = value;
+        if (Object.keys(limit).length) rule.limit = limit; else delete rule.limit;
+        return changed(false);
+      }
       const { parent, key } = parentOf(rules, rest);
       if (!parent) return;
       const kind = target.dataset.rKind;
@@ -242,7 +264,7 @@
         (event?.fields || []).forEach(field => { if (field.default !== undefined) parent[field.key] = field.default; });
         // An action on "the attacker" makes no sense once the event has none.
         const rule = rules[rest[0]];
-        (rule.do || []).forEach(action => { if (action.on === 'attacker' && target.value !== 'enemySkillOnOwner') action.on = 'owner'; });
+        (rule.do || []).forEach(action => { if (action.on === 'attacker' && !V.ATTACKER_EVENTS.includes(target.value)) action.on = 'owner'; });
       } else if (key === '_kind') { // has / does not have
         const status = parent.has ?? parent.lacks ?? '';
         delete parent.has; delete parent.lacks;
@@ -270,7 +292,9 @@
           parent.create = { duration: 99, metadata: { helpful: true, permanent: true } };
         } else { delete parent.statusId; delete parent.create; }
       } else if (key === '_skill') {
-        parent.skillIds = target.value ? [target.value] : [];
+        if (target.value) parent.skillIds = [target.value];
+        else if (parent.type === 'adjust_cooldown') delete parent.skillIds;
+        else parent.skillIds = [];
       } else if (key === 'statusId' && parent.type === 'apply_status') {
         // A status placed by a rule uses the settings of that status as this character defines it.
         const spec = statusChoices().get(target.value);
@@ -334,7 +358,8 @@
           if (!control.value) return;
           const list = getAt(rules, rest.slice(0, -1));
           list.if = list.if || [];
-          list.if.push(control.value === 'counter' ? { counter: '', atLeast: 1 } : { [control.value]: '', on: 'owner' });
+          list.if.push(control.value === 'counter' ? { counter: '', atLeast: 1 }
+            : control.value === 'quest' ? { quest: 'complete', on: 'owner' } : { [control.value]: '', on: 'owner' });
           break;
         }
         case 'add-action': {
@@ -348,6 +373,8 @@
           if (control.value === 'apply_status') fresh.duration = 1;
           if (control.value === 'clear_cooldown') fresh.skillIds = [];
           if (control.value === 'grant_skill_use') fresh.amount = 1;
+          if (control.value === 'adjust_cooldown') fresh.amount = 1;
+          if (control.value === 'quest_progress') fresh.amount = 1;
           rule.do.push(fresh);
           break;
         }

@@ -196,6 +196,11 @@ const {
     CHARACTER_UPDATES_1129_CHARACTER_IDS,
     applyCharacterUpdates1129,
 } = require('./services/characterUpdates1129');
+const {
+    DATA_FIXES_1129_MIGRATION_ID,
+    DATA_FIXES_1129_CHARACTER_IDS,
+    applyDataFixes1129,
+} = require('./services/dataFixes1129');
 const TEAM_7_QUEST_PROGRESS_CHARACTER_IDS = ['uzumaki-naruto', 'haruno-sakura', 'uchiha-sasuke'];
 const {
     BALANCE_UPDATE_0_5_MIGRATION_ID,
@@ -3305,6 +3310,7 @@ const saveCharacters = async (nextCharacters, { savedBy = '', action = 'edit' } 
                 [`completed.${TEAM_7_KAKASHI_MIGRATION_ID}`]: now,
                 [`completed.${DESCRIPTION_UPDATE_1128_MIGRATION_ID}`]: now,
                 [`completed.${CHARACTER_UPDATES_1129_MIGRATION_ID}`]: now,
+                [`completed.${DATA_FIXES_1129_MIGRATION_ID}`]: now,
                 [`completed.${LAUNCH_UNLOCKS_MIGRATION_ID}`]: now,
                 [`completed.${NEW_MISSION_UNLOCKS_MIGRATION_ID}`]: now,
                 [`completed.${ROSTER_IN_DB_MIGRATION_ID}`]: now,
@@ -3411,6 +3417,7 @@ const getStoredCharacters = async () => {
                     [`completed.${TEAM_7_KAKASHI_MIGRATION_ID}`]: now,
                     [`completed.${DESCRIPTION_UPDATE_1128_MIGRATION_ID}`]: now,
                     [`completed.${CHARACTER_UPDATES_1129_MIGRATION_ID}`]: now,
+                    [`completed.${DATA_FIXES_1129_MIGRATION_ID}`]: now,
                     [`completed.${LAUNCH_UNLOCKS_MIGRATION_ID}`]: now,
                     [`completed.${NEW_MISSION_UNLOCKS_MIGRATION_ID}`]: now,
                     [`completed.${ROSTER_IN_DB_MIGRATION_ID}`]: now,
@@ -3478,6 +3485,7 @@ const getStoredCharacters = async () => {
     const shouldApplyTeam7Kakashi = !completedMigrations[TEAM_7_KAKASHI_MIGRATION_ID];
     const shouldApplyDescriptionUpdate1128 = !completedMigrations[DESCRIPTION_UPDATE_1128_MIGRATION_ID];
     const shouldApplyCharacterUpdates1129 = !completedMigrations[CHARACTER_UPDATES_1129_MIGRATION_ID];
+    const shouldApplyDataFixes1129 = !completedMigrations[DATA_FIXES_1129_MIGRATION_ID];
     const shouldApplyLaunchUnlocks = !completedMigrations[LAUNCH_UNLOCKS_MIGRATION_ID];
     const shouldApplyNewMissionUnlocks = !completedMigrations[NEW_MISSION_UNLOCKS_MIGRATION_ID];
     const rosterManagedInDb = Boolean(completedMigrations[ROSTER_IN_DB_MIGRATION_ID]);
@@ -3530,6 +3538,7 @@ const getStoredCharacters = async () => {
         ...(shouldApplyTeam7Kakashi ? TEAM_7_KAKASHI_CHARACTER_IDS : []),
         ...(shouldApplyDescriptionUpdate1128 ? DESCRIPTION_UPDATE_1128_CHARACTER_IDS : []),
         ...(shouldApplyCharacterUpdates1129 ? CHARACTER_UPDATES_1129_CHARACTER_IDS : []),
+        ...(shouldApplyDataFixes1129 ? DATA_FIXES_1129_CHARACTER_IDS : []),
         ...(shouldApplyLaunchUnlocks ? Array.from(LAUNCH_UNLOCK_RULE_CHARACTER_IDS) : []),
         ...(shouldApplyNewMissionUnlocks ? Array.from(NEW_MISSION_UNLOCK_CHARACTER_IDS) : []),
     ]);
@@ -3668,6 +3677,10 @@ const getStoredCharacters = async () => {
             // Field-level: Kurama finished; Gaara, Tayuya, Tsunade and Shizune get the Nov 28 updates.
             if (shouldApplyCharacterUpdates1129 && CHARACTER_UPDATES_1129_CHARACTER_IDS.includes(characterId)) {
                 entry = applyCharacterUpdates1129(entry, seedEntry);
+            }
+            // Field-level: Orochimaru's Manda, the Gaaras' ongoing classes, Shikamaru's mark icon.
+            if (shouldApplyDataFixes1129 && DATA_FIXES_1129_CHARACTER_IDS.includes(characterId)) {
+                entry = applyDataFixes1129(entry);
             }
             // Only the rebalanced skills change; stored art and other edits are kept.
             if (shouldApplyBalanceUpdate05 && BALANCE_UPDATE_0_5_CHARACTER_IDS.includes(characterId)) {
@@ -3873,6 +3886,9 @@ const getStoredCharacters = async () => {
         }
         if (shouldApplyCharacterUpdates1129) {
             completedMigrationUpdates[`completed.${CHARACTER_UPDATES_1129_MIGRATION_ID}`] = migrationCompletedAt;
+        }
+        if (shouldApplyDataFixes1129) {
+            completedMigrationUpdates[`completed.${DATA_FIXES_1129_MIGRATION_ID}`] = migrationCompletedAt;
         }
         if (shouldApplyLaunchUnlocks) {
             completedMigrationUpdates[`completed.${LAUNCH_UNLOCKS_MIGRATION_ID}`] = migrationCompletedAt;

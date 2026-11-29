@@ -57,6 +57,7 @@ const EFFECT_SCOPES = [
     { id: 'self', label: 'The user' },
     { id: 'all-enemy', label: 'All enemies' },
     { id: 'all-allies', label: 'All allies (including the user)' },
+    { id: 'all-other-allies', label: "The user's allies (not the user)" },
     { id: 'all-units', label: 'Everyone on both teams' },
     { id: 'all-other-enemy', label: 'All enemies except the chosen target' },
     { id: 'other-enemies', label: 'All enemies except the chosen target (same as above)' },

@@ -682,12 +682,12 @@
             "id": "nara-shikamaru",
             "characterId": "nara-shikamaru",
             "name": "Nara Shikamaru",
-            "facePicture": "https://i.imgur.com/4Pwe4ro.png",
+            "facePicture": "https://i.imgur.com/o8Hsp2e.png",
             "characterdeescription": "A brilliant yet notoriously lazy genin of Team 10, Shikamaru possesses an exceptional intellect and mastery of the Nara clan's shadow techniques. Despite his carefree attitude, his cunning strategies allow him to outwit opponents and turn even the most unfavorable battles to his advantage.",
             "requiredMissionId": null,
             "passive": {
                 "name": "Ninja Tactics, for Dummies",
-                "icon": "https://i.imgur.com/e7udnLJ.png",
+                "icon": "https://i.imgur.com/oI79klg.png",
                 "description": "Shikamaru anticipates his enemies' movements, secretly marking a random enemy at the start of the battle. Shadow-Neck Bind and Shadow Imitation affect that enemy.",
                 "startApplyStatusToRandomEnemy": {
                     "statusId": "nara_shikamaru_ninja_tactics_mark",
@@ -696,7 +696,7 @@
                         "harmful": true,
                         "permanent": true,
                         "hideTooltipFromUnitOwner": true,
-                        "statusIcon": "https://i.imgur.com/e7udnLJ.png",
+                        "statusIcon": "https://i.imgur.com/oI79klg.png",
                         "sourceSkillName": "Ninja Tactics, for Dummies",
                         "tooltipText": "Shikamaru has secretly marked this character. Shadow-Neck Bind and Shadow Imitation affect them."
                     }
@@ -706,7 +706,7 @@
                 {
                     "id": "nara-shikamaru-meditate",
                     "name": "Meditate",
-                    "skillimage": "https://i.imgur.com/fglmxM1.png",
+                    "skillimage": "https://i.imgur.com/Vz5yXG8.png",
                     "skilldescription": "Shikamaru studies an enemy's movements, marking them with Meditate for 5 turns. This skill cannot target an enemy already marked by Meditate or Ninja Tactics, for Dummies. This effect ends if Shikamaru dies.",
                     "energy": [],
                     "target": "single-enemy",
@@ -740,7 +740,7 @@
                 {
                     "id": "nara-shikamaru-shadow-neck-bind",
                     "name": "Shadow-Neck Bind",
-                    "skillimage": "https://i.imgur.com/ZQXKyPQ.png",
+                    "skillimage": "https://i.imgur.com/XgDkPwC.png",
                     "skilldescription": "Shikamaru constricts his enemies with shadows, dealing 15 physical damage to all enemies marked by Meditate or Ninja Tactics, for Dummies each turn for 2 turns. During this time, affected enemies cannot reduce incoming damage or become invulnerable.",
                     "energy": [
                         "Genjutsu"
@@ -784,7 +784,7 @@
                 {
                     "id": "nara-shikamaru-shadow-imitation",
                     "name": "Shadow Imitation",
-                    "skillimage": "https://i.imgur.com/jlKHCbs.png",
+                    "skillimage": "https://i.imgur.com/YQdGg6P.png",
                     "skilldescription": "Shikamaru binds his enemies with their own shadows, stunning the physical and chakra skills of all enemies marked by Meditate or Ninja Tactics, for Dummies for 2 turns.",
                     "energy": [
                         "Bloodline",
@@ -825,7 +825,7 @@
                 {
                     "id": "nara-shikamaru-shikamaru-hide",
                     "name": "Shikamaru Hide",
-                    "skillimage": "https://i.imgur.com/ZtXnC52.png",
+                    "skillimage": "https://i.imgur.com/nkliWdj.png",
                     "skilldescription": "Shikamaru becomes invulnerable for 1 turn.",
                     "energy": [
                         "Random"
@@ -851,9 +851,6 @@
                         }
                     ]
                 }
-            ],
-            "tags": [
-                "konoha-genin"
             ]
         },
         "akimichi-chouji": {
