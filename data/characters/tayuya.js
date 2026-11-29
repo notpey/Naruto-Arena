@@ -9,7 +9,7 @@ module.exports = {
             "id": "tayuya-summoning-doki",
             "name": "Summoning: Doki",
             "skillimage": "https://i.imgur.com/w7dGlbZ.png",
-            "skilldescription": "For 2 turns, Tayuya will gain 10 damage reduction and Revolt of the Demon World may be used. During this time, an enemy will take 15 physical damage each turn, while other enemies take 10 physical damage each turn.",
+            "skilldescription": "Tayuya summons the Doki and controls them with her flute, dealing 15 physical damage to an enemy and 10 physical damage to all other enemies each turn for 2 turns. During this time, Tayuya gains 10 damage reduction and can use Revolt of the Demon World. This effect ends if Tayuya dies.",
             "energy": [
                 "Genjutsu",
                 "Random"
@@ -75,7 +75,7 @@ module.exports = {
             "id": "tayuya-revolt-of-the-demon-world",
             "name": "Revolt of the Demon World",
             "skillimage": "https://i.imgur.com/xth8x1Z.png",
-            "skilldescription": "Requires Summoning: Doki. Tayuya deals 10 affliction damage to one enemy and removes 1 chakra from them.",
+            "skilldescription": "Tayuya releases the chakra-consuming spirits of the Doki, dealing 10 affliction damage to an enemy and removing 1 random chakra. Requires Summoning: Doki.",
             "energy": [
                 "Random"
             ],
@@ -109,7 +109,7 @@ module.exports = {
             "id": "tayuya-demonic-flute-genjutsu",
             "name": "Demonic Flute Genjutsu",
             "skillimage": "https://i.imgur.com/VYYuH2L.png",
-            "skilldescription": "Tayuya stuns all enemies for 1 turn.",
+            "skilldescription": "Tayuya traps her enemies in a sound-based genjutsu, stunning all enemies for 1 turn.",
             "energy": [
                 "Genjutsu",
                 "Genjutsu"
@@ -167,7 +167,7 @@ module.exports = {
             "id": "tayuya-demonic-flute-phantom-sound-chains",
             "name": "Demonic Flute: Phantom Sound Chains",
             "skillimage": "https://i.imgur.com/sqfKOIH.png",
-            "skilldescription": "Tayuya stuns all enemies for 1 turn. One enemy target loses 1 chakra.",
+            "skilldescription": "Tayuya ensnares her enemies in a flute-induced illusion, stunning all enemies for 1 turn and removing 1 random chakra from the selected enemy.",
             "energy": [
                 "Genjutsu"
             ],
@@ -215,7 +215,7 @@ module.exports = {
     "passive": {
         "name": "Cursed Seal: Tayuya",
         "icon": "https://i.imgur.com/4KCXp8q.png",
-        "description": "Quest: Your team has stunned enemies 5 times.\nReward: Tayuya will deal 5 additional damage, and Demonic Flute Genjutsu will be replaced by Demonic Flute: Phantom Sound Chains.",
+        "description": "Quest: Tayuya's team stuns enemies 5 times. Each enemy stunned by a skill counts once.\n\nReward: Tayuya awakens her Cursed Seal, permanently dealing 5 additional damage. Demonic Flute Genjutsu is replaced by Demonic Flute: Phantom Sound Chains.",
         "awakening": {
             "statusId": "tayuya_cursed_seal_tayuya_awakened",
             "afterTeamStuns": 5,

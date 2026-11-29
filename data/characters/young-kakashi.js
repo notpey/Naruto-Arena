@@ -52,7 +52,7 @@ module.exports = {
         {
             id: WHITE_FANG_SLASH, name: 'White Fang Slash',
             skillimage: 'https://i.imgur.com/qm9sNZL.png',
-            skilldescription: "Young Kakashi deals 20 piercing physical damage to an enemy. This turn, that enemy's chakra removal and stealing effects remove or steal 1 less chakra. Amateur Raikiri deals 5 additional damage for 1 turn.",
+            skilldescription: "Young Kakashi strikes an enemy with his father's blade, dealing 20 piercing physical damage. This turn, the target's chakra removal and stealing effects remove or steal 1 less chakra. Amateur Raikiri deals 5 additional damage for 1 turn.",
             energy: ['Taijutsu'], target: 'single-enemy', damage: 0, cooldown: 0,
             classes: ['Physical', 'Instant'],
             effects: [
@@ -66,7 +66,7 @@ module.exports = {
         {
             id: AMATEUR_RAIKIRI, name: 'Amateur Raikiri',
             skillimage: 'https://i.imgur.com/AB0oyRm.png',
-            skilldescription: "Young Kakashi deals 20 piercing chakra damage to an enemy. This turn, that enemy's stun effects stun for 1 less turn. White Fang Slash deals 5 additional damage for 1 turn.",
+            skilldescription: "Young Kakashi strikes an enemy with lightning chakra, dealing 20 piercing chakra damage. This turn, the target's stun effects last 1 less turn. White Fang Slash deals 5 additional damage for 1 turn.",
             energy: ['Ninjutsu'], target: 'single-enemy', damage: 0, cooldown: 0,
             classes: ['Chakra', 'Instant'],
             effects: [
@@ -80,7 +80,7 @@ module.exports = {
         {
             id: 'young-kakashi-implanted-sharingan', name: 'Implanted Sharingan',
             skillimage: 'https://i.imgur.com/b4nAfIo.png',
-            skilldescription: 'For 2 turns, White Fang Slash and Amateur Raikiri share their non-damage effects. If an enemy affected by these effects uses a chakra removal, chakra stealing, or stun effect, Implanted Sharingan lasts 1 additional turn. Cannot be used while active.',
+            skilldescription: 'Young Kakashi activates his implanted Sharingan, causing White Fang Slash and Amateur Raikiri to share their non-damage effects for 2 turns. If an enemy affected by these effects uses a chakra removal, chakra stealing, or stun effect, this effect lasts 1 additional turn. This skill cannot be used while active.',
             energy: [], target: 'self', damage: 0, cooldown: 3,
             actorCondition: { missingStatusId: IMPLANTED_SHARINGAN },
             classes: ['Strategic', 'Instant'],

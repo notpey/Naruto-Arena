@@ -8,14 +8,14 @@ module.exports = {
     "passive": {
         "name": "Lust for Murder",
         "icon": "https://i.imgur.com/KBp3qQG.png",
-        "description": "Demon Brothers' Physical skills deal 5 additional damage to enemies with 50 or less health."
+        "description": "The Demon Brothers prey on weakened enemies, dealing 5 additional damage with their physical skills to enemies with 50 health or less."
     },
     "skills": [
         {
             "id": "demon-brothers-chain-wrap",
             "name": "Chain Wrap",
             "skillimage": "https://i.imgur.com/qm5cAjZ.png",
-            "skilldescription": "Demon Brothers deal 15 physical damage to one enemy and stun their Physical skills for 1 turn. For 2 turns, this skill is replaced by Chain Shred, which can only target that enemy.",
+            "skilldescription": "The Demon Brothers bind an enemy with their chain, dealing 15 physical damage and stunning their physical skills for 1 turn. For 2 turns, this skill is replaced by Chain Shred, which can only target that enemy.",
             "energy": [
                 "Taijutsu"
             ],
@@ -102,7 +102,7 @@ module.exports = {
             "id": "demon-brothers-bladed-gauntlet",
             "name": "Bladed Gauntlet",
             "skillimage": "https://i.imgur.com/SjVUKDT.png",
-            "skilldescription": "Demon Brothers deal 20 physical damage to one enemy and 5 affliction damage* for 2 turns.",
+            "skilldescription": "The Demon Brothers strike an enemy with their poisoned gauntlets, dealing 20 physical damage and 5 affliction damage* each turn for 2 turns.",
             "energy": [
                 "Random"
             ],
@@ -156,7 +156,7 @@ module.exports = {
             "id": "demon-brothers-water-melding",
             "name": "Water Melding",
             "skillimage": "https://i.imgur.com/ogryqGA.png",
-            "skilldescription": "Demon Brothers conceal themselves within a puddle of water, gaining 15 destructible defense for 2 turns and 1 Taijutsu chakra.",
+            "skilldescription": "The Demon Brothers conceal themselves within a puddle of water, gaining 15 destructible defense for 2 turns and 1 taijutsu chakra.",
             "energy": [
                 "Random"
             ],
@@ -191,7 +191,7 @@ module.exports = {
             "id": "demon-brothers-vanish",
             "name": "Vanish",
             "skillimage": "https://i.imgur.com/1LmsPwX.png",
-            "skilldescription": "Demon Brothers becomes invulnerable for 1 turn.",
+            "skilldescription": "The Demon Brothers become invulnerable for 1 turn.",
             "energy": [
                 "Random"
             ],
@@ -221,7 +221,7 @@ module.exports = {
             "name": "Chain Shred",
             "hiddenFromSelectionViewer": true,
             "skillimage": "https://i.imgur.com/TZmKHyi.png",
-            "skilldescription": "Demon Brothers pull their shuriken chain apart, tearing through the enemy affected by Chain Wrap and dealing 45 piercing damage. Chain Wrap ends after this skill is used.",
+            "skilldescription": "The Demon Brothers pull their shuriken chain apart, tearing through the enemy affected by Chain Wrap and dealing 45 piercing damage. Chain Wrap ends after this skill is used.",
             "energy": [
                 "Taijutsu",
                 "Random"

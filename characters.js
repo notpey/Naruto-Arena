@@ -716,7 +716,7 @@ const characters = [
         "passive": {
             "name": "Kikaichu Insects",
             "icon": "https://i.imgur.com/DTkIRmc.png",
-            "description": "Shino is immune to chakra removal and stealing.",
+            "description": "Shino is immune to chakra removal and chakra stealing.",
             "immuneToChakraRemovalAndStealing": true
         },
         "skills": [
@@ -789,7 +789,7 @@ const characters = [
                 "id": "aburame-shino-chakra-leach",
                 "name": "Chakra Leech",
                 "skillimage": "https://i.imgur.com/uZIMY17.png",
-                "skilldescription": "This skill has a starting cooldown of 1. Shino steals 1 chakra from an enemy. If the target is affected by Female Bug, Shino also reduces their non-affliction damage by 15 for 1 turn. If the target is affected by Infestation, they also take 10 affliction damage.",
+                "skilldescription": "Shino sends his insects to steal 1 chakra from an enemy. If the target is affected by Female Bug, their non-affliction damage is reduced by 15 for 1 turn. If the target is affected by Infestation, they also take 10 affliction damage. This skill has a starting cooldown of 1.",
                 "energy": [
                     "Bloodline"
                 ],
@@ -932,7 +932,7 @@ const characters = [
         "passive": {
             "name": "Shy Byakugan",
             "icon": "https://i.imgur.com/G3R99oG.png",
-            "description": "After 4 turns, Hinata awakens her Byakugan, permanently enhancing her skills. This effect activates early if an ally falls below 50 health.",
+            "description": "After 4 turns, Hinata awakens her Byakugan, permanently removing the cooldown of Hinata Gentle Fist and unlocking Eight Trigrams 64 Palms. This effect activates early if an ally falls below 50 health.",
             "awakening": {
                 "statusId": "hyuuga_hinata_shy_byakugan_awakened",
                 "afterOwnerTurns": 4,
@@ -956,7 +956,7 @@ const characters = [
                 "id": "hyuuga-hinata-hinata-gentle-fist",
                 "name": "Hinata Gentle Fist",
                 "skillimage": "https://i.imgur.com/ViRXQMp.png",
-                "skilldescription": "Hinata deals 15 physical damage to an enemy and reduces their non-affliction damage by 10 for 1 turn. While Shy Byakugan is active, this skill has no cooldown.",
+                "skilldescription": "Hinata strikes an enemy's chakra points, dealing 15 physical damage and reducing their non-affliction damage by 10 for 1 turn. While Shy Byakugan is active, this skill has no cooldown.",
                 "energy": [
                     "Random"
                 ],
@@ -991,7 +991,7 @@ const characters = [
                 "id": "hyuuga-hinata-eight-trigrams-64-palms",
                 "name": "Eight Trigrams 64 Palms",
                 "skillimage": "https://i.imgur.com/ADoVhoI.png",
-                "skilldescription": "Requires Shy Byakugan. Hinata deals 5 physical damage to all enemies, heals all allies for 5 health, and gives all allies 5 damage reduction for 1 turn. This skill's damage and healing are increased by 5 for 1 turn after use.",
+                "skilldescription": "Hinata releases streams of chakra from her palms, dealing 5 physical damage to all enemies, healing all allies for 5 health, and granting all allies 5 damage reduction for 1 turn. This skill deals 5 additional damage and heals 5 additional health for 1 turn after use. Requires Shy Byakugan.",
                 "energy": [
                     "Ninjutsu"
                 ],
@@ -1049,7 +1049,7 @@ const characters = [
                 "id": "hyuuga-hinata-secret-ointment",
                 "name": "Secret Oinment",
                 "skillimage": "https://i.imgur.com/8y7PIEz.png",
-                "skilldescription": "Hinata applies a healing ointment to herself or an ally, restoring 5 health each turn for 4 turns. During this time, all other healing received by the target is increased by 5. This effect cannot be reapplied while active.",
+                "skilldescription": "Hinata applies a healing ointment to herself or an ally, healing the target for 5 health each turn for 4 turns. During this time, all other healing received by the target is increased by 5. This effect cannot be reapplied while active.",
                 "energy": [
                     "Random"
                 ],
@@ -1143,7 +1143,7 @@ const characters = [
                 "id": "nara-shikamaru-meditate",
                 "name": "Meditate",
                 "skillimage": "https://i.imgur.com/fglmxM1.png",
-                "skilldescription": "Shikamaru studies an enemy's movements, marking them with Meditate for 5 turns. This skill cannot target an enemy already marked by Meditate or Ninja Tactics, for Dummies. The effect ends if Shikamaru dies.",
+                "skilldescription": "Shikamaru studies an enemy's movements, marking them with Meditate for 5 turns. This skill cannot target an enemy already marked by Meditate or Ninja Tactics, for Dummies. This effect ends if Shikamaru dies.",
                 "energy": [],
                 "target": "single-enemy",
                 "damage": 0,
@@ -1262,7 +1262,7 @@ const characters = [
                 "id": "nara-shikamaru-shikamaru-hide",
                 "name": "Shikamaru Hide",
                 "skillimage": "https://i.imgur.com/eAbeTyw.png",
-                "skilldescription": "Shikamaru conceals himself in the shadows, becoming invulnerable for 1 turn.",
+                "skilldescription": "Shikamaru becomes invulnerable for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -1302,7 +1302,7 @@ const characters = [
         "passive": {
             "name": "Butterfly Mode",
             "icon": "https://i.imgur.com/wP5h73A.png",
-            "description": "After consuming all 3 Akimichi Pills, Chouji enters Butterfly Mode, permanently replacing his skills. During this time, he ignores enemy non-damage effects and gains 10 damage reduction that cannot be pierced."
+            "description": "After consuming all 3 Akimichi Pills, Chouji enters Butterfly Mode, permanently replacing his skills. During Butterfly Mode, Chouji ignores enemy non-damage effects and gains 10 damage reduction that piercing damage cannot ignore."
         },
         "skills": [
             {
@@ -1455,7 +1455,7 @@ const characters = [
                 "id": "akimichi-chouji-snack-time",
                 "name": "Snack Time!",
                 "skillimage": "https://i.imgur.com/VilAysj.png",
-                "skilldescription": "Chouji takes a moment to enjoy his favorite snacks, becoming invulnerable for 1 turn.",
+                "skilldescription": "Chouji becomes invulnerable for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -1486,7 +1486,7 @@ const characters = [
                 "hiddenFromSelectionViewer": true,
                 "useBaseSkillCooldown": true,
                 "skillimage": "https://i.imgur.com/moJAxL6.png",
-                "skilldescription": "Chouji concentrates his strength into a devastating strike, dealing 50 physical damage to an enemy. If this skill kills the target, Chouji heals 10 health.",
+                "skilldescription": "Chouji concentrates his strength into a strike, dealing 50 physical damage to an enemy. If this skill kills the target, Chouji heals 10 health.",
                 "energy": [
                     "Taijutsu"
                 ],
@@ -1512,7 +1512,7 @@ const characters = [
                 "hiddenFromSelectionViewer": true,
                 "useBaseSkillCooldown": true,
                 "skillimage": "https://i.imgur.com/xnrPRos.png",
-                "skilldescription": "Chouji moves with incredible speed, dealing 40 physical damage to an enemy and becoming invulnerable for 1 turn. For 1 turn, Butterfly Finale deals 10 additional damage to that enemy.",
+                "skilldescription": "Chouji strikes an enemy at high speed, dealing 40 physical damage and becoming invulnerable for 1 turn. For 1 turn, Butterfly Finale deals 10 additional damage to that enemy.",
                 "energy": [
                     "Bloodline"
                 ],
@@ -1573,7 +1573,7 @@ const characters = [
         "passive": {
             "name": "Art of the Valentine",
             "icon": "https://i.imgur.com/kZPSOwC.png",
-            "description": "When Ino successfully stuns an enemy, Mind Transfer Feint deals 5 additional Chakra damage on its next use.",
+            "description": "Whenever Ino successfully stuns an enemy, the next use of Mind Transfer Feint deals 5 additional chakra damage.",
             "nextSkillDamageBonusOnStun": {
                 "skillId": "yamanaka-ino-mind-transfer-feint",
                 "amount": 5
@@ -1613,7 +1613,7 @@ const characters = [
                 "id": "yamanaka-ino-mind-body-switch",
                 "name": "Mind Body Switch",
                 "skillimage": "https://i.imgur.com/cKdM0Dy.png",
-                "skilldescription": "Ino stuns one enemy for 2 turns. During this time, this skill is replaced by Forced Betrayal. If Ino is stunned, Mind Body Switch ends.",
+                "skilldescription": "Ino takes control of an enemy's body, stunning them for 2 turns. During this time, this skill is replaced by Forced Betrayal. If Ino is stunned, Mind Body Switch ends.",
                 "energy": [
                     "Genjutsu",
                     "Genjutsu"
@@ -1670,7 +1670,7 @@ const characters = [
                 "id": "yamanaka-ino-chakra-hair-strand-trap",
                 "name": "Chakra Hair Strand Trap",
                 "skillimage": "https://i.imgur.com/7m4IPdu.png",
-                "skilldescription": "Ino places an invisible trap on one enemy for 2 turns. The first time that enemy uses a new harmful skill, their Physical and Chakra skills are stunned for 1 turn, and the trap ends.",
+                "skilldescription": "Ino sets an invisible trap using chakra-infused hair on an enemy for 2 turns. The first time the enemy uses a new harmful skill during this time, their physical and chakra skills are stunned for 1 turn, and the trap ends.",
                 "energy": [
                     "Genjutsu"
                 ],
@@ -1720,7 +1720,7 @@ const characters = [
                 "id": "yamanaka-ino-ino-block",
                 "name": "Ino Block",
                 "skillimage": "https://i.imgur.com/bgwFeRq.png",
-                "skilldescription": "Yamanaka Ino becomes invulnerable for 1 turn.",
+                "skilldescription": "Ino becomes invulnerable for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -1750,7 +1750,7 @@ const characters = [
                 "name": "Forced Betrayal",
                 "hiddenFromSelectionViewer": true,
                 "skillimage": "https://i.imgur.com/TX3m6tw.png",
-                "skilldescription": "Ino deals 30 physical damage to one enemy through Mind Body Switch.",
+                "skilldescription": "Ino uses Mind Body Switch to turn an enemy against their team, dealing 30 physical damage to an enemy.",
                 "energy": [
                     "Random"
                 ],
@@ -1791,7 +1791,7 @@ const characters = [
         "passive": {
             "name": "Gate Opening",
             "icon": "https://i.imgur.com/P9VlwlX.jpg",
-            "description": "Whenever Lee uses a physical skill, he opens 1 Gate, up to 5 times. Each Gate Opening increases his physical damage by 5. Upon opening his fifth Gate, Lee cleanses himself, gains 1 taijutsu chakra, takes 50 affliction damage that cannot kill him, and becomes invulnerable for 1 turn."
+            "description": "Lee opens 1 Gate whenever he uses a physical skill, up to 5 Gates. Each Gate Opening increases his physical damage by 5. Upon opening his fifth Gate, Lee cleanses himself, gains 1 taijutsu chakra, takes 50 affliction damage that cannot kill him, and becomes invulnerable for 1 turn."
         },
         "startStatuses": [
             {
@@ -2442,7 +2442,7 @@ const characters = [
                 "name": "High Speed Taijutsu",
                 "hiddenFromSelectionViewer": true,
                 "skillimage": "https://i.imgur.com/roHIgPj.jpg",
-                "skilldescription": "Lee deals 15 physical damage to one enemy and becomes invulnerable to physical skills for 1 turn.",
+                "skilldescription": "Lee strikes an enemy at high speed, dealing 15 physical damage and becoming invulnerable to physical skills for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -2608,7 +2608,7 @@ const characters = [
         "passive": {
             "name": "Sharp Tools",
             "icon": "https://i.imgur.com/4KEJ94b.png",
-            "description": "Enemies who use a damaging skill on Tenten take 5 physical damage.",
+            "description": "Tenten retaliates with her weapons, dealing 5 physical damage to any enemy who uses a damaging skill on her.",
             "onEnemySkillTargetedDamageToSourceAmount": 5,
             "onEnemySkillTargetedDamageToSourceSkillClasses": [
                 "Physical"
@@ -2699,7 +2699,7 @@ const characters = [
                 "id": "tenten-twin-rising-dragons-trap",
                 "name": "Twin Rising Dragons Trap",
                 "skillimage": "https://i.imgur.com/LZze4F3.png",
-                "skilldescription": "Tenten deals 5 damage to all enemies. For 1 turn, their Physical and Chakra damage is lowered by 5. All stacks of 'Twin Rising Dragons' are removed afterwards.",
+                "skilldescription": "Tenten springs her weapon trap, dealing 5 physical damage to all enemies and reducing their physical and chakra damage by 5 for 1 turn. All Twin Rising Dragons stacks are removed afterward.",
                 "energy": [
                     "Random"
                 ],
@@ -2764,7 +2764,7 @@ const characters = [
                 "id": "tenten-twin-rising-dragons-full-release",
                 "name": "Twin Rising Dragons Full Release",
                 "skillimage": "https://i.imgur.com/4KGkFYx.png",
-                "skilldescription": "Tenten becomes invulnerable to non-Strategic skills for 1 turn and improves her harmful skills until the next time she uses one; this does not stack. Twin Rising Dragons applies its non-damage effect twice, and Twin Rising Dragons Trap's damage reduction lasts 1 additional turn.",
+                "skilldescription": "Tenten releases her weapon scrolls, becoming invulnerable to non-strategic skills for 1 turn and enhancing her harmful skills until she next uses one. Twin Rising Dragons applies its non-damage effect twice, and Twin Rising Dragons Trap reduces enemy damage for 1 additional turn. This enhancement does not stack.",
                 "energy": [
                     "Random"
                 ],
@@ -3002,7 +3002,7 @@ const characters = [
                 "id": "gaara-of-the-desert-sand-binding-coffin",
                 "name": "Sand Binding Coffin",
                 "skillimage": "https://i.imgur.com/3aST3cX.png",
-                "skilldescription": "Gaara stuns one enemy for 1 turn and gains 2 Sand Flow stacks.",
+                "skilldescription": "Gaara traps an enemy in sand, stunning them for 1 turn and gaining 2 Sand Flow stacks.",
                 "energy": [
                     "Ninjutsu"
                 ],
@@ -3043,7 +3043,7 @@ const characters = [
                 "id": "gaara-of-the-desert-desert-funeral",
                 "name": "Desert Funeral",
                 "skillimage": "https://i.imgur.com/9do9XxC.png",
-                "skilldescription": "Gaara deals 20 piercing physical damage to one enemy, plus 5 for each Sand Flow stack. All stacks are consumed. If the enemy falls to 10 health or less, they are executed.",
+                "skilldescription": "Gaara crushes an enemy with his sand, dealing 20 piercing physical damage, increased by 5 for each Sand Flow stack. All Sand Flow stacks are consumed. If the target falls to 10 health or less, they are executed.",
                 "energy": [
                     "Bloodline",
                     "Bloodline"
@@ -3164,7 +3164,7 @@ const characters = [
         "passive": {
             "name": "Puppet Preparation",
             "icon": "https://i.imgur.com/Kya84CC.png",
-            "description": "Kankuro begins the battle with 15 destructible defense. Whenever an enemy's skill is countered, this defense is renewed.",
+            "description": "Kankuro prepares his puppet before battle, gaining 15 destructible defense at the start of the battle. Whenever an enemy skill is countered, this defense is renewed.",
             "onEnemySkillCounteredDefense": {
                 "statusId": "kankuro_puppet_preparation_defense",
                 "points": 15
@@ -3307,7 +3307,7 @@ const characters = [
                 "id": "kankuro-puppet-replacement-technique",
                 "name": "Puppet Replacement Technique",
                 "skillimage": "https://i.imgur.com/mpGOYy6.png",
-                "skilldescription": "Kankuro uses a puppet to evade incoming attacks, becoming invulnerable for 1 turn.",
+                "skilldescription": "Kankuro becomes invulnerable for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -3446,7 +3446,7 @@ const characters = [
                 "id": "temari-dust-wind",
                 "name": "Dust Wind",
                 "skillimage": "https://i.imgur.com/O7YnMRH.png",
-                "skilldescription": "Temari kicks up a cloud of dust, making herself and all allies invulnerable for 1 turn. If enemies can be targeted, their non-affliction damage is also reduced by 20 for 1 turn. If used the turn after Cutting Whirlwind, this reduction lasts 2 turns instead.",
+                "skilldescription": "Temari kicks up a cloud of dust, making herself and all allies invulnerable for 1 turn. If enemies can be targeted, their non-affliction damage is also reduced by 20 for 1 turn. If used on the turn after Cutting Whirlwind, this reduction lasts 2 turns instead.",
                 "energy": [
                     "Ninjutsu",
                     "Ninjutsu"
@@ -3508,7 +3508,7 @@ const characters = [
                 "id": "temari-backflip",
                 "name": "Backflip",
                 "skillimage": "https://i.imgur.com/lnhXY2D.png",
-                "skilldescription": "Temari evades incoming attacks, becoming invulnerable for 1 turn.",
+                "skilldescription": "Temari becomes invulnerable for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -3545,7 +3545,7 @@ const characters = [
         "passive": {
             "name": "Sound Trio",
             "icon": "https://www.animehistory.org/uploads/screencaps/naruto-episode-051-a-shadow-in-darkness-danger-approaches-sasuke/cap_09-45_1865.jpg",
-            "description": "When an enemy uses a skill with increased cost, this character's physical damage is increased by 5 for one turn.",
+            "description": "Whenever an enemy uses a skill with an increased chakra cost, this character deals 5 additional physical damage for 1 turn.",
             "onEnemyIncreasedCostSkillApplyStatusToSelf": {
                 "statusId": "sound_trio_physical_bonus",
                 "duration": 1,
@@ -3679,7 +3679,7 @@ const characters = [
                 "id": "dosu-kinuta-dosu-dodge",
                 "name": "Dosu Dodge",
                 "skillimage": "https://i.imgur.com/xCBubIe.png",
-                "skilldescription": "Makes Kinuta Dosu invulnerable for 1 turn.",
+                "skilldescription": "Dosu becomes invulnerable for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -3808,7 +3808,7 @@ const characters = [
         "passive": {
             "name": "Sound Trio",
             "icon": "https://www.animehistory.org/uploads/screencaps/naruto-episode-051-a-shadow-in-darkness-danger-approaches-sasuke/cap_09-45_1865.jpg",
-            "description": "When an enemy uses a skill with increased cost, this character's physical damage is increased by 5 for one turn.",
+            "description": "Whenever an enemy uses a skill with an increased chakra cost, this character deals 5 additional physical damage for 1 turn.",
             "onEnemyIncreasedCostSkillApplyStatusToSelf": {
                 "statusId": "sound_trio_physical_bonus",
                 "duration": 1,
@@ -3942,7 +3942,7 @@ const characters = [
                 "id": "tsuchi-kin-sharp-analysis",
                 "name": "Sharp Analysis",
                 "skillimage": "https://i.imgur.com/JOJymkR.png",
-                "skilldescription": "Makes Tsuchi Kin invulnerable for 1 turn.",
+                "skilldescription": "Kin becomes invulnerable for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -3979,7 +3979,7 @@ const characters = [
         "passive": {
             "name": "Sound Trio",
             "icon": "https://www.animehistory.org/uploads/screencaps/naruto-episode-051-a-shadow-in-darkness-danger-approaches-sasuke/cap_09-45_1865.jpg",
-            "description": "When an enemy uses a skill with increased cost, this character's physical damage is increased by 5 for one turn.",
+            "description": "Whenever an enemy uses a skill with an increased chakra cost, this character deals 5 additional physical damage for 1 turn.",
             "onEnemyIncreasedCostSkillApplyStatusToSelf": {
                 "statusId": "sound_trio_physical_bonus",
                 "duration": 1,
@@ -3997,7 +3997,7 @@ const characters = [
                 "id": "zaku-abumi-air-cutter",
                 "name": "Air Cutter",
                 "skillimage": "https://i.imgur.com/mUBqjVI.png",
-                "skilldescription": "Zaku deals 20 physical damage to an enemy. Extreme Air Cutter may be used for 1 turn.",
+                "skilldescription": "Zaku blasts an enemy with compressed air, dealing 20 physical damage. Extreme Air Cutter can be used for 1 turn.",
                 "energy": [
                     "Bloodline"
                 ],
@@ -4031,7 +4031,7 @@ const characters = [
                 "id": "zaku-abumi-sound-wall",
                 "name": "Sound Wall",
                 "skillimage": "https://i.imgur.com/fjsUpgG.png",
-                "skilldescription": "Zaku will counter the first physical skill used on his team for 1 turn. If a skill is countered, he will gain 1 Bloodline chakra. This skill is invisible and ends if Zaku dies.",
+                "skilldescription": "Zaku uses compressed air to protect his team, countering the first physical skill used on his team for 1 turn. If a skill is countered, Zaku gains 1 bloodline chakra. This skill is invisible and ends if Zaku dies.",
                 "energy": [
                     "Bloodline"
                 ],
@@ -4076,7 +4076,7 @@ const characters = [
                 "id": "zaku-abumi-extreme-air-cutter",
                 "name": "Extreme Air Cutter",
                 "skillimage": "https://i.imgur.com/Be54D9f.png",
-                "skilldescription": "Requires Air Cutter. Zaku deals 45 physical damage to all enemies.",
+                "skilldescription": "Zaku unleashes a powerful blast of compressed air, dealing 45 physical damage to all enemies. Requires Air Cutter.",
                 "energy": [
                     "Bloodline",
                     "Random",
@@ -4104,7 +4104,7 @@ const characters = [
                 "id": "zaku-abumi-sound-deflection",
                 "name": "Sound Deflection",
                 "skillimage": "https://i.imgur.com/cTyqfr0.png",
-                "skilldescription": "Makes Abumi Zaku invulnerable for 1 turn.",
+                "skilldescription": "Zaku becomes invulnerable for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -4154,7 +4154,7 @@ const characters = [
                 "id": "young-kakashi-white-fang-slash",
                 "name": "White Fang Slash",
                 "skillimage": "https://i.imgur.com/qm9sNZL.png",
-                "skilldescription": "Young Kakashi deals 20 piercing physical damage to an enemy. This turn, that enemy's chakra removal and stealing effects remove or steal 1 less chakra. Amateur Raikiri deals 5 additional damage for 1 turn.",
+                "skilldescription": "Young Kakashi strikes an enemy with his father's blade, dealing 20 piercing physical damage. This turn, the target's chakra removal and stealing effects remove or steal 1 less chakra. Amateur Raikiri deals 5 additional damage for 1 turn.",
                 "energy": [
                     "Taijutsu"
                 ],
@@ -4246,7 +4246,7 @@ const characters = [
                 "id": "young-kakashi-amateur-raikiri",
                 "name": "Amateur Raikiri",
                 "skillimage": "https://i.imgur.com/AB0oyRm.png",
-                "skilldescription": "Young Kakashi deals 20 piercing chakra damage to an enemy. This turn, that enemy's stun effects stun for 1 less turn. White Fang Slash deals 5 additional damage for 1 turn.",
+                "skilldescription": "Young Kakashi strikes an enemy with lightning chakra, dealing 20 piercing chakra damage. This turn, the target's stun effects last 1 less turn. White Fang Slash deals 5 additional damage for 1 turn.",
                 "energy": [
                     "Ninjutsu"
                 ],
@@ -4338,7 +4338,7 @@ const characters = [
                 "id": "young-kakashi-implanted-sharingan",
                 "name": "Implanted Sharingan",
                 "skillimage": "https://i.imgur.com/b4nAfIo.png",
-                "skilldescription": "For 2 turns, White Fang Slash and Amateur Raikiri share their non-damage effects. If an enemy affected by these effects uses a chakra removal, chakra stealing, or stun effect, Implanted Sharingan lasts 1 additional turn. Cannot be used while active.",
+                "skilldescription": "Young Kakashi activates his implanted Sharingan, causing White Fang Slash and Amateur Raikiri to share their non-damage effects for 2 turns. If an enemy affected by these effects uses a chakra removal, chakra stealing, or stun effect, this effect lasts 1 additional turn. This skill cannot be used while active.",
                 "energy": [],
                 "target": "self",
                 "damage": 0,
@@ -4403,7 +4403,7 @@ const characters = [
         "passive": {
             "name": "Obito Sharingan",
             "icon": "https://i.imgur.com/Mx3geZe.png",
-            "description": "If Obito falls to 50 health or less, he permanently gains 10 damage reduction, and his damaging skills ignore destructible defense, damage reduction, invulnerability, counters, and reflects.",
+            "description": "When Obito falls to 50 health or less, he awakens his Sharingan, permanently gaining 10 damage reduction. His damaging skills ignore destructible defense, damage reduction, and invulnerability, and cannot be countered or reflected.",
             "onFirstHpAtMost": {
                 "threshold": 50,
                 "applyStatusToSelf": {
@@ -4511,7 +4511,7 @@ const characters = [
                 "id": "uchiha-obito-parting-gift",
                 "name": "Parting Gift",
                 "skillimage": "https://i.imgur.com/T6295by.png",
-                "skilldescription": "Obito takes 10 affliction* damage. For the rest of the game, an ally deals 5 additional non-affliction damage. This effect cannot be removed, and Parting Gift can only be used once.",
+                "skilldescription": "Obito entrusts an ally with a parting gift, taking 10 affliction* damage. The ally deals 5 additional non-affliction damage for the rest of the battle. This effect cannot be removed, and this skill can only be used once.",
                 "energy": [
                     "Bloodline"
                 ],
@@ -4592,7 +4592,7 @@ const characters = [
         "passive": {
             "name": "Caretaker",
             "icon": "https://i.imgur.com/dRvfEpT.png",
-            "description": "Rin's skills heal an additional 5 health if the target has 50 health or less.",
+            "description": "Rin tends to injured allies. Her skills heal an additional 5 health if the target has 50 health or less.",
             "healBonusWhenTargetHpAtMost": {
                 "threshold": 50,
                 "amount": 5
@@ -4680,7 +4680,7 @@ const characters = [
                 "id": "nohara-rin-healing-touch",
                 "name": "Healing Touch",
                 "skillimage": "https://i.imgur.com/Hywvj4g.png",
-                "skilldescription": "Rin heals an ally for 20 health and removes enemy afflictions from them.",
+                "skilldescription": "Rin treats an ally's injuries, healing them for 20 health and removing enemy afflictions from them.",
                 "energy": [
                     "Ninjutsu"
                 ],
@@ -4711,7 +4711,7 @@ const characters = [
                 "id": "nohara-rin-medical-kit",
                 "name": "Medical Kit",
                 "skillimage": "https://i.imgur.com/gfTD7t7.png",
-                "skilldescription": "Rin heals an ally for 10 health each turn for 3 turns. Whenever that ally uses a physical or chakra skill during this time, they heal an additional 10 health.",
+                "skilldescription": "Rin treats an ally with her medical kit, healing them for 10 health each turn for 3 turns. Whenever the ally uses a physical or chakra skill during this time, they heal an additional 10 health.",
                 "energy": [
                     "Random",
                     "Random"
@@ -6276,7 +6276,7 @@ const characters = [
                 "id": "mizuki-kunai-ambush",
                 "name": "Kunai Ambush",
                 "skillimage": "https://i.imgur.com/oTFkPZG.png",
-                "skilldescription": "Mizuki deals 20 physical damage to one enemy. Their next helpful skill is countered for 1 turn.",
+                "skilldescription": "Mizuki ambushes an enemy with his kunai, dealing 20 physical damage. For 1 turn, their next helpful skill is countered.",
                 "energy": [
                     "Random"
                 ],
@@ -6312,7 +6312,7 @@ const characters = [
                 "id": "mizuki-execution-shuriken",
                 "name": "Execution Shuriken",
                 "skillimage": "https://i.imgur.com/O3Y4Q29.png",
-                "skilldescription": "Mizuki deals 30 physical damage to one enemy. If the target falls to 10 health or less, they are executed. This skill can be used twice, gaining one use for each kill it makes.",
+                "skilldescription": "Mizuki hurls a shuriken at an enemy, dealing 30 physical damage. If the target falls to 10 health or less, they are executed. This skill has 2 uses and gains 1 use each time it kills an enemy.",
                 "energy": [
                     "Taijutsu",
                     "Random"
@@ -6340,7 +6340,7 @@ const characters = [
                 "id": "mizuki-meld-in-the-shadows",
                 "name": "Meld in the Shadows",
                 "skillimage": "https://i.imgur.com/jETOs8w.png",
-                "skilldescription": "Mizuki secretly counters the first Physical skill used against him for 1 turn. The countered enemy is then targeted by Kunai Ambush. This skill is invisible.",
+                "skilldescription": "Mizuki conceals himself in the shadows, invisibly countering the first physical skill used against him for 1 turn. If a skill is countered, the enemy who used it is affected by Kunai Ambush.",
                 "energy": [
                     "Random"
                 ],
@@ -6429,14 +6429,14 @@ const characters = [
         "passive": {
             "name": "Lust for Murder",
             "icon": "https://i.imgur.com/KBp3qQG.png",
-            "description": "Demon Brothers' Physical skills deal 5 additional damage to enemies with 50 or less health."
+            "description": "The Demon Brothers prey on weakened enemies, dealing 5 additional damage with their physical skills to enemies with 50 health or less."
         },
         "skills": [
             {
                 "id": "demon-brothers-chain-wrap",
                 "name": "Chain Wrap",
                 "skillimage": "https://i.imgur.com/qm5cAjZ.png",
-                "skilldescription": "Demon Brothers deal 15 physical damage to one enemy and stun their Physical skills for 1 turn. For 2 turns, this skill is replaced by Chain Shred, which can only target that enemy.",
+                "skilldescription": "The Demon Brothers bind an enemy with their chain, dealing 15 physical damage and stunning their physical skills for 1 turn. For 2 turns, this skill is replaced by Chain Shred, which can only target that enemy.",
                 "energy": [
                     "Taijutsu"
                 ],
@@ -6523,7 +6523,7 @@ const characters = [
                 "id": "demon-brothers-bladed-gauntlet",
                 "name": "Bladed Gauntlet",
                 "skillimage": "https://i.imgur.com/SjVUKDT.png",
-                "skilldescription": "Demon Brothers deal 20 physical damage to one enemy and 5 affliction damage* for 2 turns.",
+                "skilldescription": "The Demon Brothers strike an enemy with their poisoned gauntlets, dealing 20 physical damage and 5 affliction damage* each turn for 2 turns.",
                 "energy": [
                     "Random"
                 ],
@@ -6577,7 +6577,7 @@ const characters = [
                 "id": "demon-brothers-water-melding",
                 "name": "Water Melding",
                 "skillimage": "https://i.imgur.com/ogryqGA.png",
-                "skilldescription": "Demon Brothers conceal themselves within a puddle of water, gaining 15 destructible defense for 2 turns and 1 Taijutsu chakra.",
+                "skilldescription": "The Demon Brothers conceal themselves within a puddle of water, gaining 15 destructible defense for 2 turns and 1 taijutsu chakra.",
                 "energy": [
                     "Random"
                 ],
@@ -6612,7 +6612,7 @@ const characters = [
                 "id": "demon-brothers-vanish",
                 "name": "Vanish",
                 "skillimage": "https://i.imgur.com/1LmsPwX.png",
-                "skilldescription": "Demon Brothers becomes invulnerable for 1 turn.",
+                "skilldescription": "The Demon Brothers become invulnerable for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -6642,7 +6642,7 @@ const characters = [
                 "name": "Chain Shred",
                 "hiddenFromSelectionViewer": true,
                 "skillimage": "https://i.imgur.com/TZmKHyi.png",
-                "skilldescription": "Demon Brothers pull their shuriken chain apart, tearing through the enemy affected by Chain Wrap and dealing 45 piercing damage. Chain Wrap ends after this skill is used.",
+                "skilldescription": "The Demon Brothers pull their shuriken chain apart, tearing through the enemy affected by Chain Wrap and dealing 45 piercing damage. Chain Wrap ends after this skill is used.",
                 "energy": [
                     "Taijutsu",
                     "Random"
@@ -6737,7 +6737,7 @@ const characters = [
         "passive": {
             "name": "Sacrifice",
             "icon": "https://i.imgur.com/aBCcujF.png",
-            "description": "Haku takes the damage of the first lethal attack against an ally in their place.",
+            "description": "Haku shields an ally from the first lethal attack against them, taking the damage in their place.",
             "sacrificeFirstLethalAllyAttack": true
         },
         "skills": [
@@ -6745,7 +6745,7 @@ const characters = [
                 "id": "haku-flying-needles-of-death",
                 "name": "Flying Needles of Death",
                 "skillimage": "https://i.imgur.com/1wG05K5.png",
-                "skilldescription": "Haku deals 30 physical damage to one enemy. During Demonic Mirroring Ice Crystals, this skill targets all enemies.",
+                "skilldescription": "Haku throws a volley of senbon, dealing 30 physical damage to an enemy. During Demonic Mirroring Ice Crystals, this skill targets all enemies.",
                 "energy": [
                     "Ninjutsu",
                     "Random"
@@ -6769,7 +6769,7 @@ const characters = [
                 "id": "haku-acupuncture",
                 "name": "Acupuncture",
                 "skillimage": "https://i.imgur.com/dDxetJr.png",
-                "skilldescription": "Haku stuns one enemy's Physical and Chakra skills for 1 turn. During Demonic Mirroring Ice Crystals, this skill targets all enemies.",
+                "skilldescription": "Haku strikes an enemy's pressure points, stunning their physical and chakra skills for 1 turn. During Demonic Mirroring Ice Crystals, this skill targets all enemies.",
                 "energy": [
                     "Bloodline"
                 ],
@@ -6802,7 +6802,7 @@ const characters = [
                 "id": "haku-demonic-mirroring-ice-crystals",
                 "name": "Demonic Mirroring Ice Crystals",
                 "skillimage": "https://i.imgur.com/2sgPkS0.png",
-                "skilldescription": "Haku becomes invulnerable for 3 turns. During this time, Flying Needles of Death and Acupuncture target all enemies.",
+                "skilldescription": "Haku surrounds himself with mirrors of ice, becoming invulnerable for 3 turns. During this time, Flying Needles of Death and Acupuncture target all enemies.",
                 "energy": [
                     "Bloodline",
                     "Ninjutsu"
@@ -6868,7 +6868,7 @@ const characters = [
                 "hiddenFromSelectionViewer": true,
                 "name": "Flying Needles of Death",
                 "skillimage": "https://i.imgur.com/1wG05K5.png",
-                "skilldescription": "Haku deals 30 physical damage to all enemies.",
+                "skilldescription": "Haku throws senbon from his ice mirrors, dealing 30 physical damage to all enemies.",
                 "energy": [
                     "Ninjutsu",
                     "Random"
@@ -6895,7 +6895,7 @@ const characters = [
                 "hiddenFromSelectionViewer": true,
                 "name": "Acupuncture",
                 "skillimage": "https://i.imgur.com/dDxetJr.png",
-                "skilldescription": "Haku stuns all enemies' Physical and Chakra skills for 1 turn.",
+                "skilldescription": "Haku strikes his enemies' pressure points, stunning all enemies' physical and chakra skills for 1 turn.",
                 "energy": [
                     "Bloodline"
                 ],
@@ -6936,7 +6936,7 @@ const characters = [
         "passive": {
             "name": "Silent Killing",
             "icon": "https://i.imgur.com/9eJkbJa.png",
-            "description": "Zabuza's skills ignore invulnerability and deal 5 additional damage to invulnerable targets."
+            "description": "Zabuza relies on his silent killing techniques. His skills ignore invulnerability and deal 5 additional damage to invulnerable enemies."
         },
         "startStatuses": [
             {
@@ -6982,7 +6982,7 @@ const characters = [
                 "id": "momochi-zabuza-water-prison-technique",
                 "name": "Water Prison Technique",
                 "skillimage": "https://i.imgur.com/dT988nl.png",
-                "skilldescription": "Zabuza stuns one enemy's physical and chakra skills for 2 turns. During this time, the target is invulnerable to both allied and enemy skills.",
+                "skilldescription": "Zabuza traps an enemy in a sphere of water, stunning their physical and chakra skills for 2 turns. During this time, the target is invulnerable to both allied and enemy skills.",
                 "energy": [
                     "Ninjutsu",
                     "Random"
@@ -7114,7 +7114,7 @@ const characters = [
         "passive": {
             "name": "False Opening",
             "icon": "https://i.imgur.com/2Ne6VxL.png",
-            "description": "Oboro takes 10 less non-affliction damage from the first damaging enemy skill used on him each turn.",
+            "description": "Oboro uses deception to evade attacks, taking 10 less non-affliction damage from the first damaging enemy skill used on him each turn.",
             "firstEnemyDamagingSkillReductionFlat": 10
         },
         "skills": [
@@ -7122,7 +7122,7 @@ const characters = [
                 "id": "oboro-underground-ambush",
                 "name": "Underground Ambush",
                 "skillimage": "https://i.imgur.com/vKrmQQx.png",
-                "skilldescription": "Oboro sets an invisible ambush against all enemies for 1 turn. The first enemy to use a skill takes 20 physical damage and has their physical skills stunned for 1 turn. During Haze Clones, this effect triggers against every enemy who uses a skill. This effect ends if Oboro dies.",
+                "skilldescription": "Oboro hides underground, setting an invisible ambush against all enemies for 1 turn. The first enemy to use a skill during this time takes 20 physical damage and has their physical skills stunned for 1 turn. During Haze Clones, this effect triggers against every enemy who uses a skill. This effect ends if Oboro dies.",
                 "energy": [
                     "Genjutsu"
                 ],
@@ -7182,7 +7182,7 @@ const characters = [
                 "id": "oboro-exploding-kunais",
                 "name": "Exploding Kunais",
                 "skillimage": "https://i.imgur.com/gnjpskq.png",
-                "skilldescription": "Oboro deals 10 physical damage to one enemy and 10 affliction damage the following turn. During Haze Clones, this skill targets all enemies.",
+                "skilldescription": "Oboro throws explosive kunai, dealing 10 physical damage to an enemy and 10 affliction damage on the following turn. During Haze Clones, this skill targets all enemies.",
                 "energy": [
                     "Random"
                 ],
@@ -7226,7 +7226,7 @@ const characters = [
                 "id": "oboro-haze-clones",
                 "name": "Haze Clones",
                 "skillimage": "https://i.imgur.com/o0DKaNj.png",
-                "skilldescription": "Oboro gains 30 destructible defense for 4 turns. During this time, Underground Ambush and Exploding Kunais are enhanced.",
+                "skilldescription": "Oboro creates illusory clones to conceal his movements, gaining 30 destructible defense for 4 turns. During this time, Underground Ambush and Exploding Kunais are enhanced.",
                 "energy": [
                     "Genjutsu"
                 ],
@@ -7288,7 +7288,7 @@ const characters = [
                 "name": "Exploding Kunais",
                 "hiddenFromSelectionViewer": true,
                 "skillimage": "https://i.imgur.com/gnjpskq.png",
-                "skilldescription": "Oboro deals 10 physical damage to all enemies and 10 affliction damage to each the following turn.",
+                "skilldescription": "Oboro uses his haze clones as decoys while throwing explosive kunai, dealing 10 physical damage to all enemies and 10 affliction damage to each on the following turn.",
                 "energy": [
                     "Random"
                 ],
@@ -7340,7 +7340,7 @@ const characters = [
         "passive": {
             "name": "Needle Curtain",
             "icon": "https://i.imgur.com/fudCwzE.png",
-            "description": "While Sprinkling Needles is active, any enemy that uses a new harmful skill on Shigure or his allies will receive 5 damage."
+            "description": "While Sprinkling Needles is active, any enemy who uses a new harmful skill on Shigure or his allies takes 5 damage."
         },
         "skills": [
             {
@@ -7430,7 +7430,7 @@ const characters = [
                 "id": "shigure-needle-barrage",
                 "name": "Needle Barrage",
                 "skillimage": "https://i.imgur.com/2UNieZ7.png",
-                "skilldescription": "Shigure deals 20 physical damage to one enemy affected by Sprinkling Needles.",
+                "skilldescription": "Shigure directs a barrage of senbon at an enemy affected by Sprinkling Needles, dealing 20 physical damage.",
                 "energy": [
                     "Random"
                 ],
@@ -7493,7 +7493,7 @@ const characters = [
         "passive": {
             "name": "Cursed Seal",
             "icon": "https://i.imgur.com/YC4ewK4.png",
-            "description": "Enemies struck by Cursed Seal Bite are permanently marked. Whenever a marked enemy ends an action with no remaining chakra, they take 5 affliction damage. This effect does not stack and cannot be removed, even after Orochimaru dies."
+            "description": "Orochimaru permanently marks enemies struck by Cursed Seal Bite. Whenever a marked enemy ends an action with no remaining chakra, they take 5 affliction damage. This effect does not stack and cannot be removed, even after Orochimaru dies."
         },
         "skills": [
             {
@@ -7530,7 +7530,7 @@ const characters = [
                 "id": "shiore-orochimaru-devour",
                 "name": "Devour",
                 "skillimage": "https://i.imgur.com/Jp5mx0x.png",
-                "skilldescription": "Orochimaru marks an enemy for 3 turns. When this effect ends, the target takes 20 affliction damage, increased by 5 for each turn it remained active, and has their physical skills stunned for 1 turn. During this time, Orochimaru gains 10 damage reduction, and this skill cannot be used again.",
+                "skilldescription": "Orochimaru marks an enemy for 3 turns. When this effect ends, the target takes 20 affliction damage, increased by 5 for each turn it remained active, and has their physical skills stunned for 1 turn. While the mark is active, Orochimaru gains 10 damage reduction and cannot use this skill again.",
                 "energy": [
                     "Bloodline",
                     "Random"
@@ -7659,7 +7659,7 @@ const characters = [
                 "id": "shiore-orochimaru-skin-shed",
                 "name": "Skin Shed",
                 "skillimage": "https://i.imgur.com/wQEugXY.png",
-                "skilldescription": "Orochimaru sheds his skin to evade incoming attacks, becoming invulnerable for 1 turn.",
+                "skilldescription": "Orochimaru becomes invulnerable for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -7732,7 +7732,7 @@ const characters = [
                 "id": "akadou-yoroi-energy-drain",
                 "name": "Energy Drain",
                 "skillimage": "https://i.imgur.com/5WXWl5W.png",
-                "skilldescription": "Yoroi strikes an enemy, dealing 20 physical damage. While enhanced by Chakra and Life Absorption, this skill also steals 1 chakra from the target.",
+                "skilldescription": "Yoroi strikes an enemy, dealing 20 physical damage. During Chakra and Life Absorption, this skill also steals 1 chakra from the target.",
                 "energy": [
                     "Taijutsu"
                 ],
@@ -7764,7 +7764,7 @@ const characters = [
                 "id": "akadou-yoroi-draining-assault",
                 "name": "Draining Assault",
                 "skillimage": "https://i.imgur.com/F4ymMEe.png",
-                "skilldescription": "Yoroi continuously drains an enemy, dealing 15 physical damage each turn for 3 turns. While enhanced by Chakra and Life Absorption, this skill also steals 1 chakra from the target each turn.",
+                "skilldescription": "Yoroi continuously drains an enemy, dealing 15 physical damage each turn for 3 turns. During Chakra and Life Absorption, this skill also steals 1 chakra from the target each turn.",
                 "energy": [
                     "Taijutsu",
                     "Random",
@@ -7804,7 +7804,7 @@ const characters = [
                 "id": "akadou-yoroi-chakra-block",
                 "name": "Chakra Block",
                 "skillimage": "https://i.imgur.com/MNnA4mF.png",
-                "skilldescription": "Yoroi uses his chakra to defend himself, becoming invulnerable for 1 turn.",
+                "skilldescription": "Yoroi becomes invulnerable for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -7944,7 +7944,7 @@ const characters = [
                 "id": "tsurugi-misumi-tighten-joints",
                 "name": "Tighten Joints",
                 "skillimage": "https://i.imgur.com/PrYadov.png",
-                "skilldescription": "Misumi wraps his body around a prepared enemy, dealing 15 physical damage each turn for 2 turns and stunning their physical and strategic skills. Misumi cannot use other skills during this time.",
+                "skilldescription": "Misumi wraps his body around an enemy prepared for Tighten Joints, dealing 15 physical damage each turn for 2 turns and stunning their physical and strategic skills during this time. Misumi cannot use other skills during this time.",
                 "energy": [
                     "Random",
                     "Random"
@@ -8019,7 +8019,7 @@ const characters = [
                 "id": "tsurugi-misumi-misumi-block",
                 "name": "Misumi Block",
                 "skillimage": "https://i.imgur.com/m17inXY.png",
-                "skilldescription": "Misumi contorts his body to evade incoming attacks, becoming invulnerable for 1 turn.",
+                "skilldescription": "Misumi becomes invulnerable for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -8882,7 +8882,7 @@ const characters = [
         "passive": {
             "name": "Anko's Cursed Seal",
             "icon": "https://i.imgur.com/tuJRWvE.png",
-            "description": "When Anko dies, her team gains 1 chakra.",
+            "description": "When Anko dies, her team gains 1 random chakra.",
             "onOwnerDeathGainTeamChakra": {
                 "chakraType": "random",
                 "amount": 1
@@ -8893,7 +8893,7 @@ const characters = [
                 "id": "mitarashi-anko-dual-pin",
                 "name": "Dual Pin",
                 "skillimage": "https://i.imgur.com/IZFaSKq.png",
-                "skilldescription": "Anko pins an enemy with her kunai, dealing 5 piercing physical damage. For 1 turn, the target cannot reduce incoming damage or become invulnerable, and takes 5 additional damage from affliction effects. This skill is replaced by Twin Snakes Mutual Death for 1 turn.",
+                "skilldescription": "Anko pins an enemy's hand to her own with a kunai, dealing 5 piercing physical damage. For 1 turn, the target cannot reduce incoming damage or become invulnerable and takes 5 additional damage from affliction effects. This skill is replaced by Twin Snakes Mutual Death for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -8981,7 +8981,7 @@ const characters = [
                 "id": "mitarashi-anko-hidden-shadow-snake-hand",
                 "name": "Hidden Shadow Snake Hand",
                 "skillimage": "https://i.imgur.com/7CtEQFV.png",
-                "skilldescription": "Anko unleashes a swarm of snakes from her sleeve, dealing 20 physical damage to an enemy. The target also takes 5 affliction damage each turn for the following 2 turns.",
+                "skilldescription": "Anko summons snakes from her sleeve, dealing 20 physical damage to an enemy. The target also takes 5 affliction damage each turn for the following 2 turns.",
                 "energy": [
                     "Ninjutsu",
                     "Random"
@@ -9025,7 +9025,7 @@ const characters = [
                 "id": "mitarashi-anko-quick-reflexes",
                 "name": "Quick Reflexes",
                 "skillimage": "https://i.imgur.com/aUjk9L3.png",
-                "skilldescription": "Anko swiftly evades incoming attacks, becoming invulnerable for 1 turn.",
+                "skilldescription": "Anko becomes invulnerable for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -9094,7 +9094,7 @@ const characters = [
         "passive": {
             "name": "Fair Fight",
             "icon": "https://i.imgur.com/71oZt5q.png",
-            "description": "Hayate deals 5 additional damage and ignores invulnerability when attacking the enemy directly opposite him on the battlefield.",
+            "description": "Hayate deals 5 additional damage to the enemy directly opposite him on the battlefield and ignores their invulnerability when attacking them.",
             "startApplyStatusToOppositeEnemy": {
                 "statusId": "gekko_hayate_fair_fight_mark",
                 "duration": 99,
@@ -9152,7 +9152,7 @@ const characters = [
                 "id": "gekko-hayate-dance-of-the-crescent-moon",
                 "name": "Dance of the Crescent Moon",
                 "skillimage": "https://i.imgur.com/w1OaCxF.png",
-                "skilldescription": "Hayate unleashes a series of deceptive sword strikes, dealing 30 physical damage to an enemy, increased by 10 for each Crescent Moon charge. Hayate also becomes invulnerable for 1 turn.",
+                "skilldescription": "Hayate and his shadow clones strike from different directions, dealing 30 physical damage to an enemy, increased by 10 for each Crescent Moon charge. Hayate also becomes invulnerable for 1 turn.",
                 "energy": [
                     "Genjutsu",
                     "Random"
@@ -9203,7 +9203,7 @@ const characters = [
                 "id": "gekko-hayate-eavesdrop",
                 "name": "Eavesdrop",
                 "skillimage": "https://i.imgur.com/e7fdZI6.png",
-                "skilldescription": "Hayate secretly prepares to intercept an attack, countering the first physical or chakra skill used against him for 1 turn. If a skill is countered, he gains 1 Crescent Moon charge.",
+                "skilldescription": "Hayate secretly prepares to intercept an attack, countering the first physical or chakra skill used against him for 1 turn. If a skill is countered, Hayate gains 1 Crescent Moon charge.",
                 "energy": [
                     "Genjutsu"
                 ],
@@ -9250,7 +9250,7 @@ const characters = [
                 "id": "gekko-hayate-backflip-dodge",
                 "name": "Backflip Dodge",
                 "skillimage": "https://i.imgur.com/c7o02Kj.png",
-                "skilldescription": "Hayate swiftly retreats from danger, becoming invulnerable for 1 turn.",
+                "skilldescription": "Hayate becomes invulnerable for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -9436,7 +9436,7 @@ const characters = [
         "passive": {
             "name": "Copy Ninja",
             "icon": "https://i.imgur.com/xg8yXfM.png",
-            "description": "When Sharingan Insight counters a non-unique skill, Kakashi copies it for 1 turn at a cost of 1 Random chakra."
+            "description": "Kakashi uses his Sharingan to copy enemy techniques. Whenever Sharingan Insight counters a non-unique skill, Kakashi copies it for 1 turn at a cost of 1 random chakra."
         },
         "skills": [
             {
@@ -9495,7 +9495,7 @@ const characters = [
                 "id": "hatake-kakashi-summoning-ninja-dogs",
                 "name": "Nin-Dogs Summoning",
                 "skillimage": "https://i.imgur.com/PFMVHdp.png",
-                "skilldescription": "Kakashi deals 20 physical damage to one enemy and stuns their Physical and Affliction skills for 1 turn. Nin-Dogs Summoning becomes Raikiri for 1 turn, costing 1 Ninjutsu and 1 Random chakra.",
+                "skilldescription": "Kakashi summons his ninken to restrain an enemy, dealing 20 physical damage and stunning their physical and affliction skills for 1 turn. This skill is replaced by Raikiri for 1 turn, costing 1 ninjutsu chakra and 1 random chakra.",
                 "energy": [
                     "Ninjutsu"
                 ],
@@ -9560,7 +9560,7 @@ const characters = [
                 "id": "hatake-kakashi-earth-style-headhunter-jutsu",
                 "name": "Earth Style: Headhunter Jutsu",
                 "skillimage": "https://i.imgur.com/m9r8Dpo.png",
-                "skilldescription": "Kakashi deals 20 physical damage to one enemy and stuns their Chakra and Strategic skills for 1 turn. This skill becomes Raikiri for 1 turn, costing 1 Taijutsu and 1 Random chakra.",
+                "skilldescription": "Kakashi pulls an enemy into the ground, dealing 20 physical damage and stunning their chakra and strategic skills for 1 turn. This skill is replaced by Raikiri for 1 turn, costing 1 taijutsu chakra and 1 random chakra.",
                 "energy": [
                     "Taijutsu"
                 ],
@@ -9620,7 +9620,7 @@ const characters = [
                 "id": "hatake-kakashi-defender",
                 "name": "Defender",
                 "skillimage": "https://i.imgur.com/kB9dl7E.png",
-                "skilldescription": "Kakashi defends the mission, becoming invulnerable for 1 turn.",
+                "skilldescription": "Kakashi becomes invulnerable for 1 turn.",
                 "energy": [
                     "Random"
                 ],
@@ -9649,7 +9649,7 @@ const characters = [
                 "id": "hatake-kakashi-raikiri",
                 "name": "Raikiri",
                 "skillimage": "https://i.imgur.com/CVE7tBQ.png",
-                "skilldescription": "Kakashi deals 45 piercing Chakra damage to one enemy.",
+                "skilldescription": "Kakashi strikes an enemy with lightning chakra, dealing 45 piercing chakra damage.",
                 "energy": [
                     "Ninjutsu",
                     "Taijutsu"
@@ -10437,7 +10437,7 @@ const characters = [
                 "id": "baki-flak-jacket",
                 "name": "Flak Jacket",
                 "skillimage": "https://i.imgur.com/LLtxU8O.png",
-                "skilldescription": "Baki reinforces his defenses, gaining 50 destructible defense for 4 turns. While this defense remains, he ignores enemy non-damage effects. Enemies who use a physical or chakra skill on Baki during this time permanently have the execution threshold of No Witnesses increased by 5 against them.",
+                "skilldescription": "Baki reinforces his defenses, gaining 50 destructible defense for 4 turns. While this defense remains, Baki ignores enemy non-damage effects. Whenever an enemy uses a physical or chakra skill on Baki during this time, the execution threshold of No Witnesses against that enemy is permanently increased by 5.",
                 "energy": [
                     "Random",
                     "Random"
@@ -10490,7 +10490,7 @@ const characters = [
                 "id": "baki-baki-teleportation",
                 "name": "Baki Teleportation",
                 "skillimage": "https://i.imgur.com/UxdiVF7.png",
-                "skilldescription": "Baki swiftly evades incoming attacks, becoming invulnerable for 1 turn.",
+                "skilldescription": "Baki becomes invulnerable for 1 turn.",
                 "energy": [
                     "Random"
                 ],

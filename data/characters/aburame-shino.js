@@ -4,14 +4,14 @@ module.exports = {
     characterdeescription: 'A quiet and observant genin of the Aburame clan, Shino fights alongside the parasitic kikaichū insects that inhabit his body and feed on chakra. His calculated approach to combat allows him to overwhelm opponents before they realize the danger they are in.',
     passive: {
         name: 'Kikaichu Insects', icon: 'https://i.imgur.com/DTkIRmc.png',
-        description: 'Shino is immune to chakra removal and stealing.',
+        description: 'Shino is immune to chakra removal and chakra stealing.',
         immuneToChakraRemovalAndStealing: true,
     },
     skills: [
         {
             id: 'aburame-shino-female-bug', name: 'Female Bug',
             skillimage: 'https://i.imgur.com/NZvHesR.png',
-            skilldescription: 'Shino permanently marks one enemy not already affected by Female Bug. Whenever that enemy uses a skill that costs chakra, they take 5 affliction damage for each chakra spent. Only one enemy can be marked at a time. This effect ends when Shino dies.',
+            skilldescription: 'Shino plants a female insect on an enemy not already affected by this skill, permanently marking them. Whenever that enemy uses a skill that costs chakra, they take 5 affliction damage for each chakra spent. Only one enemy can be marked at a time. This effect ends if Shino dies.',
             energy: [], target: 'single-enemy', targetCondition: { missingStatusId: 'aburame_shino_female_bug' }, damage: 0, cooldown: 0,
             classes: ['Affliction', 'Instant'],
             effects: [
@@ -32,7 +32,7 @@ module.exports = {
         {
             id: 'aburame-shino-chakra-leach', name: 'Chakra Leech',
             skillimage: 'https://i.imgur.com/uZIMY17.png',
-            skilldescription: 'This skill has a starting cooldown of 1. Shino steals 1 chakra from an enemy. If the target is affected by Female Bug, Shino also reduces their non-affliction damage by 15 for 1 turn. If the target is affected by Infestation, they also take 10 affliction damage.',
+            skilldescription: 'Shino sends his insects to steal 1 chakra from an enemy. If the target is affected by Female Bug, their non-affliction damage is reduced by 15 for 1 turn. If the target is affected by Infestation, they also take 10 affliction damage. This skill has a starting cooldown of 1.',
             energy: ['Bloodline'], target: 'single-enemy', damage: 0, cooldown: 1,
             startingCooldown: 1, classes: ['Affliction', 'Instant'],
             effects: [
@@ -52,7 +52,7 @@ module.exports = {
         {
             id: 'aburame-shino-infestation', name: 'Infestation',
             skillimage: 'https://i.imgur.com/vPf2DKk.png',
-            skilldescription: 'Shino infests one enemy who is not already affected by Infestation. That enemy takes 10 affliction damage on the first turn, then 5 affliction damage each turn until Shino dies. If they are affected by Female Bug, they also deal 5 less non-affliction damage.',
+            skilldescription: 'Shino infests an enemy not already affected by this skill with his insects, dealing 10 affliction damage on the first turn and 5 affliction damage each turn thereafter until Shino dies. While affected by Female Bug, the target also deals 5 less non-affliction damage.',
             energy: ['Random'], target: 'single-enemy', targetCondition: { missingStatusId: 'aburame_shino_infestation' }, damage: 0, cooldown: 1,
             classes: ['Affliction', 'Instant'],
             effects: [

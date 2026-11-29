@@ -9,7 +9,7 @@ module.exports = {
             "id": "tsunade-heavenly-foot-of-pain",
             "name": "Heavenly Foot of Pain",
             "skillimage": "https://i.imgur.com/WsQqTzq.png",
-            "skilldescription": "Tsunade deals 30 physical damage to an enemy and stuns their physical and strategic skills for 1 turn.",
+            "skilldescription": "Tsunade delivers a chakra-enhanced kick, dealing 30 physical damage to an enemy and stunning their physical and strategic skills for 1 turn.",
             "energy": [
                 "Taijutsu",
                 "Random"
@@ -60,7 +60,7 @@ module.exports = {
             "id": "tsunade-creation-rebirth",
             "name": "Creation Rebirth",
             "skillimage": "https://i.imgur.com/3YgTzPb.png",
-            "skilldescription": "Tsunade cleanses and fully heals.",
+            "skilldescription": "Tsunade releases her stored chakra to regenerate her wounds, cleansing herself of harmful effects and healing 100 health.",
             "energy": [
                 "Ninjutsu",
                 "Ninjutsu"
@@ -88,7 +88,7 @@ module.exports = {
             "id": "tsunade-major-summoning-katsuyu",
             "name": "Major Summoning: Katsuyu",
             "skillimage": "https://i.imgur.com/8TyBKuJ.png",
-            "skilldescription": "Tsunade heals all team members for 45 hp. Permanently, the targets will heal 5 hp each turn, and this skill will be replaced by Slug Division. This skill ends if Tsunade dies.",
+            "skilldescription": "Tsunade summons Katsuyu to heal all allies for 45 health. All allies then heal 5 health each turn permanently, and this skill is replaced by Slug Division. This effect ends if Tsunade dies.",
             "energy": [
                 "Bloodline",
                 "Ninjutsu",
@@ -166,7 +166,7 @@ module.exports = {
             "id": "tsunade-slug-division",
             "name": "Slug Division",
             "skillimage": "https://i.imgur.com/Xu8eRCT.png",
-            "skilldescription": "Tsunade heals all team members 10 hp and grants them 20 permanent affliction mitigation.\n",
+            "skilldescription": "Katsuyu divides into smaller slugs, healing all allies for 10 health and granting them 20 permanent affliction defense, which absorbs affliction damage.",
             "energy": [
                 "Ninjutsu"
             ],
@@ -201,7 +201,7 @@ module.exports = {
     "passive": {
         "name": "Legendary Sannin",
         "icon": "https://i.imgur.com/omzl1xF.png",
-        "description": "When an allied Major Summoning skill is used, this character becomes invulnerable for 1 turn.",
+        "description": "Whenever Tsunade or an ally uses a Major Summoning skill, Tsunade becomes invulnerable for 1 turn.",
         "rules": [
             {
                 "when": {

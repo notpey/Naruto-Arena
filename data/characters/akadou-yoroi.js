@@ -8,7 +8,7 @@ module.exports = {
     "passive": {
         "name": "Close Quarters",
         "icon": "https://i.imgur.com/MUx03Dx.png",
-        "description": "Yoroi's chakra-absorbing abilities grant him Lifesteal, healing him based on damage dealt.",
+        "description": "Yoroi's chakra-absorbing abilities grant him Lifesteal, healing him for 100% of the damage he deals.",
         "lifestealPercent": 100
     },
     "skills": [
@@ -44,7 +44,7 @@ module.exports = {
             "id": "akadou-yoroi-energy-drain",
             "name": "Energy Drain",
             "skillimage": "https://i.imgur.com/5WXWl5W.png",
-            "skilldescription": "Yoroi strikes an enemy, dealing 20 physical damage. While enhanced by Chakra and Life Absorption, this skill also steals 1 chakra from the target.",
+            "skilldescription": "Yoroi strikes an enemy, dealing 20 physical damage. During Chakra and Life Absorption, this skill also steals 1 chakra from the target.",
             "energy": [
                 "Taijutsu"
             ],
@@ -76,7 +76,7 @@ module.exports = {
             "id": "akadou-yoroi-draining-assault",
             "name": "Draining Assault",
             "skillimage": "https://i.imgur.com/F4ymMEe.png",
-            "skilldescription": "Yoroi continuously drains an enemy, dealing 15 physical damage each turn for 3 turns. While enhanced by Chakra and Life Absorption, this skill also steals 1 chakra from the target each turn.",
+            "skilldescription": "Yoroi continuously drains an enemy, dealing 15 physical damage each turn for 3 turns. During Chakra and Life Absorption, this skill also steals 1 chakra from the target each turn.",
             "energy": [
                 "Taijutsu",
                 "Random",
@@ -116,7 +116,7 @@ module.exports = {
             "id": "akadou-yoroi-chakra-block",
             "name": "Chakra Block",
             "skillimage": "https://i.imgur.com/MNnA4mF.png",
-            "skilldescription": "Yoroi uses his chakra to defend himself, becoming invulnerable for 1 turn.",
+            "skilldescription": "Yoroi becomes invulnerable for 1 turn.",
             "energy": [
                 "Random"
             ],

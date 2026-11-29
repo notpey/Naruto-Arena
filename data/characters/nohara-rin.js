@@ -15,14 +15,14 @@ module.exports = {
     passive: {
         name: 'Caretaker',
         icon: 'https://i.imgur.com/dRvfEpT.png',
-        description: "Rin's skills heal an additional 5 health if the target has 50 health or less.",
+        description: "Rin tends to injured allies. Her skills heal an additional 5 health if the target has 50 health or less.",
         healBonusWhenTargetHpAtMost: { threshold: 50, amount: 5 },
     },
     skills: [
         {
             id: 'nohara-rin-pit-trap', name: 'Pit Trap',
             skillimage: 'https://i.imgur.com/up1Gi06.png',
-            skilldescription: 'Rin places an invisible trap on an enemy. At the end of their turn, the trap deals 15 piercing physical damage. If that enemy uses a physical skill this turn, the trap deals 10 additional damage. Rin has 10 damage reduction during this skill.',
+            skilldescription: 'Rin sets an invisible trap on an enemy, dealing 15 piercing physical damage at the end of their turn. If the enemy uses a physical skill during this turn, the trap deals 10 additional damage. Rin gains 10 damage reduction during this skill.',
             energy: ['Genjutsu'], target: 'single-enemy', damage: 0, cooldown: 0,
             classes: ['Physical', 'Instant'],
             effects: [
@@ -49,7 +49,7 @@ module.exports = {
         {
             id: 'nohara-rin-healing-touch', name: 'Healing Touch',
             skillimage: 'https://i.imgur.com/Hywvj4g.png',
-            skilldescription: 'Rin heals an ally for 20 health and removes enemy afflictions from them.',
+            skilldescription: 'Rin treats an ally\'s injuries, healing them for 20 health and removing enemy afflictions from them.',
             energy: ['Ninjutsu'], target: 'single-ally', damage: 0, cooldown: 0,
             classes: ['Strategic', 'Instant'],
             effects: [
@@ -60,7 +60,7 @@ module.exports = {
         {
             id: 'nohara-rin-medical-kit', name: 'Medical Kit',
             skillimage: 'https://i.imgur.com/gfTD7t7.png',
-            skilldescription: 'Rin heals an ally for 10 health each turn for 3 turns. Whenever that ally uses a physical or chakra skill during this time, they heal an additional 10 health.',
+            skilldescription: 'Rin treats an ally with her medical kit, healing them for 10 health each turn for 3 turns. Whenever the ally uses a physical or chakra skill during this time, they heal an additional 10 health.',
             energy: ['Random', 'Random'], target: 'single-ally', damage: 0, cooldown: 3,
             classes: ['Strategic', 'Instant'],
             effects: [{ type: 'apply_status', statusId: 'nohara_rin_medical_kit', duration: 3, scope: 'target', metadata: {

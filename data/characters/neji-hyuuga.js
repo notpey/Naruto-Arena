@@ -7,14 +7,14 @@ module.exports = {
     "passive": {
         "name": "Neji's Byakugan",
         "icon": "https://i.imgur.com/ymCAsBc.png",
-        "description": "Neji's skills cannot be countered."
+        "description": "Neji uses his Byakugan to anticipate his enemies. His skills cannot be countered."
     },
     "skills": [
         {
             "id": "neji-hyuuga-neji-gentle-fist",
             "name": "Neji Gentle Fist",
             "skillimage": "https://i.imgur.com/g2Ognpk.png",
-            "skilldescription": "Neji deals 20 physical damage to one enemy for 2 turns. During this time, Eight Trigram Sixty-Four Palm will cost 1 Taijutsu, 1 Random chakra.",
+            "skilldescription": "Neji strikes an enemy's chakra points, dealing 20 physical damage each turn for 2 turns. During this time, Eight Trigram Sixty-Four Palm costs 1 taijutsu chakra and 1 random chakra.",
             "energy": [
                 "Taijutsu",
                 "Random"
@@ -70,7 +70,7 @@ module.exports = {
             "id": "neji-hyuuga-eight-trigrams-revolving-heaven",
             "name": "Eight Trigram Heavenly Spin",
             "skillimage": "https://i.imgur.com/ia1mLNZ.png",
-            "skilldescription": "Neji deals 15 physical damage to all enemies and becomes invulnerable for 1 turn. During this time, Eight Trigram Sixty-Four Palm will cost 1 Bloodline, 1 Random chakra.",
+            "skilldescription": "Neji rotates while releasing chakra, dealing 15 physical damage to all enemies and becoming invulnerable for 1 turn. During this time, Eight Trigram Sixty-Four Palm costs 1 bloodline chakra and 1 random chakra.",
             "energy": [
                 "Bloodline"
             ],
@@ -113,7 +113,7 @@ module.exports = {
             "id": "neji-hyuuga-eight-trigrams-sixty-four-palms",
             "name": "Eight Trigram Sixty-Four Palm",
             "skillimage": "https://i.imgur.com/DvRAukA.png",
-            "skilldescription": "Neji deals 35 physical damage to one enemy and removes 1 random chakra.",
+            "skilldescription": "Neji unleashes a series of Gentle Fist strikes, dealing 35 physical damage to an enemy and removing 1 random chakra.",
             "energy": [
                 "Taijutsu",
                 "Bloodline"

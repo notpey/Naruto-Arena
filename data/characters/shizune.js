@@ -9,7 +9,7 @@ module.exports = {
             "id": "shizune-prepared-needle-shot",
             "name": "Prepared Needle Shot",
             "skillimage": "https://i.imgur.com/eOiK0aq.png",
-            "skilldescription": "Shizune deals 15 physical damage to an enemy.",
+            "skilldescription": "Shizune fires a senbon at an enemy, dealing 15 physical damage.",
             "energy": [
                 "Random"
             ],
@@ -31,7 +31,7 @@ module.exports = {
             "id": "shizune-poison-mist",
             "name": "Poison Mist",
             "skillimage": "https://i.imgur.com/B8hT2h4.png",
-            "skilldescription": "Shizune deals 10 affliction damage to an enemy each turn, for 3 turns. This skill cannot be used on an enemy already affected by it.",
+            "skilldescription": "Shizune exhales a cloud of poison, dealing 10 affliction damage to an enemy each turn for 3 turns. This skill cannot target an enemy already affected by it.",
             "energy": [
                 "Random"
             ],
@@ -66,7 +66,7 @@ module.exports = {
             "id": "shizune-healing-resuscitation-regeneration",
             "name": "Healing Resuscitation Regeneration",
             "skillimage": "https://i.imgur.com/cN6bTIJ.png",
-            "skilldescription": "Shizune removes afflictions from an ally and heals them for 35 hp.",
+            "skilldescription": "Shizune uses medical ninjutsu to remove enemy afflictions from an ally and heal them for 35 health.",
             "energy": [
                 "Random",
                 "Random"
@@ -125,7 +125,7 @@ module.exports = {
     "passive": {
         "name": "Tonton Assist!",
         "icon": "https://i.imgur.com/fvWfMDN.png",
-        "description": "Each turn, Tonton will target a random enemy. Any ally that uses a skill on them will be healed 5 hp. This skill has a 10% chance of targetting no enemy each turn.",
+        "description": "Tonton marks a random enemy at the start of each of Shizune's team's turns. Whenever Shizune or an ally uses a skill on that enemy during the turn, they heal 5 health. Each turn, there is a 10% chance that Tonton marks no enemy. This effect ends if Shizune dies.",
         "rules": [
             {
                 "when": {

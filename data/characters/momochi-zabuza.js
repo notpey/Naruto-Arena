@@ -8,7 +8,7 @@ module.exports = {
     "passive": {
         "name": "Silent Killing",
         "icon": "https://i.imgur.com/9eJkbJa.png",
-        "description": "Zabuza's skills ignore invulnerability and deal 5 additional damage to invulnerable targets."
+        "description": "Zabuza relies on his silent killing techniques. His skills ignore invulnerability and deal 5 additional damage to invulnerable enemies."
     },
     "startStatuses": [
         {
@@ -30,7 +30,7 @@ module.exports = {
             "id": "momochi-zabuza-kubikiribocho",
             "name": "Kubikiribōchō",
             "skillimage": "https://i.imgur.com/aZfxDVs.png",
-            "skilldescription": "Zabuza deals 30 physical damage to one enemy. During Hidden Mist Technique, this skill deals 10 additional damage.",
+            "skilldescription": "Zabuza swings his massive blade, dealing 30 physical damage to an enemy. During Hidden Mist Technique, this skill deals 10 additional damage.",
             "energy": [
                 "Taijutsu",
                 "Random"
@@ -54,7 +54,7 @@ module.exports = {
             "id": "momochi-zabuza-water-prison-technique",
             "name": "Water Prison Technique",
             "skillimage": "https://i.imgur.com/dT988nl.png",
-            "skilldescription": "Zabuza stuns one enemy's physical and chakra skills for 2 turns. During this time, the target is invulnerable to both allied and enemy skills.",
+            "skilldescription": "Zabuza traps an enemy in a sphere of water, stunning their physical and chakra skills for 2 turns. During this time, the target is invulnerable to both allied and enemy skills.",
             "energy": [
                 "Ninjutsu",
                 "Random"
@@ -92,7 +92,7 @@ module.exports = {
             "id": "momochi-zabuza-hidden-mist-technique",
             "name": "Hidden Mist Technique",
             "skillimage": "https://i.imgur.com/IkZwEbi.png",
-            "skilldescription": "For 2 turns, all enemies' Physical and Chakra skills cost 1 additional random chakra, Zabuza gains 5 damage reduction, and Kubikiribōchō deals 10 additional damage. This skill ends if Zabuza dies.",
+            "skilldescription": "Zabuza shrouds the battlefield in mist for 2 turns, increasing the cost of all enemies' physical and chakra skills by 1 random chakra. During this time, Zabuza gains 5 damage reduction and Kubikiribōchō deals 10 additional damage. This effect ends if Zabuza dies.",
             "energy": [
                 "Genjutsu"
             ],

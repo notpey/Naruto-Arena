@@ -17,7 +17,7 @@
     "passive": {
         "name": "Heightened Senses",
         "icon": "https://i.imgur.com/0ctBe2q.png",
-        "description": "Kiba can see invisible enemy skills.",
+        "description": "Kiba uses his heightened senses to reveal invisible enemy skills.",
         "revealInvisibleSkills": true
     },
     "skills": [
@@ -25,7 +25,7 @@
             "id": "inuzuka-kiba-dynamic-air-marking",
             "name": "Dynamic Air Marking",
             "skillimage": "https://i.imgur.com/ImizG0d.png",
-            "skilldescription": "Kiba marks an enemy for 4 turns. During this time, they cannot reduce incoming damage or become invulnerable, and their counter effects are ignored. This skill cannot be used on an enemy already affected by it.",
+            "skilldescription": "Kiba tracks an enemy by scent, marking them for 4 turns, preventing them from reducing incoming damage or becoming invulnerable. During this time, their counter effects are ignored. This skill cannot target an enemy already affected by it.",
             "energy": [],
             "target": "single-enemy",
             "damage": 0,
@@ -59,7 +59,7 @@
             "id": "inuzuka-kiba-garouga",
             "name": "Garouga",
             "skillimage": "https://i.imgur.com/2zAwPJv.png",
-            "skilldescription": "Kiba deals 30 physical damage to one enemy. If they are affected by Dynamic Air Marking, Garouga costs 1 less random chakra for 1 turn.",
+            "skilldescription": "Kiba charges an enemy with a spinning attack, dealing 30 physical damage. If the target is affected by Dynamic Air Marking, this skill costs 1 less random chakra for 1 turn.",
             "energy": [
                 "Taijutsu",
                 "Random"
@@ -104,7 +104,7 @@
             "id": "inuzuka-kiba-double-headed-wolf",
             "name": "Double Headed Wolf",
             "skillimage": "https://i.imgur.com/rfOPouH.png",
-            "skilldescription": "Kiba and all allies become invulnerable to enemy physical skills for 1 turn. The following turn, Garouga is replaced by Double Garouga.",
+            "skilldescription": "Kiba assumes his two-headed wolf form, making himself and all allies invulnerable to enemy physical skills for 1 turn. On the following turn, Garouga is replaced by Double Garouga.",
             "energy": [
                 "Bloodline"
             ],
@@ -178,7 +178,7 @@
             "name": "Double Garouga",
             "hiddenFromSelectionViewer": true,
             "skillimage": "https://i.imgur.com/jLD3s0g.png",
-            "skilldescription": "Kiba deals 30 physical damage to one enemy and 30 physical damage to a different random enemy. If either is affected by Dynamic Air Marking, Garouga costs 1 less random chakra for 1 turn.",
+            "skilldescription": "Kiba unleashes a spinning assault, dealing 30 physical damage to an enemy and 30 physical damage to a different random enemy. If either target is affected by Dynamic Air Marking, Garouga costs 1 less random chakra for 1 turn.",
             "energy": [
                 "Taijutsu",
                 "Random"
@@ -261,7 +261,7 @@
             "passive": {
                 "name": "Kikaichu Insects",
                 "icon": "https://i.imgur.com/DTkIRmc.png",
-                "description": "Shino is immune to chakra removal and stealing.",
+                "description": "Shino is immune to chakra removal and chakra stealing.",
                 "immuneToChakraRemovalAndStealing": true
             },
             "skills": [
@@ -269,7 +269,7 @@
                     "id": "aburame-shino-female-bug",
                     "name": "Female Bug",
                     "skillimage": "https://i.imgur.com/NZvHesR.png",
-                    "skilldescription": "Shino permanently marks one enemy not already affected by Female Bug. Whenever that enemy uses a skill that costs chakra, they take 5 affliction damage for each chakra spent. Only one enemy can be marked at a time. This effect ends when Shino dies.",
+                    "skilldescription": "Shino plants a female insect on an enemy not already affected by this skill, permanently marking them. Whenever that enemy uses a skill that costs chakra, they take 5 affliction damage for each chakra spent. Only one enemy can be marked at a time. This effect ends if Shino dies.",
                     "energy": [],
                     "target": "single-enemy",
                     "targetCondition": {
@@ -337,7 +337,7 @@
                     "id": "aburame-shino-chakra-leach",
                     "name": "Chakra Leech",
                     "skillimage": "https://i.imgur.com/uZIMY17.png",
-                    "skilldescription": "This skill has a starting cooldown of 1. Shino steals 1 chakra from an enemy. If the target is affected by Female Bug, Shino also reduces their non-affliction damage by 15 for 1 turn. If the target is affected by Infestation, they also take 10 affliction damage.",
+                    "skilldescription": "Shino sends his insects to steal 1 chakra from an enemy. If the target is affected by Female Bug, their non-affliction damage is reduced by 15 for 1 turn. If the target is affected by Infestation, they also take 10 affliction damage. This skill has a starting cooldown of 1.",
                     "energy": [
                         "Bloodline"
                     ],
@@ -394,7 +394,7 @@
                     "id": "aburame-shino-infestation",
                     "name": "Infestation",
                     "skillimage": "https://i.imgur.com/vPf2DKk.png",
-                    "skilldescription": "Shino infests one enemy who is not already affected by Infestation. That enemy takes 10 affliction damage on the first turn, then 5 affliction damage each turn until Shino dies. If they are affected by Female Bug, they also deal 5 less non-affliction damage.",
+                    "skilldescription": "Shino infests an enemy not already affected by this skill with his insects, dealing 10 affliction damage on the first turn and 5 affliction damage each turn thereafter until Shino dies. While affected by Female Bug, the target also deals 5 less non-affliction damage.",
                     "energy": [
                         "Random"
                     ],
@@ -495,7 +495,7 @@
             "passive": {
                 "name": "Shy Byakugan",
                 "icon": "https://i.imgur.com/G3R99oG.png",
-                "description": "After 4 turns, Hinata awakens her Byakugan, permanently enhancing her skills. This effect activates early if an ally falls below 50 health.",
+                "description": "After 4 turns, Hinata awakens her Byakugan, permanently removing the cooldown of Hinata Gentle Fist and unlocking Eight Trigrams 64 Palms. This effect activates early if an ally falls below 50 health.",
                 "awakening": {
                     "statusId": "hyuuga_hinata_shy_byakugan_awakened",
                     "afterOwnerTurns": 4,
@@ -519,7 +519,7 @@
                     "id": "hyuuga-hinata-hinata-gentle-fist",
                     "name": "Hinata Gentle Fist",
                     "skillimage": "https://i.imgur.com/ViRXQMp.png",
-                    "skilldescription": "Hinata deals 15 physical damage to an enemy and reduces their non-affliction damage by 10 for 1 turn. While Shy Byakugan is active, this skill has no cooldown.",
+                    "skilldescription": "Hinata strikes an enemy's chakra points, dealing 15 physical damage and reducing their non-affliction damage by 10 for 1 turn. While Shy Byakugan is active, this skill has no cooldown.",
                     "energy": [
                         "Random"
                     ],
@@ -554,7 +554,7 @@
                     "id": "hyuuga-hinata-eight-trigrams-64-palms",
                     "name": "Eight Trigrams 64 Palms",
                     "skillimage": "https://i.imgur.com/ADoVhoI.png",
-                    "skilldescription": "Requires Shy Byakugan. Hinata deals 5 physical damage to all enemies, heals all allies for 5 health, and gives all allies 5 damage reduction for 1 turn. This skill's damage and healing are increased by 5 for 1 turn after use.",
+                    "skilldescription": "Hinata releases streams of chakra from her palms, dealing 5 physical damage to all enemies, healing all allies for 5 health, and granting all allies 5 damage reduction for 1 turn. This skill deals 5 additional damage and heals 5 additional health for 1 turn after use. Requires Shy Byakugan.",
                     "energy": [
                         "Ninjutsu"
                     ],
@@ -612,7 +612,7 @@
                     "id": "hyuuga-hinata-secret-ointment",
                     "name": "Secret Ointment",
                     "skillimage": "https://i.imgur.com/8y7PIEz.png",
-                    "skilldescription": "Hinata applies a healing ointment to herself or an ally, restoring 5 health each turn for 4 turns. During this time, all other healing received by the target is increased by 5. This effect cannot be reapplied while active.",
+                    "skilldescription": "Hinata applies a healing ointment to herself or an ally, healing the target for 5 health each turn for 4 turns. During this time, all other healing received by the target is increased by 5. This effect cannot be reapplied while active.",
                     "energy": [
                         "Random"
                     ],
@@ -688,7 +688,7 @@
             "passive": {
                 "name": "Ninja Tactics, for Dummies",
                 "icon": "https://i.imgur.com/e7udnLJ.png",
-                "description": "At the start of the battle, Shikamaru secretly marks a random enemy.",
+                "description": "Shikamaru anticipates his enemies' movements, secretly marking a random enemy at the start of the battle. Shadow-Neck Bind and Shadow Imitation affect that enemy.",
                 "startApplyStatusToRandomEnemy": {
                     "statusId": "nara_shikamaru_ninja_tactics_mark",
                     "duration": 99,
@@ -707,7 +707,7 @@
                     "id": "nara-shikamaru-meditate",
                     "name": "Meditate",
                     "skillimage": "https://i.imgur.com/fglmxM1.png",
-                    "skilldescription": "Shikamaru studies an enemy's movements, marking them with Meditate for 5 turns. This skill cannot target an enemy already marked by Meditate or Ninja Tactics, for Dummies. The effect ends if Shikamaru dies.",
+                    "skilldescription": "Shikamaru studies an enemy's movements, marking them with Meditate for 5 turns. This skill cannot target an enemy already marked by Meditate or Ninja Tactics, for Dummies. This effect ends if Shikamaru dies.",
                     "energy": [],
                     "target": "single-enemy",
                     "damage": 0,
@@ -741,7 +741,7 @@
                     "id": "nara-shikamaru-shadow-neck-bind",
                     "name": "Shadow-Neck Bind",
                     "skillimage": "https://i.imgur.com/ZQXKyPQ.png",
-                    "skilldescription": "Shikamaru constricts his enemies with shadows, dealing 15 physical damage to all enemies marked by Meditate or his passive each turn for 2 turns. During this time, affected enemies cannot reduce incoming damage or become invulnerable.",
+                    "skilldescription": "Shikamaru constricts his enemies with shadows, dealing 15 physical damage to all enemies marked by Meditate or Ninja Tactics, for Dummies each turn for 2 turns. During this time, affected enemies cannot reduce incoming damage or become invulnerable.",
                     "energy": [
                         "Genjutsu"
                     ],
@@ -785,7 +785,7 @@
                     "id": "nara-shikamaru-shadow-imitation",
                     "name": "Shadow Imitation",
                     "skillimage": "https://i.imgur.com/jlKHCbs.png",
-                    "skilldescription": "Shikamaru binds his enemies with their own shadows, stunning the physical and chakra skills of all enemies marked by Meditate or his passive for 2 turns.",
+                    "skilldescription": "Shikamaru binds his enemies with their own shadows, stunning the physical and chakra skills of all enemies marked by Meditate or Ninja Tactics, for Dummies for 2 turns.",
                     "energy": [
                         "Bloodline",
                         "Genjutsu"
@@ -826,7 +826,7 @@
                     "id": "nara-shikamaru-shikamaru-hide",
                     "name": "Shikamaru Hide",
                     "skillimage": "https://i.imgur.com/ZtXnC52.png",
-                    "skilldescription": "Shikamaru conceals himself in the shadows, becoming invulnerable for 1 turn.",
+                    "skilldescription": "Shikamaru becomes invulnerable for 1 turn.",
                     "energy": [
                         "Random"
                     ],
@@ -866,7 +866,7 @@
                 "passive": {
                         "name": "Butterfly Mode",
                         "icon": "https://i.imgur.com/wP5h73A.png",
-                        "description": "After consuming all 3 Akimichi Pills, Chouji enters Butterfly Mode, permanently replacing his skills. During this time, he ignores enemy non-damage effects and gains 10 damage reduction that cannot be pierced."
+                        "description": "After consuming all 3 Akimichi Pills, Chouji enters Butterfly Mode, permanently replacing his skills. During Butterfly Mode, Chouji ignores enemy non-damage effects and gains 10 damage reduction that piercing damage cannot ignore."
                 },
                 "skills": [
                         {
@@ -1019,7 +1019,7 @@
                                 "id": "akimichi-chouji-snack-time",
                                 "name": "Snack Time!",
                                 "skillimage": "https://i.imgur.com/VilAysj.png",
-                                "skilldescription": "Chouji takes a moment to enjoy his favorite snacks, becoming invulnerable for 1 turn.",
+                                "skilldescription": "Chouji becomes invulnerable for 1 turn.",
                                 "energy": [
                                         "Random"
                                 ],
@@ -1050,7 +1050,7 @@
                                 "hiddenFromSelectionViewer": true,
                                 "useBaseSkillCooldown": true,
                                 "skillimage": "https://i.imgur.com/moJAxL6.png",
-                                "skilldescription": "Chouji concentrates his strength into a devastating strike, dealing 50 physical damage to an enemy. If this skill kills the target, Chouji heals 10 health.",
+                                "skilldescription": "Chouji concentrates his strength into a strike, dealing 50 physical damage to an enemy. If this skill kills the target, Chouji heals 10 health.",
                                 "energy": [
                                         "Taijutsu"
                                 ],
@@ -1076,7 +1076,7 @@
                                 "hiddenFromSelectionViewer": true,
                                 "useBaseSkillCooldown": true,
                                 "skillimage": "https://i.imgur.com/xnrPRos.png",
-                                "skilldescription": "Chouji moves with incredible speed, dealing 40 physical damage to an enemy and becoming invulnerable for 1 turn. For 1 turn, Butterfly Finale deals 10 additional damage to that enemy.",
+                                "skilldescription": "Chouji strikes an enemy at high speed, dealing 40 physical damage and becoming invulnerable for 1 turn. For 1 turn, Butterfly Finale deals 10 additional damage to that enemy.",
                                 "energy": [
                                         "Bloodline"
                                 ],

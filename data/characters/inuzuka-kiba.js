@@ -6,14 +6,14 @@ module.exports = {
     characterdeescription: 'A headstrong and competitive genin of Team 8, Kiba relies on the Inuzuka clan\'s heightened senses and ferocious fighting techniques to overwhelm his opponents. Confident in his abilities and eager to prove his strength, he charges into battle with reckless enthusiasm.',
     passive: {
         name: 'Heightened Senses', icon: 'https://i.imgur.com/0ctBe2q.png',
-        description: 'Kiba can see invisible enemy skills.',
+        description: 'Kiba uses his heightened senses to reveal invisible enemy skills.',
         revealInvisibleSkills: true,
     },
     skills: [
         {
             id: 'inuzuka-kiba-dynamic-air-marking', name: 'Dynamic Air Marking',
             skillimage: 'https://i.imgur.com/ImizG0d.png',
-            skilldescription: 'Kiba marks an enemy for 4 turns. During this time, they cannot reduce incoming damage or become invulnerable, and their counter effects are ignored. This skill cannot be used on an enemy already affected by it.',
+            skilldescription: 'Kiba tracks an enemy by scent, marking them for 4 turns, preventing them from reducing incoming damage or becoming invulnerable. During this time, their counter effects are ignored. This skill cannot target an enemy already affected by it.',
             energy: [], target: 'single-enemy', damage: 0, cooldown: 0,
             classes: ['Strategic', 'Instant', 'Unique'],
             targetCondition: { missingStatusId: 'inuzuka_kiba_dynamic_air_marking' },
@@ -29,7 +29,7 @@ module.exports = {
         {
             id: 'inuzuka-kiba-garouga', name: 'Garouga',
             skillimage: 'https://i.imgur.com/2zAwPJv.png',
-            skilldescription: 'Kiba deals 30 physical damage to one enemy. If they are affected by Dynamic Air Marking, Garouga costs 1 less random chakra for 1 turn.',
+            skilldescription: 'Kiba charges an enemy with a spinning attack, dealing 30 physical damage. If the target is affected by Dynamic Air Marking, this skill costs 1 less random chakra for 1 turn.',
             energy: ['Taijutsu', 'Random'], target: 'single-enemy', damage: 0, cooldown: 0,
             classes: ['Physical', 'Instant'],
             effects: [
@@ -50,7 +50,7 @@ module.exports = {
         {
             id: 'inuzuka-kiba-double-headed-wolf', name: 'Double Headed Wolf',
             skillimage: 'https://i.imgur.com/rfOPouH.png',
-            skilldescription: 'Kiba and all allies become invulnerable to enemy physical skills for 1 turn. The following turn, Garouga is replaced by Double Garouga.',
+            skilldescription: 'Kiba assumes his two-headed wolf form, making himself and all allies invulnerable to enemy physical skills for 1 turn. On the following turn, Garouga is replaced by Double Garouga.',
             energy: ['Bloodline'], target: 'all-allies', damage: 0, cooldown: 3,
             classes: ['Strategic', 'Instant'],
             effects: [
@@ -88,7 +88,7 @@ module.exports = {
             id: 'inuzuka-kiba-double-garouga', name: 'Double Garouga',
             hiddenFromSelectionViewer: true,
             skillimage: 'https://i.imgur.com/jLD3s0g.png',
-            skilldescription: 'Kiba deals 30 physical damage to one enemy and 30 physical damage to a different random enemy. If either is affected by Dynamic Air Marking, Garouga costs 1 less random chakra for 1 turn.',
+            skilldescription: 'Kiba unleashes a spinning assault, dealing 30 physical damage to an enemy and 30 physical damage to a different random enemy. If either target is affected by Dynamic Air Marking, Garouga costs 1 less random chakra for 1 turn.',
             energy: ['Taijutsu', 'Random'], target: 'single-enemy', damage: 0, cooldown: 0,
             classes: ['Physical', 'Instant'],
             effects: [

@@ -8,14 +8,14 @@ module.exports = {
     "passive": {
         "name": "Powerful Influence",
         "icon": "https://i.imgur.com/BF3LeEB.png",
-        "description": "Whenever an enemy affected by Bounty Contract is killed, Gatō's team gains 2 random chakra. This effect can only occur once per contract."
+        "description": "Gatō rewards the elimination of his targets. Whenever an enemy affected by Bounty Contract is killed, Gatō's team gains 2 random chakra. This effect can only occur once per contract."
     },
     "skills": [
         {
             "id": "gato-hired-help",
             "name": "Hired Help",
             "skillimage": "https://i.imgur.com/80BU3Cl.png",
-            "skilldescription": "Gatō deals 20 physical damage to one enemy. If that enemy is affected by Bounty Contract, this skill instead deals 25 physical damage and stuns their Strategic skills for 1 turn.",
+            "skilldescription": "Gatō orders his mercenaries to attack, dealing 20 physical damage to an enemy. If the target is affected by Bounty Contract, this skill instead deals 25 physical damage and stuns their strategic skills for 1 turn.",
             "energy": [
                 "Random"
             ],
@@ -61,7 +61,7 @@ module.exports = {
             "id": "gato-bounty-contract",
             "name": "Bounty Contract",
             "skillimage": "https://i.imgur.com/NIqkLdq.png",
-            "skilldescription": "Gatō places a bounty on one enemy for 3 turns. During this time, harmful skills used by Gatō's allies deal 5 additional non-affliction damage to that enemy. Only one Bounty Contract can be active at a time.",
+            "skilldescription": "Gatō places a bounty on an enemy for 3 turns. During this time, harmful skills used by Gatō's allies deal 5 additional non-affliction damage to that enemy. Only one Bounty Contract can be active at a time.",
             "energy": [
                 "Random"
             ],
@@ -95,7 +95,7 @@ module.exports = {
             "id": "gato-no-loose-ends",
             "name": "No Loose Ends",
             "skillimage": "https://i.imgur.com/tT4rN7s.png",
-            "skilldescription": "Gatō deals 15 physical damage to all enemies. If an enemy is affected by Bounty Contract, that enemy also takes 15 piercing damage and Bounty Contract ends.",
+            "skilldescription": "Gatō orders his mercenaries to eliminate the opposition, dealing 15 physical damage to all enemies. An enemy affected by Bounty Contract also takes 15 piercing damage, ending Bounty Contract.",
             "energy": [
                 "Taijutsu",
                 "Random"

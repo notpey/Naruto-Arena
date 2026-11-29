@@ -1153,7 +1153,7 @@ test('Shino Infestation cannot target an already infested enemy', () => {
     assert.equal(validateTargetSelection(options, [{ username: 'p2', slot: 0 }]), false);
     assert.equal(validateTargetSelection(options, [{ username: 'p2', slot: 1 }]), true);
     assert.match(characters[getCharIndex('aburame-shino')].skills[2].skilldescription,
-        /not already affected by Infestation/);
+        /not already affected by this skill/);
 });
 
 test('Shino Chakra Leech gains its conditional effects from Female Bug and Infestation', () => {

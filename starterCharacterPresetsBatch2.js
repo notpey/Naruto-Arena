@@ -19,7 +19,7 @@
             "passive": {
                 "name": "Art of the Valentine",
                 "icon": "https://i.imgur.com/kZPSOwC.png",
-                "description": "When Ino successfully stuns an enemy, Mind Transfer Feint deals 5 additional Chakra damage on its next use.",
+                "description": "Whenever Ino successfully stuns an enemy, the next use of Mind Transfer Feint deals 5 additional chakra damage.",
                 "nextSkillDamageBonusOnStun": {
                     "skillId": "yamanaka-ino-mind-transfer-feint",
                     "amount": 5
@@ -30,7 +30,7 @@
                     "id": "yamanaka-ino-mind-transfer-feint",
                     "name": "Mind Transfer Feint",
                     "skillimage": "https://i.imgur.com/1RddcCQ.png",
-                    "skilldescription": "Ino deals 20 Chakra damage to one enemy. After Ino stuns an enemy, its next use deals 5 additional Chakra damage.",
+                    "skilldescription": "Ino feints with her mind transfer technique, dealing 20 chakra damage to an enemy. After Ino stuns an enemy, the next use of this skill deals 5 additional chakra damage.",
                     "energy": [
                         "Random"
                     ],
@@ -58,7 +58,7 @@
                     "id": "yamanaka-ino-mind-body-switch",
                     "name": "Mind Body Switch",
                     "skillimage": "https://i.imgur.com/cKdM0Dy.png",
-                    "skilldescription": "Ino stuns one enemy for 2 turns. During this time, this skill is replaced by Forced Betrayal. If Ino is stunned, Mind Body Switch ends.",
+                    "skilldescription": "Ino takes control of an enemy's body, stunning them for 2 turns. During this time, this skill is replaced by Forced Betrayal. If Ino is stunned, Mind Body Switch ends.",
                     "energy": [
                         "Genjutsu",
                         "Genjutsu"
@@ -115,7 +115,7 @@
                     "id": "yamanaka-ino-chakra-hair-strand-trap",
                     "name": "Chakra Hair Strand Trap",
                     "skillimage": "https://i.imgur.com/7m4IPdu.png",
-                    "skilldescription": "Ino places an invisible trap on one enemy for 2 turns. The first time that enemy uses a new harmful skill, their Physical and Chakra skills are stunned for 1 turn, and the trap ends.",
+                    "skilldescription": "Ino sets an invisible trap using chakra-infused hair on an enemy for 2 turns. The first time the enemy uses a new harmful skill during this time, their physical and chakra skills are stunned for 1 turn, and the trap ends.",
                     "energy": [
                         "Genjutsu"
                     ],
@@ -165,7 +165,7 @@
                     "id": "yamanaka-ino-ino-block",
                     "name": "Ino Block",
                     "skillimage": "https://i.imgur.com/bgwFeRq.png",
-                    "skilldescription": "Yamanaka Ino becomes invulnerable for 1 turn.",
+                    "skilldescription": "Ino becomes invulnerable for 1 turn.",
                     "energy": [
                         "Random"
                     ],
@@ -195,7 +195,7 @@
                     "name": "Forced Betrayal",
                     "hiddenFromSelectionViewer": true,
                     "skillimage": "https://i.imgur.com/TX3m6tw.png",
-                    "skilldescription": "Ino deals 30 physical damage to one enemy through Mind Body Switch.",
+                    "skilldescription": "Ino uses Mind Body Switch to turn an enemy against their team, dealing 30 physical damage to an enemy.",
                     "energy": [
                         "Random"
                     ],
@@ -236,7 +236,7 @@
             "passive": {
                 "name": "Gate Opening",
                 "icon": "https://i.imgur.com/P9VlwlX.jpg",
-                "description": "Whenever Lee uses a physical skill, he opens 1 Gate, up to 5 times. Each Gate Opening increases his physical damage by 5. Upon opening his fifth Gate, Lee cleanses himself, gains 1 taijutsu chakra, takes 50 affliction damage that cannot kill him, and becomes invulnerable for 1 turn."
+                "description": "Lee opens 1 Gate whenever he uses a physical skill, up to 5 Gates. Each Gate Opening increases his physical damage by 5. Upon opening his fifth Gate, Lee cleanses himself, gains 1 taijutsu chakra, takes 50 affliction damage that cannot kill him, and becomes invulnerable for 1 turn."
             },
             "startStatuses": [
                 {
@@ -302,7 +302,7 @@
                     "id": "rock-lee-high-speed-taijutsu",
                     "name": "High Speed Taijutsu",
                     "skillimage": "https://i.imgur.com/roHIgPj.jpg",
-                    "skilldescription": "Lee deals 15 physical damage to one enemy and becomes invulnerable to physical skills for 1 turn. On the following turn, this skill can be used again for 1 random chakra. At 3 or more Gate Openings, its first use costs 1 less random chakra.",
+                    "skilldescription": "Lee strikes an enemy at high speed, dealing 15 physical damage and becoming invulnerable to physical skills for 1 turn. On the following turn, this skill can be used again for 1 random chakra. At 3 or more Gate Openings, the first use costs 1 less random chakra.",
                     "energy": [
                         "Taijutsu",
                         "Random"
@@ -487,7 +487,7 @@
                     "id": "rock-lee-front-lotus",
                     "name": "Front Lotus",
                     "skillimage": "https://i.imgur.com/xTW0rSg.jpg",
-                    "skilldescription": "Lee deals 35 physical damage to one enemy. At 3 or more Gate Openings, this skill costs 1 taijutsu chakra and 1 random chakra.",
+                    "skilldescription": "Lee binds an enemy with his bandages and drives them into the ground, dealing 35 physical damage to an enemy. At 3 or more Gate Openings, this skill costs 1 taijutsu chakra and 1 random chakra.",
                     "energy": [
                         "Taijutsu",
                         "Taijutsu"
@@ -733,7 +733,7 @@
                     "name": "Final Lotus",
                     "hiddenFromSelectionViewer": true,
                     "skillimage": "https://www.animehistory.org/uploads/screencaps/naruto-episode-050-the-fifth-gate-a-splendid-ninja-is-born/cap_04-41_363a.jpg",
-                    "skilldescription": "Lee executes one enemy. If successful, he becomes immortal for 1 turn.",
+                    "skilldescription": "Lee attacks with the speed and strength of his opened gates, executing an enemy. If successful, Lee becomes immortal for 1 turn.",
                     "energy": [
                         "Taijutsu",
                         "Taijutsu",
@@ -882,7 +882,7 @@
                     "name": "High Speed Taijutsu",
                     "hiddenFromSelectionViewer": true,
                     "skillimage": "https://i.imgur.com/roHIgPj.jpg",
-                    "skilldescription": "Lee deals 15 physical damage to one enemy and becomes invulnerable to physical skills for 1 turn.",
+                    "skilldescription": "Lee strikes an enemy at high speed, dealing 15 physical damage and becoming invulnerable to physical skills for 1 turn.",
                     "energy": [
                         "Random"
                     ],
@@ -1050,7 +1050,7 @@
             "passive": {
                 "name": "Sharp Tools",
                 "icon": "https://i.imgur.com/4KEJ94b.png",
-                "description": "Enemies who use a damaging skill on Tenten take 5 physical damage.",
+                "description": "Tenten retaliates with her weapons, dealing 5 physical damage to any enemy who uses a damaging skill on her.",
                 "onEnemySkillTargetedDamageToSourceAmount": 5,
                 "onEnemySkillTargetedDamageToSourceSkillClasses": [
                     "Physical"
@@ -1062,7 +1062,7 @@
                     "id": "tenten-twin-rising-dragons",
                     "name": "Twin Rising Dragons",
                     "skillimage": "https://i.imgur.com/g4ksO57.png",
-                    "skilldescription": "Tenten deals 20 damage to one enemy and 10 damage to all others. All enemies will take 5 additional damage from 'Twin Rising Dragons Trap' and will have their Physical and Chakra damage lowered by 5 additional points from it. These marks are permanent and end when Tenten dies.",
+                    "skilldescription": "Tenten summons a barrage of weapons from her scrolls, dealing 20 physical damage to an enemy and 10 physical damage to all other enemies. All enemies are permanently marked, causing Twin Rising Dragons Trap to deal 5 additional damage and reduce their physical and chakra damage by 5 additional points. These marks end if Tenten dies.",
                     "energy": [
                         "Taijutsu"
                     ],
@@ -1143,7 +1143,7 @@
                     "id": "tenten-twin-rising-dragons-trap",
                     "name": "Twin Rising Dragons Trap",
                     "skillimage": "https://i.imgur.com/LZze4F3.png",
-                    "skilldescription": "Tenten deals 5 damage to all enemies. For 1 turn, their Physical and Chakra damage is lowered by 5. All stacks of 'Twin Rising Dragons' are removed afterwards.",
+                    "skilldescription": "Tenten springs her weapon trap, dealing 5 physical damage to all enemies and reducing their physical and chakra damage by 5 for 1 turn. All Twin Rising Dragons stacks are removed afterward.",
                     "energy": [
                         "Random"
                     ],
@@ -1208,7 +1208,7 @@
                     "id": "tenten-twin-rising-dragons-full-release",
                     "name": "Twin Rising Dragons Full Release",
                     "skillimage": "https://i.imgur.com/4KGkFYx.png",
-                    "skilldescription": "Tenten becomes invulnerable to non-Strategic skills for 1 turn and improves her harmful skills until the next time she uses one; this does not stack. Twin Rising Dragons applies its non-damage effect twice, and Twin Rising Dragons Trap's damage reduction lasts 1 additional turn.",
+                    "skilldescription": "Tenten releases her weapon scrolls, becoming invulnerable to non-strategic skills for 1 turn and enhancing her harmful skills until she next uses one. Twin Rising Dragons applies its non-damage effect twice, and Twin Rising Dragons Trap reduces enemy damage for 1 additional turn. This enhancement does not stack.",
                     "energy": [
                         "Random"
                     ],
@@ -1289,14 +1289,14 @@
                 "passive": {
                         "name": "Neji's Byakugan",
                         "icon": "https://i.imgur.com/ymCAsBc.png",
-                        "description": "Neji's skills cannot be countered."
+                        "description": "Neji uses his Byakugan to anticipate his enemies. His skills cannot be countered."
                 },
                 "skills": [
                         {
                                 "id": "neji-hyuuga-neji-gentle-fist",
                                 "name": "Neji Gentle Fist",
                                 "skillimage": "https://i.imgur.com/g2Ognpk.png",
-                                "skilldescription": "Neji deals 20 physical damage to one enemy for 2 turns. During this time, Eight Trigram Sixty-Four Palm will cost 1 Taijutsu, 1 Random chakra.",
+                                "skilldescription": "Neji strikes an enemy's chakra points, dealing 20 physical damage each turn for 2 turns. During this time, Eight Trigram Sixty-Four Palm costs 1 taijutsu chakra and 1 random chakra.",
                                 "energy": [
                                         "Taijutsu",
                                         "Random"
@@ -1352,7 +1352,7 @@
                                 "id": "neji-hyuuga-eight-trigrams-revolving-heaven",
                                 "name": "Eight Trigram Heavenly Spin",
                                 "skillimage": "https://i.imgur.com/ia1mLNZ.png",
-                                "skilldescription": "Neji deals 15 physical damage to all enemies and becomes invulnerable for 1 turn. During this time, Eight Trigram Sixty-Four Palm will cost 1 Bloodline, 1 Random chakra.",
+                                "skilldescription": "Neji rotates while releasing chakra, dealing 15 physical damage to all enemies and becoming invulnerable for 1 turn. During this time, Eight Trigram Sixty-Four Palm costs 1 bloodline chakra and 1 random chakra.",
                                 "energy": [
                                         "Bloodline"
                                 ],
@@ -1395,7 +1395,7 @@
                                 "id": "neji-hyuuga-eight-trigrams-sixty-four-palms",
                                 "name": "Eight Trigram Sixty-Four Palm",
                                 "skillimage": "https://i.imgur.com/DvRAukA.png",
-                                "skilldescription": "Neji deals 35 physical damage to one enemy and removes 1 random chakra.",
+                                "skilldescription": "Neji unleashes a series of Gentle Fist strikes, dealing 35 physical damage to an enemy and removing 1 random chakra.",
                                 "energy": [
                                         "Taijutsu",
                                         "Bloodline"
@@ -1461,7 +1461,7 @@
             "passive": {
                 "name": "Sand Flow",
                 "icon": "https://i.imgur.com/qOFhrZc.png",
-                "description": "Gaara has 5 unpierceable damage reduction. He gains 1 Sand Flow stack when damaged and 2 after a turn without taking damage, up to 8 stacks.",
+                "description": "Gaara is protected by his sand, gaining 5 damage reduction that piercing damage cannot ignore. Gaara gains 1 Sand Flow stack whenever he takes damage and 2 stacks after a turn without taking damage, up to 8 stacks.",
                 "unpierceableDamageReductionFlat": 5,
                 "onDamageStackMetadataKey": "sandFlowStacks",
                 "onDamageStackAmount": 1,
@@ -1478,7 +1478,7 @@
                     "id": "gaara-of-the-desert-sand-binding-coffin",
                     "name": "Sand Binding Coffin",
                     "skillimage": "https://i.imgur.com/3aST3cX.png",
-                    "skilldescription": "Gaara stuns one enemy for 1 turn and gains 2 Sand Flow stacks.",
+                    "skilldescription": "Gaara traps an enemy in sand, stunning them for 1 turn and gaining 2 Sand Flow stacks.",
                     "energy": [
                         "Ninjutsu"
                     ],
@@ -1522,7 +1522,7 @@
                     "id": "gaara-of-the-desert-desert-funeral",
                     "name": "Desert Funeral",
                     "skillimage": "https://i.imgur.com/9do9XxC.png",
-                    "skilldescription": "Gaara deals 20 piercing physical damage to one enemy, plus 5 for each Sand Flow stack. All stacks are consumed. If the enemy falls to 10 health or less, they are executed.",
+                    "skilldescription": "Gaara crushes an enemy with his sand, dealing 20 piercing physical damage, increased by 5 for each Sand Flow stack. All Sand Flow stacks are consumed. If the target falls to 10 health or less, they are executed.",
                     "energy": [
                         "Bloodline",
                         "Random"
@@ -1557,7 +1557,7 @@
                     "id": "gaara-of-the-desert-sand-sphere",
                     "name": "Sand Sphere",
                     "skillimage": "https://i.imgur.com/eUfA1nN.png",
-                    "skilldescription": "Gaara gains 25 destructible defense for 3 turns, plus 5 for each Sand Flow stack. All stacks are consumed. Enemies who use a skill on Gaara take 15 physical damage. This effect ends when Gaara uses another skill.",
+                    "skilldescription": "Gaara surrounds himself with sand, gaining 25 destructible defense for 3 turns, increased by 5 for each Sand Flow stack. All Sand Flow stacks are consumed. Enemies who use a skill on Gaara during this time take 15 physical damage. This effect ends when Gaara uses another skill.",
                     "energy": [
                         "Ninjutsu",
                         "Ninjutsu"
@@ -1658,7 +1658,7 @@
             "passive": {
                 "name": "Puppet Preparation",
                 "icon": "https://i.imgur.com/Kya84CC.png",
-                "description": "Kankuro begins the battle with 15 destructible defense. Whenever an enemy's skill is countered, this defense is renewed.",
+                "description": "Kankuro prepares his puppet before battle, gaining 15 destructible defense at the start of the battle. Whenever an enemy skill is countered, this defense is renewed.",
                 "onEnemySkillCounteredDefense": {
                     "statusId": "kankuro_puppet_preparation_defense",
                     "points": 15
@@ -1708,7 +1708,7 @@
                     "id": "kankuro-poison-bomb",
                     "name": "Poison Bomb",
                     "skillimage": "https://i.imgur.com/vJFqLIY.png",
-                    "skilldescription": "This skill has a starting cooldown of 1. Kankuro releases a cloud of poison on all enemies dealing 10 affliction damage and making them ignore healing effects for 1 turn. While Puppet Preparation's destructible defense is active, this skill lasts an additional turn.",
+                    "skilldescription": "Kankuro releases a cloud of poison, dealing 10 affliction damage to all enemies and making them ignore healing effects for 1 turn. While Puppet Preparation's destructible defense is active, this skill lasts 1 additional turn. This skill has a starting cooldown of 1.",
                     "energy": [
                         "Random"
                     ],
@@ -1811,7 +1811,7 @@
                     "id": "kankuro-puppet-replacement-technique",
                     "name": "Puppet Replacement Technique",
                     "skillimage": "https://i.imgur.com/mpGOYy6.png",
-                    "skilldescription": "Kankuro uses a puppet to evade incoming attacks, becoming invulnerable for 1 turn.",
+                    "skilldescription": "Kankuro becomes invulnerable for 1 turn.",
                     "energy": [
                         "Random"
                     ],
@@ -1858,7 +1858,7 @@
                     "id": "temari-cutting-whirlwind",
                     "name": "Cutting Whirlwind",
                     "skillimage": "https://i.imgur.com/RIdvC9Y.png",
-                    "skilldescription": "Temari unleashes a razor-sharp gust of wind, dealing 15 piercing physical damage to an enemy and 5 piercing physical damage to all other enemies. Temari also becomes invulnerable to non-Strategic skills for 1 turn.",
+                    "skilldescription": "Temari unleashes a razor-sharp gust of wind, dealing 15 piercing physical damage to an enemy and 5 piercing physical damage to all other enemies. Temari also becomes invulnerable to non-strategic skills for 1 turn.",
                     "energy": [
                         "Ninjutsu"
                     ],
@@ -1911,7 +1911,7 @@
                     "id": "temari-summoning-quick-beheading-dance",
                     "name": "Summoning: Quick Beheading Dance",
                     "skillimage": "https://i.imgur.com/cvblibj.png",
-                    "skilldescription": "Temari summons Kamatari, the wind weasel, dealing 30 physical damage to all enemies. If used the turn after Cutting Whirlwind, this skill costs 1 less random chakra. Each use permanently increases the number of times Phantom Gale triggers by 1.",
+                    "skilldescription": "Temari summons Kamatari, the wind weasel, dealing 30 physical damage to all enemies. If used on the turn after Cutting Whirlwind, this skill costs 1 less random chakra. Each use permanently increases the number of times Phantom Gale triggers by 1.",
                     "energy": [
                         "Ninjutsu",
                         "Random",
@@ -1950,7 +1950,7 @@
                     "id": "temari-dust-wind",
                     "name": "Dust Wind",
                     "skillimage": "https://i.imgur.com/LBzws3r.png",
-                    "skilldescription": "Temari kicks up a cloud of dust, making herself and all allies invulnerable for 1 turn. If enemies can be targeted, their non-affliction damage is also reduced by 20 for 1 turn. If used the turn after Cutting Whirlwind, this reduction lasts 2 turns instead.",
+                    "skilldescription": "Temari kicks up a cloud of dust, making herself and all allies invulnerable for 1 turn. If enemies can be targeted, their non-affliction damage is also reduced by 20 for 1 turn. If used on the turn after Cutting Whirlwind, this reduction lasts 2 turns instead.",
                     "energy": [
                         "Ninjutsu",
                         "Ninjutsu"
@@ -2012,7 +2012,7 @@
                     "id": "temari-backflip",
                     "name": "Backflip",
                     "skillimage": "https://i.imgur.com/lnhXY2D.png",
-                    "skilldescription": "Temari evades incoming attacks, becoming invulnerable for 1 turn.",
+                    "skilldescription": "Temari becomes invulnerable for 1 turn.",
                     "energy": [
                         "Random"
                     ],

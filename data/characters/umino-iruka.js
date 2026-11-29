@@ -129,7 +129,7 @@ module.exports = {
             "id": "umino-iruka-kunai-parry",
             "name": "Kunai Parry",
             "skillimage": "https://i.imgur.com/WZFdVCQ.png",
-            "skilldescription": "Iruka deflects incoming attacks with his kunai, becoming invulnerable for 1 turn.",
+            "skilldescription": "Iruka becomes invulnerable for 1 turn.",
             "energy": [
                 "Random"
             ],

@@ -39,7 +39,7 @@ test('roster tooltips describe every visible effect without generic defensive bo
 
     const neji = characters.find((character) => character.id === 'neji-hyuuga');
     const gaara = characters.find((character) => character.id === 'gaara-of-the-desert');
-    assert.equal(neji.passive.description, "Neji's skills cannot be countered.");
+    assert.equal(neji.passive.description, 'Neji uses his Byakugan to anticipate his enemies. His skills cannot be countered.');
     assert.equal(gaara.passive.stackTooltipTextTemplate,
         'Gaara has 5 unpierceable damage reduction and {sandFlowStacks} Sand Flow stacks (maximum 8).');
 

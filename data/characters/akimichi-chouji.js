@@ -8,7 +8,7 @@ module.exports = {
     "passive": {
         "name": "Butterfly Mode",
         "icon": "https://i.imgur.com/wP5h73A.png",
-        "description": "After consuming all 3 Akimichi Pills, Chouji enters Butterfly Mode, permanently replacing his skills. During this time, he ignores enemy non-damage effects and gains 10 damage reduction that cannot be pierced."
+        "description": "After consuming all 3 Akimichi Pills, Chouji enters Butterfly Mode, permanently replacing his skills. During Butterfly Mode, Chouji ignores enemy non-damage effects and gains 10 damage reduction that piercing damage cannot ignore."
     },
     "skills": [
         {
@@ -161,7 +161,7 @@ module.exports = {
             "id": "akimichi-chouji-snack-time",
             "name": "Snack Time!",
             "skillimage": "https://i.imgur.com/VilAysj.png",
-            "skilldescription": "Chouji takes a moment to enjoy his favorite snacks, becoming invulnerable for 1 turn.",
+            "skilldescription": "Chouji becomes invulnerable for 1 turn.",
             "energy": [
                 "Random"
             ],
@@ -192,7 +192,7 @@ module.exports = {
             "hiddenFromSelectionViewer": true,
             "useBaseSkillCooldown": true,
             "skillimage": "https://i.imgur.com/moJAxL6.png",
-            "skilldescription": "Chouji concentrates his strength into a devastating strike, dealing 50 physical damage to an enemy. If this skill kills the target, Chouji heals 10 health.",
+            "skilldescription": "Chouji concentrates his strength into a strike, dealing 50 physical damage to an enemy. If this skill kills the target, Chouji heals 10 health.",
             "energy": [
                 "Taijutsu"
             ],
@@ -218,7 +218,7 @@ module.exports = {
             "hiddenFromSelectionViewer": true,
             "useBaseSkillCooldown": true,
             "skillimage": "https://i.imgur.com/xnrPRos.png",
-            "skilldescription": "Chouji moves with incredible speed, dealing 40 physical damage to an enemy and becoming invulnerable for 1 turn. For 1 turn, Butterfly Finale deals 10 additional damage to that enemy.",
+            "skilldescription": "Chouji strikes an enemy at high speed, dealing 40 physical damage and becoming invulnerable for 1 turn. For 1 turn, Butterfly Finale deals 10 additional damage to that enemy.",
             "energy": [
                 "Bloodline"
             ],

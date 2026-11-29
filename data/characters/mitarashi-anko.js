@@ -9,14 +9,14 @@ module.exports = {
     requiredMissionId: 'the-survivor-of-the-seal',
     passive: {
         name: "Anko's Cursed Seal", icon: 'https://i.imgur.com/tuJRWvE.png',
-        description: 'When Anko dies, her team gains 1 chakra.',
+        description: 'When Anko dies, her team gains 1 random chakra.',
         onOwnerDeathGainTeamChakra: { chakraType: 'random', amount: 1 },
     },
     skills: [
         {
             id: DUAL_PIN_SKILL, name: 'Dual Pin',
             skillimage: 'https://i.imgur.com/IZFaSKq.png',
-            skilldescription: 'Anko pins an enemy with her kunai, dealing 5 piercing physical damage. For 1 turn, the target cannot reduce incoming damage or become invulnerable, and takes 5 additional damage from affliction effects. This skill is replaced by Twin Snakes Mutual Death for 1 turn.',
+            skilldescription: 'Anko pins an enemy\'s hand to her own with a kunai, dealing 5 piercing physical damage. For 1 turn, the target cannot reduce incoming damage or become invulnerable and takes 5 additional damage from affliction effects. This skill is replaced by Twin Snakes Mutual Death for 1 turn.',
             energy: [], target: 'single-enemy', damage: 0, cooldown: 2,
             classes: ['Physical', 'Instant'],
             effects: [
@@ -49,7 +49,7 @@ module.exports = {
         {
             id: 'mitarashi-anko-hidden-shadow-snake-hand', name: 'Hidden Shadow Snake Hand',
             skillimage: 'https://i.imgur.com/7CtEQFV.png',
-            skilldescription: 'Anko unleashes a swarm of snakes from her sleeve, dealing 20 physical damage to an enemy. The target also takes 5 affliction damage each turn for the following 2 turns.',
+            skilldescription: 'Anko summons snakes from her sleeve, dealing 20 physical damage to an enemy. The target also takes 5 affliction damage each turn for the following 2 turns.',
             energy: ['Ninjutsu', 'Random'], target: 'single-enemy', damage: 0, cooldown: 1,
             classes: ['Physical', 'Affliction', 'Instant'],
             effects: [
@@ -65,7 +65,7 @@ module.exports = {
         {
             id: 'mitarashi-anko-quick-reflexes', name: 'Quick Reflexes',
             skillimage: 'https://i.imgur.com/aUjk9L3.png',
-            skilldescription: 'Anko swiftly evades incoming attacks, becoming invulnerable for 1 turn.',
+            skilldescription: 'Anko becomes invulnerable for 1 turn.',
             energy: ['Random'], target: 'self', damage: 0, cooldown: 4,
             classes: ['Strategic', 'Instant'],
             effects: [{ type: 'apply_status', statusId: 'mitarashi_anko_quick_reflexes', duration: 1, scope: 'self',

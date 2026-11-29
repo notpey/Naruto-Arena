@@ -7,7 +7,7 @@ module.exports = {
     passive: {
         name: 'Sharp Tools',
         icon: 'https://i.imgur.com/4KEJ94b.png',
-        description: 'Enemies who use a damaging skill on Tenten take 5 physical damage.',
+        description: 'Tenten retaliates with her weapons, dealing 5 physical damage to any enemy who uses a damaging skill on her.',
         onEnemySkillTargetedDamageToSourceAmount: 5,
         onEnemySkillTargetedDamageToSourceSkillClasses: ['Physical'],
         onEnemySkillTargetedDamagingOnly: true,
@@ -17,7 +17,7 @@ module.exports = {
             id: 'tenten-twin-rising-dragons',
             name: 'Twin Rising Dragons',
             skillimage: 'https://i.imgur.com/g4ksO57.png',
-            skilldescription: "Tenten deals 20 damage to one enemy and 10 damage to all others. All enemies will take 5 additional damage from 'Twin Rising Dragons Trap' and will have their Physical and Chakra damage lowered by 5 additional points from it. These marks are permanent and end when Tenten dies.",
+            skilldescription: "Tenten summons a barrage of weapons from her scrolls, dealing 20 physical damage to an enemy and 10 physical damage to all other enemies. All enemies are permanently marked, causing Twin Rising Dragons Trap to deal 5 additional damage and reduce their physical and chakra damage by 5 additional points. These marks end if Tenten dies.",
             energy: ['Taijutsu'], target: 'single-enemy', damage: 0, cooldown: 0,
             classes: ['Physical', 'Instant'],
             effects: [
@@ -51,7 +51,7 @@ module.exports = {
             id: 'tenten-twin-rising-dragons-trap',
             name: 'Twin Rising Dragons Trap',
             skillimage: 'https://i.imgur.com/LZze4F3.png',
-            skilldescription: "Tenten deals 5 damage to all enemies. For 1 turn, their Physical and Chakra damage is lowered by 5. All stacks of 'Twin Rising Dragons' are removed afterwards.",
+            skilldescription: "Tenten springs her weapon trap, dealing 5 physical damage to all enemies and reducing their physical and chakra damage by 5 for 1 turn. All Twin Rising Dragons stacks are removed afterward.",
             energy: ['Random'], target: 'all-enemy', damage: 0, cooldown: 0,
             classes: ['Physical', 'Instant'],
             effects: [
@@ -77,7 +77,7 @@ module.exports = {
             id: 'tenten-twin-rising-dragons-full-release',
             name: 'Twin Rising Dragons Full Release',
             skillimage: 'https://i.imgur.com/4KGkFYx.png',
-            skilldescription: "Tenten becomes invulnerable to non-Strategic skills for 1 turn and improves her harmful skills until the next time she uses one; this does not stack. Twin Rising Dragons applies its non-damage effect twice, and Twin Rising Dragons Trap's damage reduction lasts 1 additional turn.",
+            skilldescription: "Tenten releases her weapon scrolls, becoming invulnerable to non-strategic skills for 1 turn and enhancing her harmful skills until she next uses one. Twin Rising Dragons applies its non-damage effect twice, and Twin Rising Dragons Trap reduces enemy damage for 1 additional turn. This enhancement does not stack.",
             energy: ['Random'], target: 'self', damage: 0, cooldown: 1,
             classes: ['Strategic', 'Instant'],
             effects: [

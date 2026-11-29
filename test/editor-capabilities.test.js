@@ -110,7 +110,7 @@ test('live "next turn" effects open as lines that happen the following turn', ()
     assert.equal(found.sentence, 'damage');
     assert.equal(found.values.kind, 'affliction');
     assert.equal(found.values.delay, 1);
-    const oboro = byId('oboro').skills.find((skill) => /affliction damage the following turn/.test(skill.skilldescription));
+    const oboro = byId('oboro').skills.find((skill) => /affliction damage on the following turn/.test(skill.skilldescription));
     assert.deepEqual(S.readEffect(oboro.effects[0]).values, { amount: 10, kind: 'normal', type: 'physical', who: 'target' });
     assert.equal(S.readEffect(oboro.effects[1]).values.starts, 'next');
 });

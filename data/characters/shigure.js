@@ -8,7 +8,7 @@ module.exports = {
     "passive": {
         "name": "Needle Curtain",
         "icon": "https://i.imgur.com/fudCwzE.png",
-        "description": "While Sprinkling Needles is active, any enemy that uses a new harmful skill on Shigure or his allies will receive 5 damage."
+        "description": "While Sprinkling Needles is active, any enemy who uses a new harmful skill on Shigure or his allies takes 5 damage."
     },
     "skills": [
         {
@@ -44,7 +44,7 @@ module.exports = {
             "id": "shigure-sprinkling-needles",
             "name": "Sprinkling Needles",
             "skillimage": "https://i.imgur.com/EXAXp4s.png",
-            "skilldescription": "Shigure deals 10 physical damage to all enemies each turn for 3 turns. Needle Barrage can be used during this time. This skill cannot be countered or reflected.",
+            "skilldescription": "Shigure rains senbon from his umbrella onto all enemies, dealing 10 physical damage each turn for 3 turns. During this time, Needle Barrage can be used. This skill cannot be countered or reflected.",
             "energy": [
                 "Random",
                 "Random"
@@ -101,7 +101,7 @@ module.exports = {
             "id": "shigure-needle-barrage",
             "name": "Needle Barrage",
             "skillimage": "https://i.imgur.com/umfSMC4.png",
-            "skilldescription": "Shigure deals 20 physical damage to one enemy affected by Sprinkling Needles.",
+            "skilldescription": "Shigure directs a barrage of senbon at an enemy affected by Sprinkling Needles, dealing 20 physical damage.",
             "energy": [
                 "Random"
             ],

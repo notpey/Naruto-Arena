@@ -3,14 +3,14 @@ module.exports = {
     facePicture: 'https://i.imgur.com/h2p3QjN.png',
     characterdeescription: "A confident young kunoichi from Konohagakure's Yamanaka clan, Ino specializes in secret techniques that allow her to transfer her consciousness into another person's body. During the Chūnin Exams, her rivalry with Sakura reveals a clever and resourceful fighter capable of deceiving opponents into falling for her carefully prepared traps.",
     passive: { name: 'Art of the Valentine', icon: 'https://i.imgur.com/kZPSOwC.png',
-        description: 'When Ino successfully stuns an enemy, Mind Transfer Feint deals 5 additional Chakra damage on its next use.',
+        description: 'Whenever Ino successfully stuns an enemy, the next use of Mind Transfer Feint deals 5 additional chakra damage.',
         nextSkillDamageBonusOnStun: {
             skillId: 'yamanaka-ino-mind-transfer-feint', amount: 5,
         } },
     skills: [
         { id: 'yamanaka-ino-mind-transfer-feint', name: 'Mind Transfer Feint',
             skillimage: 'https://i.imgur.com/1RddcCQ.png',
-            skilldescription: 'Ino deals 20 Chakra damage to one enemy. After Ino stuns an enemy, its next use deals 5 additional Chakra damage.',
+            skilldescription: 'Ino feints with her mind transfer technique, dealing 20 chakra damage to an enemy. After Ino stuns an enemy, the next use of this skill deals 5 additional chakra damage.',
             energy: ['Random'], target: 'single-enemy', damage: 0, cooldown: 0,
             classes: ['Chakra', 'Instant'],
             effects: [
@@ -20,7 +20,7 @@ module.exports = {
         },
         { id: 'yamanaka-ino-mind-body-switch', name: 'Mind Body Switch',
             skillimage: 'https://i.imgur.com/cKdM0Dy.png',
-            skilldescription: 'Ino stuns one enemy for 2 turns. During this time, this skill is replaced by Forced Betrayal. If Ino is stunned, Mind Body Switch ends.',
+            skilldescription: 'Ino takes control of an enemy\'s body, stunning them for 2 turns. During this time, this skill is replaced by Forced Betrayal. If Ino is stunned, Mind Body Switch ends.',
             energy: ['Genjutsu', 'Genjutsu'], target: 'single-enemy', damage: 0, cooldown: 2,
             classes: ['Chakra', 'Control'], effects: [
                 { type: 'apply_status', statusId: 'ino_mind_body_switch_target', duration: 2, scope: 'target',
@@ -38,7 +38,7 @@ module.exports = {
         },
         { id: 'yamanaka-ino-chakra-hair-strand-trap', name: 'Chakra Hair Strand Trap',
             skillimage: 'https://i.imgur.com/7m4IPdu.png',
-            skilldescription: 'Ino places an invisible trap on one enemy for 2 turns. The first time that enemy uses a new harmful skill, their Physical and Chakra skills are stunned for 1 turn, and the trap ends.',
+            skilldescription: 'Ino sets an invisible trap using chakra-infused hair on an enemy for 2 turns. The first time the enemy uses a new harmful skill during this time, their physical and chakra skills are stunned for 1 turn, and the trap ends.',
             energy: ['Genjutsu'], target: 'single-enemy', damage: 0, cooldown: 0,
             classes: ['Strategic', 'Instant'], effects: [
                 { type: 'apply_status', statusId: 'ino_hair_strand_trap', duration: 2, scope: 'target',
@@ -56,7 +56,7 @@ module.exports = {
         },
         { id: 'yamanaka-ino-ino-block', name: 'Ino Block',
             skillimage: 'https://i.imgur.com/bgwFeRq.png',
-            skilldescription: 'Yamanaka Ino becomes invulnerable for 1 turn.',
+            skilldescription: 'Ino becomes invulnerable for 1 turn.',
             energy: ['Random'], target: 'self', damage: 0, cooldown: 4,
             classes: ['Strategic', 'Instant'], effects: [
                 { type: 'apply_status', statusId: 'ino_block', duration: 1, scope: 'self',
@@ -65,7 +65,7 @@ module.exports = {
         },
         { id: 'yamanaka-ino-forced-betrayal', name: 'Forced Betrayal', hiddenFromSelectionViewer: true,
             skillimage: 'https://i.imgur.com/TX3m6tw.png',
-            skilldescription: 'Ino deals 30 physical damage to one enemy through Mind Body Switch.',
+            skilldescription: 'Ino uses Mind Body Switch to turn an enemy against their team, dealing 30 physical damage to an enemy.',
             energy: ['Random'], target: 'single-enemy',
             targetCondition: { statusId: 'ino_mind_body_switch_target', statusFromActor: true },
             damage: 0, cooldown: 0,

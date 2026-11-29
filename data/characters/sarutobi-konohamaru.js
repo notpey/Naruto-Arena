@@ -8,7 +8,7 @@ module.exports = {
     "passive": {
         "name": "Stubborn Rivalry",
         "icon": "https://i.imgur.com/j7YvGKz.png",
-        "description": "Whenever Konohamaru takes 30 or more damage in a single turn, he gains 10 destructible defense for 2 turns and his next attack deals 10 additional damage.",
+        "description": "Konohamaru refuses to give up. Whenever he takes 30 or more damage in a single turn, he gains 10 destructible defense for 2 turns and his next attack deals 10 additional damage.",
         "damageTakenInTurn": {
             "threshold": 30,
             "defensePoints": 10,
@@ -23,7 +23,7 @@ module.exports = {
             "id": "sarutobi-konohamaru-cloak-of-invisibility-technique",
             "name": "Cloak of Invisibility Technique",
             "skillimage": "https://i.imgur.com/toeLHBx.png",
-            "skilldescription": "Konohamaru covers himself or an ally with a camouflage sheet. The target ignores all damage dealt to them for 1 turn. If the target is targeted during this turn, Konohamaru jumps out, deals 15 damage to the attacker, and stuns their Physical skills for 1 turn.",
+            "skilldescription": "Konohamaru conceals himself or an ally beneath a camouflage sheet, making the target ignore all damage for 1 turn. If an enemy targets them during this time, Konohamaru jumps out, dealing 15 damage to the attacker and stunning their physical skills for 1 turn.",
             "energy": [
                 "Random"
             ],
@@ -67,7 +67,7 @@ module.exports = {
             "id": "sarutobi-konohamaru-sexy-jutsu-konohamaru-style",
             "name": "Sexy Jutsu: Konohamaru Style",
             "skillimage": "https://i.imgur.com/0wmC8dh.png",
-            "skilldescription": "Konohamaru reduces all enemies' damage by 20 for 1 turn. During this time, each new Strategic skill an enemy uses permanently reduces their non-affliction damage by 5; this stacks. These effects end if Konohamaru dies.",
+            "skilldescription": "Konohamaru distracts his enemies with a transformation, reducing all enemies' damage by 20 for 1 turn. Each new strategic skill an enemy uses during this time permanently reduces their non-affliction damage by 5. This effect stacks. These effects end if Konohamaru dies.",
             "energy": [
                 "Random",
                 "Random"
@@ -116,7 +116,7 @@ module.exports = {
             "id": "sarutobi-konohamaru-shuriken-and-trap-ambush",
             "name": "Shuriken & Trap Ambush",
             "skillimage": "https://i.imgur.com/GLl8fn7.png",
-            "skilldescription": "Konohamaru deals 20 damage to one enemy and 10 piercing damage to all other enemies. If an enemy targets him next turn, the attacker takes 10 counter damage.",
+            "skilldescription": "Konohamaru throws shuriken and sets an ambush, dealing 20 physical damage to an enemy and 10 piercing physical damage to all other enemies. If an enemy targets Konohamaru on the following turn, the attacker takes 10 counter damage.",
             "energy": [
                 "Taijutsu",
                 "Random"

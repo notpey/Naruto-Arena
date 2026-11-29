@@ -7,7 +7,7 @@ module.exports = {
     "passive": {
         "name": "Inner Sakura",
         "icon": "https://i.imgur.com/srHzKvO.png",
-        "description": "Quest: Sakura uses 4 skills. Each other member of Team 7 on her team counts as 1 skill.\n\nReward: Sakura awakens her Inner Sakura, ignoring partial stuns.",
+        "description": "Quest: Sakura uses 4 skills. Each other member of Team 7 on her team counts as 1 skill.\n\nReward: Sakura awakens Inner Sakura, ignoring partial stuns. Mental Overwhelm fully stuns its target and deals 20 affliction damage.",
         "recordEnemyStunners": {
             "statusId": "haruno_sakura_stunned_sakuras_team",
             "statusIcon": "https://www.animehistory.org/uploads/screencaps/naruto-episode-042-the-ultimate-battle-cha_/cap_14-45_f141.jpg",
@@ -41,7 +41,7 @@ module.exports = {
             "id": "haruno-sakura-sakura-kick",
             "name": "Sakura Kick",
             "skillimage": "https://i.imgur.com/8NbIpnf.png",
-            "skilldescription": "Sakura deals 20 physical damage to an enemy. They will ignore healing effects for 1 turn. Rudimentary Healing will permanently heal +5 (this effect does not stack).",
+            "skilldescription": "Sakura delivers a powerful kick, dealing 20 physical damage to an enemy and making them ignore healing effects for 1 turn. Rudimentary Healing permanently heals 5 additional health. This effect does not stack.",
             "energy": [
                 "Taijutsu"
             ],
@@ -91,7 +91,7 @@ module.exports = {
             "id": "haruno-sakura-mental-overwhelm",
             "name": "Mental Overwhelm",
             "skillimage": "https://i.imgur.com/XPY7fpe.png",
-            "skilldescription": "This skill can only be used on enemies who used a stun skill this turn. For 1 turn, Sakura will stun on that enemy the same classes that they stunned on Sakura's team. Rudimentary Healing will permanently heal +5 (this effect does not stack). During Inner Sakura this skill becomes a full stun every time, and deals 20 affliction damage to the enemy.",
+            "skilldescription": "Sakura turns an enemy's stun against them, stunning the same skill classes they stunned on her team for 1 turn. During Inner Sakura, all of the target's skills are stunned instead, and they take 20 affliction damage. Rudimentary Healing permanently heals 5 additional health. This effect does not stack. This skill can only target enemies who used a stun skill this turn.",
             "energy": [
                 "Genjutsu"
             ],
@@ -139,7 +139,7 @@ module.exports = {
             "id": "haruno-sakura-rudimentary-healing",
             "name": "Rudimentary Healing",
             "skillimage": "https://i.imgur.com/In5poGk.png",
-            "skilldescription": "Sakura heals an ally or herself for 20 health.",
+            "skilldescription": "Sakura tends to injuries, healing herself or an ally for 20 health.",
             "energy": [
                 "Ninjutsu"
             ],
@@ -162,7 +162,7 @@ module.exports = {
             "id": "haruno-sakura-clone-technique",
             "name": "Clone Technique",
             "skillimage": "https://i.imgur.com/JT9UvYv.png",
-            "skilldescription": "Sakura becomes invulnerable for 1 turn. Rudimentary Healing will permanently heal +5 (this effect does not stack).",
+            "skilldescription": "Sakura becomes invulnerable for 1 turn. Rudimentary Healing permanently heals 5 additional health. This effect does not stack.",
             "energy": [
                 "Random"
             ],
@@ -206,7 +206,7 @@ module.exports = {
             "id": "haruno-sakura-inner-mental-overwhelm",
             "name": "Mental Overwhelm",
             "skillimage": "https://i.imgur.com/XPY7fpe.png",
-            "skilldescription": "Inner Sakura: this skill can only be used on enemies who used a stun skill this turn. Sakura fully stuns that enemy for 1 turn and deals 20 affliction damage to them. Rudimentary Healing will permanently heal +5 (this effect does not stack).",
+            "skilldescription": "During Inner Sakura, Sakura draws upon Inner Sakura, dealing 20 affliction damage to an enemy and stunning all of their skills for 1 turn. Rudimentary Healing permanently heals 5 additional health. This effect does not stack. This skill can only target enemies who used a stun skill this turn.",
             "energy": [
                 "Genjutsu"
             ],

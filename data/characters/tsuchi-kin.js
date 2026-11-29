@@ -8,7 +8,7 @@ module.exports = {
     "passive": {
         "name": "Sound Trio",
         "icon": "https://i.imgur.com/wklDX5P.png",
-        "description": "When an enemy uses a skill with increased cost, this character's physical damage is increased by 5 for one turn.",
+        "description": "Whenever an enemy uses a skill with an increased chakra cost, this character deals 5 additional physical damage for 1 turn.",
         "onEnemyIncreasedCostSkillApplyStatusToSelf": {
             "statusId": "sound_trio_physical_bonus",
             "duration": 1,
@@ -26,7 +26,7 @@ module.exports = {
             "id": "tsuchi-kin-illusion-bell-needles",
             "name": "Illusion Bell Needles",
             "skillimage": "https://i.imgur.com/r7SrvC3.png",
-            "skilldescription": "Kin will counter the next skill used on her. This skill cannot be used while its counter is active.",
+            "skilldescription": "Kin uses the sound of her bells to prepare an illusion, countering the next skill used on her. This skill cannot be used while its counter is active.",
             "energy": [
                 "Genjutsu"
             ],
@@ -60,7 +60,7 @@ module.exports = {
             "id": "tsuchi-kin-needle-and-bell-trap",
             "name": "Needle and Bell Trap",
             "skillimage": "https://i.imgur.com/giDdgX6.png",
-            "skilldescription": "Kin deals 15 piercing physical damage to an enemy. Enemies affected by Unnerving Bells take 5 extra damage and have their strategic skills stunned for 1 turn.",
+            "skilldescription": "Kin strikes an enemy with her bell needles, dealing 15 piercing physical damage. If the target is affected by Unnerving Bells, this skill deals 5 additional damage and stuns their strategic skills for 1 turn.",
             "energy": [
                 "Random"
             ],
@@ -109,7 +109,7 @@ module.exports = {
             "id": "tsuchi-kin-unnerving-bells",
             "name": "Unnerving Bells",
             "skillimage": "https://i.imgur.com/G5mXyIU.png",
-            "skilldescription": "An enemy will take 10 affliction damage each turn, permanently. During this time, their skills cost 1 extra genjutsu chakra to use. This effect lasts at least 2 turns, then ends when the target uses a skill. This skill cannot be used on an enemy already affected by it.",
+            "skilldescription": "Kin disorients an enemy with the sound of her bells, dealing 10 affliction damage each turn and increasing the cost of their skills by 1 genjutsu chakra. This effect lasts at least 2 turns, then ends when the target uses a skill. This skill cannot target an enemy already affected by it.",
             "energy": [
                 "Genjutsu"
             ],
@@ -172,7 +172,7 @@ module.exports = {
             "id": "tsuchi-kin-sharp-analysis",
             "name": "Sharp Analysis",
             "skillimage": "https://i.imgur.com/JOJymkR.png",
-            "skilldescription": "Makes Tsuchi Kin invulnerable for 1 turn.",
+            "skilldescription": "Kin becomes invulnerable for 1 turn.",
             "energy": [
                 "Random"
             ],

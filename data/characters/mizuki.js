@@ -8,7 +8,7 @@ module.exports = {
     "passive": {
         "name": "Windmill",
         "icon": "https://i.imgur.com/jETOs8w.png",
-        "description": "Mizuki can use Execution Shuriken twice. If it kills an enemy, Mizuki becomes invulnerable for 1 turn and gains one additional use.\n",
+        "description": "Mizuki can use Execution Shuriken twice. Whenever this skill kills an enemy, Mizuki becomes invulnerable for 1 turn and gains 1 additional use of the skill.",
         "onOwnerKillSourceSkillIdsAny": [
             "mizuki-execution-shuriken"
         ],
@@ -33,7 +33,7 @@ module.exports = {
             "id": "mizuki-kunai-ambush",
             "name": "Kunai Ambush",
             "skillimage": "https://i.imgur.com/oTFkPZG.png",
-            "skilldescription": "Mizuki deals 20 physical damage to one enemy. Their next helpful skill is countered for 1 turn.",
+            "skilldescription": "Mizuki ambushes an enemy with his kunai, dealing 20 physical damage. For 1 turn, their next helpful skill is countered.",
             "energy": [
                 "Random"
             ],
@@ -70,7 +70,7 @@ module.exports = {
             "id": "mizuki-execution-shuriken",
             "name": "Execution Shuriken",
             "skillimage": "https://i.imgur.com/O3Y4Q29.png",
-            "skilldescription": "Mizuki deals 30 physical damage to one enemy. If the target falls to 10 health or less, they are executed. This skill can be used twice, gaining one use for each kill it makes.",
+            "skilldescription": "Mizuki hurls a shuriken at an enemy, dealing 30 physical damage. If the target falls to 10 health or less, they are executed. This skill has 2 uses and gains 1 use each time it kills an enemy.",
             "energy": [
                 "Taijutsu",
                 "Random"
@@ -98,7 +98,7 @@ module.exports = {
             "id": "mizuki-meld-in-the-shadows",
             "name": "Meld in the Shadows",
             "skillimage": "https://i.imgur.com/JDdDwn0.png",
-            "skilldescription": "Mizuki secretly counters the first Physical skill used against him for 1 turn. The countered enemy is then targeted by Kunai Ambush. This skill is invisible.",
+            "skilldescription": "Mizuki conceals himself in the shadows, invisibly countering the first physical skill used against him for 1 turn. If a skill is countered, the enemy who used it is affected by Kunai Ambush.",
             "energy": [
                 "Genjutsu"
             ],

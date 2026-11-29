@@ -7,7 +7,7 @@ module.exports = {
     "passive": {
         "name": "Kyuubi Awakening",
         "icon": "https://i.imgur.com/pTdTbje.png",
-        "description": "Quest: Naruto uses 4 skills. Each other member of Team 7 on his team counts as 1 skill.\n\nReward: Naruto awakens the Kyuubi, healing 5 health each turn.",
+        "description": "Quest: Naruto uses 4 skills. Each other member of Team 7 on his team counts as 1 skill.\n\nReward: Naruto awakens the Kyuubi's chakra, healing 5 health each turn. Shadow Clones grants 1 additional Shadow Clone, and Rasengan grants 1 random chakra.",
         "awakening": {
             "statusId": "uzumaki_naruto_kyuubi_awakening_awakened",
             "afterOwnerSkillUses": 4,
@@ -33,7 +33,7 @@ module.exports = {
             "id": "uzumaki-naruto-uzumaki-naruto-combo",
             "name": "Uzumaki Naruto Combo",
             "skillimage": "https://i.imgur.com/vlSUp0N.png",
-            "skilldescription": "Naruto deals 20 physical damage to an enemy. This skill deals 5 additional damage for each Shadow Clone. Naruto gains a Shadow Clone when used.",
+            "skilldescription": "Naruto attacks an enemy with a taijutsu combo, dealing 20 physical damage. This skill deals 5 additional damage for each Shadow Clone Naruto has. Naruto gains 1 Shadow Clone after using this skill.",
             "energy": [
                 "Taijutsu"
             ],
@@ -87,7 +87,7 @@ module.exports = {
             "id": "uzumaki-naruto-shadow-clones",
             "name": "Shadow Clones",
             "skillimage": "https://i.imgur.com/LpWfxe9.png",
-            "skilldescription": "Naruto gains 3 Shadow Clones. Each Shadow Clone gives him 5 damage reduction and is used up when he receives a damaging skill. During Kyuubi Awakening, this skill gives an extra Shadow Clone.",
+            "skilldescription": "Naruto creates 3 Shadow Clones. Each Shadow Clone grants him 5 damage reduction and is consumed when he receives a damaging skill. During Kyuubi Awakening, Naruto gains 1 additional Shadow Clone.",
             "energy": [
                 "Random"
             ],
@@ -159,7 +159,7 @@ module.exports = {
             "id": "uzumaki-naruto-rasengan",
             "name": "Rasengan",
             "skillimage": "https://i.imgur.com/WldaOa7.png",
-            "skilldescription": "Requires 2 or more Shadow Clones. Naruto deals 40 chakra damage to one enemy. For 1 turn, that enemy is stunned and invulnerable to their allies' skills. During Kyuubi Awakening, this skill also gives Naruto 1 random chakra.",
+            "skilldescription": "Naruto strikes an enemy with a spiraling sphere of chakra, dealing 40 chakra damage. For 1 turn, the enemy is stunned and invulnerable to their allies' skills. During Kyuubi Awakening, Naruto also gains 1 random chakra. Requires at least 2 Shadow Clones.",
             "energy": [
                 "Ninjutsu",
                 "Taijutsu"

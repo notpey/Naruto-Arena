@@ -16,7 +16,7 @@
         "passive": {
             "name": "Two-Tomoe Sharingan",
             "icon": "https://i.imgur.com/IkTLWta.png",
-            "description": "Quest: Sasuke uses 4 skills. Each other member of Team 7 on his team counts as 1 skill.\n\nReward: Sasuke awakens his Sharingan, unlocking Chidori and enhancing Shadow Shuriken Technique and Sasuke Evasion.",
+            "description": "Quest: Sasuke uses 4 skills. Each other member of Team 7 on his team counts as 1 skill.\n\nReward: Sasuke awakens his Sharingan, unlocking Chidori and reducing the cooldown of Shadow Shuriken Technique and Sasuke Evasion by 1.",
             "awakening": {
                 "statusId": "uchiha_sasuke_two_tomoe_sharingan_awakened",
                 "afterOwnerSkillUses": 4,
@@ -48,7 +48,7 @@
                 "id": "uchiha-sasuke-shadow-shuriken-technique",
                 "name": "Shadow Shuriken Technique",
                 "skillimage": "https://i.imgur.com/ynDNiUT.png",
-                "skilldescription": "Sasuke deals 20 physical damage to an enemy. For 1 turn, the first enemy to use a skill on Sasuke will be affected by Ninja Wire Trap. While Two-Tomoe Sharingan is active, this skill's cooldown is reduced by 1.",
+                "skilldescription": "Sasuke throws two shuriken, concealing one behind the other, dealing 20 physical damage to an enemy. For 1 turn, the first enemy to use a skill on Sasuke is affected by Ninja Wire Trap. While Two-Tomoe Sharingan is active, this skill's cooldown is reduced by 1.",
                 "energy": [
                     "Taijutsu"
                 ],
@@ -125,7 +125,7 @@
                 "id": "uchiha-sasuke-ninja-wire-trap",
                 "name": "Ninja Wire Trap",
                 "skillimage": "https://i.imgur.com/w5T2N16.png",
-                "skilldescription": "Sasuke targets an enemy for 1 turn, invisible to them. If the target does not use a skill during this turn, their physical skills will be stunned for 1 turn. The following turn, this skill is replaced by Dragon Flame Jutsu.",
+                "skilldescription": "Sasuke sets an invisible wire trap on an enemy for 1 turn. If they do not use a skill during this time, their physical skills are stunned for 1 turn. On the following turn, this skill is replaced by Dragon Flame Jutsu.",
                 "energy": [],
                 "target": "single-enemy",
                 "damage": 0,
@@ -188,7 +188,7 @@
                 "id": "uchiha-sasuke-chidori",
                 "name": "Chidori",
                 "skillimage": "https://i.imgur.com/Bjvdj60.png",
-                "skilldescription": "Requires Two-Tomoe Sharingan. Sasuke deals 45 piercing chakra damage to an enemy.",
+                "skilldescription": "Sasuke strikes an enemy with concentrated lightning chakra, dealing 45 piercing chakra damage. Requires Two-Tomoe Sharingan.",
                 "energy": [
                     "Ninjutsu",
                     "Random"
@@ -247,7 +247,7 @@
                 "id": "uchiha-sasuke-dragon-flame-jutsu",
                 "name": "Dragon Flame Jutsu",
                 "skillimage": "https://i.imgur.com/h41biUZ.png",
-                "skilldescription": "Sasuke deals 20 chakra damage to an enemy and 10 chakra damage to all other enemies. Enemies affected by Ninja Wire Trap take an additional 15 chakra damage.",
+                "skilldescription": "Sasuke breathes a stream of fire, dealing 20 chakra damage to an enemy and 10 chakra damage to all other enemies. Enemies affected by Ninja Wire Trap take 15 additional chakra damage as Sasuke guides the flames along his wires.",
                 "energy": [
                     "Bloodline"
                 ],

@@ -27,13 +27,13 @@ module.exports = {
     passive: {
         name: 'Flying Thunder God Mark',
         icon: PASSIVE_ICON,
-        description: 'The primary target of Flying Thunder God is marked for 1 turn. Whenever Minato uses Flying Thunder God, all marked characters are also targeted.',
+        description: 'Minato places a Flying Thunder God mark on the primary target of Flying Thunder God for 1 turn. Whenever Minato uses Flying Thunder God, all marked characters are also targeted.',
     },
     skills: [
         {
             id: FLYING_THUNDER_GOD, name: 'Flying Thunder God',
             skillimage: 'https://i.imgur.com/nHMsa6Z.png',
-            skilldescription: 'Minato teleports to a target. If used on an enemy, he deals 20 physical damage ignoring invulnerability. If used on an ally, they become invulnerable for 1 turn. Minato also becomes invulnerable for 1 turn. This skill costs 1 additional chakra for 1 turn after use.',
+            skilldescription: 'Minato teleports to a target, dealing 20 physical damage that ignores invulnerability if used on an enemy or making the target invulnerable for 1 turn if used on an ally. Minato also becomes invulnerable for 1 turn. After use, this skill costs 1 additional random chakra for 1 turn.',
             energy: ['Genjutsu'], target: 'single-character', damage: 0, cooldown: 0,
             ignoreInvulnerability: true,
             classes: ['Physical', 'Instant'],
@@ -64,7 +64,7 @@ module.exports = {
         {
             id: 'namikaze-minato-chakra-surveillance', name: 'Chakra Surveillance',
             skillimage: 'https://i.imgur.com/2j02iq5.png',
-            skilldescription: 'For 1 turn, any enemy who uses a skill will be marked. Minato gains 1 random chakra. This skill is invisible.',
+            skilldescription: 'Minato touches the ground to sense his enemies\' chakra for 1 turn. This skill is invisible. Any enemy who uses a skill during this time is marked for 1 turn. Minato also gains 1 random chakra.',
             energy: ['Ninjutsu'], target: 'all-enemy', damage: 0, cooldown: 2,
             classes: ['Strategic', 'Instant'],
             effects: [{ type: 'gain_chakra', chakraType: 'random', amount: 1, scope: 'self' }, { type: 'apply_status', statusId: 'namikaze_minato_chakra_surveillance', duration: 1,
@@ -79,7 +79,7 @@ module.exports = {
         {
             id: 'namikaze-minato-custom-kunai', name: 'Custom Kunai',
             skillimage: 'https://i.imgur.com/MHXulZd.png',
-            skilldescription: 'Minato gives an ally a custom kunai permanently. Whenever an enemy uses a harmful skill on that ally, they are marked for 1 turn. Cannot be used on an already affected ally. This effect ends if Minato dies.',
+            skilldescription: 'Minato permanently gives an ally a kunai bearing his teleportation formula. Whenever an enemy uses a harmful skill on that ally, the enemy is marked for 1 turn. This skill cannot target an ally already affected by it. This effect ends if Minato dies.',
             energy: ['Taijutsu'], target: 'single-ally', damage: 0, cooldown: 2,
             targetCondition: { missingStatusId: CUSTOM_KUNAI },
             classes: ['Strategic', 'Instant'],

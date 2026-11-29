@@ -9,7 +9,7 @@ module.exports = {
             "id": "pakkun-pakkun-bite",
             "name": "Pakkun Bite",
             "skillimage": "https://i.imgur.com/eTs8D80.png",
-            "skilldescription": "Pakkun deals 10 physical damage to one enemy. If another ally uses a damaging skill on that enemy this turn, their strategic skills will be stunned for 1 turn. During 'Guardian Dog', this skill costs 1 less random chakra. If this skill is countered, Pakkun and his linked ally will each heal 10 health.",
+            "skilldescription": "Pakkun bites an enemy, dealing 10 physical damage. If another ally uses a damaging skill on that enemy during this turn, their strategic skills are stunned for 1 turn. During Guardian Dog, this skill costs 1 less random chakra. If this skill is countered, Pakkun and his linked ally each heal 10 health.",
             "energy": [
                 "Random"
             ],
@@ -72,7 +72,7 @@ module.exports = {
             "id": "pakkun-aggressive-genjutsu-dispel",
             "name": "Aggressive Genjutsu Dispel",
             "skillimage": "https://i.imgur.com/YObPgwj.png",
-            "skilldescription": "For 2 turns, Pakkun will ignore all enemy non-damage effects. During 'Guardian Dog', his linked ally will ignore all enemy stun effects for 2 turns instead. In either case, Pakkun will deal 5 additional damage and heal 5 additional health for 2 turns.",
+            "skilldescription": "Pakkun remains alert, ignoring all enemy non-damage effects for 2 turns. During Guardian Dog, his linked ally ignores all enemy stun effects for 2 turns instead. In either case, Pakkun deals 5 additional damage and heals 5 additional health for 2 turns.",
             "energy": [
                 "Bloodline"
             ],
@@ -106,7 +106,7 @@ module.exports = {
             "id": "pakkun-supersoft-paw",
             "name": "Supersoft Paw",
             "skillimage": "https://i.imgur.com/Drq0XXS.png",
-            "skilldescription": "Pakkun heals himself for 10 health and gains 1 random chakra. During 'Guardian Dog', Pakkun will heal his linked ally for 20 health instead of healing himself.",
+            "skilldescription": "Pakkun heals himself for 10 health and gains 1 random chakra. During Guardian Dog, this skill instead heals his linked ally for 20 health without granting chakra.",
             "energy": [
                 "Random"
             ],
@@ -133,7 +133,7 @@ module.exports = {
             "id": "pakkun-guardian-dog",
             "name": "Guardian Dog",
             "skillimage": "https://i.imgur.com/l544lLB.png",
-            "skilldescription": "Pakkun links himself to one ally for 4 turns. During this time, Pakkun will be invulnerable and his other skills will gain additional effects involving his linked ally. This skill will end prematurely if the linked ally dies.",
+            "skilldescription": "Pakkun links himself to an ally for 4 turns, becoming invulnerable and enhancing his other skills with additional effects involving that ally. This effect ends early if the linked ally dies.",
             "energy": [
                 "Random"
             ],
@@ -235,7 +235,7 @@ module.exports = {
             "id": "pakkun-aggressive-genjutsu-dispel-guardian",
             "name": "Aggressive Genjutsu Dispel",
             "skillimage": "https://i.imgur.com/YObPgwj.png",
-            "skilldescription": "Guardian Dog: Pakkun's linked ally will ignore all enemy stun effects for 2 turns, and Pakkun will deal 5 additional damage and heal 5 additional health for 2 turns.",
+            "skilldescription": "Pakkun keeps watch over his linked ally, who ignores all enemy stun effects for 2 turns. During this time, Pakkun deals 5 additional damage and heals 5 additional health.",
             "energy": [
                 "Bloodline"
             ],
@@ -287,7 +287,7 @@ module.exports = {
             "id": "pakkun-supersoft-paw-guardian",
             "name": "Supersoft Paw",
             "skillimage": "https://i.imgur.com/Drq0XXS.png",
-            "skilldescription": "Guardian Dog: Pakkun heals his linked ally for 20 health.",
+            "skilldescription": "Pakkun tends to his linked ally, healing them for 20 health.",
             "energy": [
                 "Random"
             ],
@@ -316,7 +316,7 @@ module.exports = {
     "passive": {
         "name": "Tracking Dog",
         "icon": "https://i.imgur.com/fKOKfwm.png",
-        "description": "Whenever an enemy uses a skill on Pakkun or his linked ally, that enemy will be marked for 1 turn. Any partial stun applied to a marked enemy will become a full stun instead.",
+        "description": "Pakkun tracks any enemy who uses a skill on him or his linked ally, marking them for 1 turn. Any partial stun applied to a marked enemy becomes a full stun instead.",
         "rules": [
             {
                 "when": {
@@ -357,5 +357,6 @@ module.exports = {
             }
         ]
     },
-    "maxHealth": 80
+    "maxHealth": 80,
+    "arc": "konoha-crush"
 };

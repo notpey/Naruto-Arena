@@ -13,7 +13,7 @@ module.exports = {
     passive: {
         name: 'Obito Sharingan',
         icon: PASSIVE_ICON,
-        description: 'If Obito falls to 50 health or less, he permanently gains 10 damage reduction, and his damaging skills ignore destructible defense, damage reduction, invulnerability, counters, and reflects.',
+        description: 'When Obito falls to 50 health or less, he awakens his Sharingan, permanently gaining 10 damage reduction. His damaging skills ignore destructible defense, damage reduction, and invulnerability, and cannot be countered or reflected.',
         onFirstHpAtMost: {
             threshold: 50,
             applyStatusToSelf: {
@@ -35,7 +35,7 @@ module.exports = {
         {
             id: PIERCING_STAB, name: 'Piercing Stab',
             skillimage: 'https://i.imgur.com/3Mp49Qg.png',
-            skilldescription: 'Obito deals 15 physical damage to an enemy. That enemy permanently takes 5 additional damage from Piercing Stab until Obito dies. This effect stacks.',
+            skilldescription: 'Obito stabs an enemy, dealing 15 physical damage. That enemy permanently takes 5 additional damage from Piercing Stab until Obito dies. This effect stacks.',
             energy: ['Random'], target: 'single-enemy', damage: 0, cooldown: 0,
             classes: ['Physical', 'Instant'],
             effects: [
@@ -55,7 +55,7 @@ module.exports = {
         {
             id: GOUKAKYUU, name: 'Obito Goukakyuu no Jutsu',
             skillimage: 'https://i.imgur.com/Z9H5tUb.png',
-            skilldescription: 'Obito deals 30 chakra damage, evenly distributed among all enemies. They cannot be healed for 1 turn.',
+            skilldescription: 'Obito exhales a fireball, dealing 30 chakra damage evenly distributed among all enemies and preventing them from being healed for 1 turn.',
             energy: ['Bloodline'], target: 'all-enemy', damage: 0, cooldown: 1,
             classes: ['Chakra', 'Instant'],
             effects: [
@@ -68,7 +68,7 @@ module.exports = {
         {
             id: 'uchiha-obito-parting-gift', name: 'Parting Gift',
             skillimage: 'https://i.imgur.com/T6295by.png',
-            skilldescription: 'Obito takes 10 affliction* damage. For the rest of the game, an ally deals 5 additional non-affliction damage. This effect cannot be removed, and Parting Gift can only be used once.',
+            skilldescription: 'Obito entrusts an ally with a parting gift, taking 10 affliction* damage. The ally deals 5 additional non-affliction damage for the rest of the battle. This effect cannot be removed, and this skill can only be used once.',
             energy: ['Bloodline'], target: 'single-ally', damage: 0, cooldown: 0, maxUses: 1,
             classes: ['Strategic', 'Affliction*', 'Instant'],
             effects: [

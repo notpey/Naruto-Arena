@@ -8,7 +8,7 @@ module.exports = {
     "passive": {
         "name": "Sound Trio",
         "icon": "https://i.imgur.com/wklDX5P.png",
-        "description": "When an enemy uses a skill with increased cost, this character's physical damage is increased by 5 for one turn.",
+        "description": "Whenever an enemy uses a skill with an increased chakra cost, this character deals 5 additional physical damage for 1 turn.",
         "onEnemyIncreasedCostSkillApplyStatusToSelf": {
             "statusId": "sound_trio_physical_bonus",
             "duration": 1,
@@ -26,7 +26,7 @@ module.exports = {
             "id": "dosu-kinuta-vibrating-sound-drill",
             "name": "Vibrating Sound Drill",
             "skillimage": "https://i.imgur.com/RHsi6uX.png",
-            "skilldescription": "Dosu deals 20 physical damage to an enemy and permanently marks them, allowing Sound Manipulation to affect them. For 1 turn, their skills cost 1 additional random chakra. Enhanced effect: the cost increase lasts 1 additional turn.",
+            "skilldescription": "Dosu strikes an enemy with vibrations from his sound amplifier, dealing 20 physical damage and permanently marking them for Sound Manipulation. For 1 turn, their skills cost 1 additional random chakra. When enhanced by Melody Arm Tuning, the cost increase lasts 1 additional turn.",
             "energy": [
                 "Taijutsu"
             ],
@@ -72,7 +72,7 @@ module.exports = {
             "id": "dosu-kinuta-sound-manipulation",
             "name": "Sound Manipulation",
             "skillimage": "https://i.imgur.com/hz3JOSD.png",
-            "skilldescription": "Dosu deals 10 affliction damage to all enemies marked by Vibrating Sound Drill. For 1 turn, their skills cost 1 additional random chakra. Enhanced effect: the affliction damage and cost increase last 1 additional turn. In both states this skill ignores invulnerability.",
+            "skilldescription": "Dosu manipulates sound vibrations, dealing 10 affliction damage to all enemies marked by Vibrating Sound Drill and increasing the cost of their skills by 1 random chakra for 1 turn. When enhanced by Melody Arm Tuning, both effects last 1 additional turn. This skill ignores invulnerability in either state.",
             "energy": [
                 "Genjutsu"
             ],
@@ -112,7 +112,7 @@ module.exports = {
             "id": "dosu-kinuta-melody-arm-tuning",
             "name": "Melody Arm Tuning",
             "skillimage": "https://i.imgur.com/mcaE8De.png",
-            "skilldescription": "The next use of Vibrating Sound Drill or Sound Manipulation will be enhanced. Vibrating Sound Drill: its chakra cost increase lasts 1 additional turn. Sound Manipulation: its affliction damage and chakra cost increase last 1 additional turn. This skill ends when Dosu uses any of those skills and cannot be used while active.",
+            "skilldescription": "Dosu adjusts his sound amplifier, enhancing the next use of Vibrating Sound Drill or Sound Manipulation. Vibrating Sound Drill increases skill costs for 1 additional turn. Sound Manipulation deals affliction damage and increases skill costs for 1 additional turn. This effect ends when Dosu uses either skill and cannot be reapplied while active.",
             "energy": [],
             "target": "self",
             "damage": 0,
@@ -150,7 +150,7 @@ module.exports = {
             "id": "dosu-kinuta-dosu-dodge",
             "name": "Dosu Dodge",
             "skillimage": "https://i.imgur.com/xCBubIe.png",
-            "skilldescription": "Makes Kinuta Dosu invulnerable for 1 turn.",
+            "skilldescription": "Dosu becomes invulnerable for 1 turn.",
             "energy": [
                 "Random"
             ],
@@ -181,7 +181,7 @@ module.exports = {
             "hiddenFromSelectionViewer": true,
             "useBaseSkillCooldown": true,
             "skillimage": "https://i.imgur.com/RHsi6uX.png",
-            "skilldescription": "Dosu deals 20 physical damage to an enemy and permanently marks them, allowing Sound Manipulation to affect them. For 2 turns, their skills cost 1 additional random chakra.",
+            "skilldescription": "Dosu strikes an enemy with vibrations from his tuned sound amplifier, dealing 20 physical damage and permanently marking them for Sound Manipulation. For 2 turns, their skills cost 1 additional random chakra.",
             "energy": [
                 "Taijutsu"
             ],
@@ -229,7 +229,7 @@ module.exports = {
             "hiddenFromSelectionViewer": true,
             "useBaseSkillCooldown": true,
             "skillimage": "https://i.imgur.com/hz3JOSD.png",
-            "skilldescription": "Dosu deals 10 affliction damage to all enemies marked by Vibrating Sound Drill each turn for 2 turns. For 2 turns, their skills cost 1 additional random chakra. This skill ignores invulnerability.",
+            "skilldescription": "Dosu manipulates sound vibrations, dealing 10 affliction damage to all enemies marked by Vibrating Sound Drill each turn for 2 turns. During this time, their skills cost 1 additional random chakra. This skill ignores invulnerability.",
             "energy": [
                 "Genjutsu"
             ],

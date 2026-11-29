@@ -8,7 +8,7 @@ module.exports = {
     "passive": {
         "name": "Sound Trio",
         "icon": "https://i.imgur.com/wklDX5P.png",
-        "description": "When an enemy uses a skill with increased cost, this character's physical damage is increased by 5 for one turn.",
+        "description": "Whenever an enemy uses a skill with an increased chakra cost, this character deals 5 additional physical damage for 1 turn.",
         "onEnemyIncreasedCostSkillApplyStatusToSelf": {
             "statusId": "sound_trio_physical_bonus",
             "duration": 1,
@@ -26,7 +26,7 @@ module.exports = {
             "id": "zaku-abumi-air-cutter",
             "name": "Air Cutter",
             "skillimage": "https://i.imgur.com/mUBqjVI.png",
-            "skilldescription": "Zaku deals 20 physical damage to an enemy. Extreme Air Cutter may be used for 1 turn.",
+            "skilldescription": "Zaku blasts an enemy with compressed air, dealing 20 physical damage. Extreme Air Cutter can be used for 1 turn.",
             "energy": [
                 "Bloodline"
             ],
@@ -60,7 +60,7 @@ module.exports = {
             "id": "zaku-abumi-sound-wall",
             "name": "Sound Wall",
             "skillimage": "https://i.imgur.com/fjsUpgG.png",
-            "skilldescription": "Zaku will counter the first physical skill used on his team for 1 turn. If a skill is countered, he will gain 1 Bloodline chakra. This skill is invisible and ends if Zaku dies.",
+            "skilldescription": "Zaku uses compressed air to protect his team, countering the first physical skill used on his team for 1 turn. If a skill is countered, Zaku gains 1 bloodline chakra. This skill is invisible and ends if Zaku dies.",
             "energy": [
                 "Bloodline"
             ],
@@ -105,7 +105,7 @@ module.exports = {
             "id": "zaku-abumi-extreme-air-cutter",
             "name": "Extreme Air Cutter",
             "skillimage": "https://i.imgur.com/Be54D9f.png",
-            "skilldescription": "Requires Air Cutter. Zaku deals 45 physical damage to all enemies.",
+            "skilldescription": "Zaku unleashes a powerful blast of compressed air, dealing 45 physical damage to all enemies. Requires Air Cutter.",
             "energy": [
                 "Bloodline",
                 "Random",
@@ -133,7 +133,7 @@ module.exports = {
             "id": "zaku-abumi-sound-deflection",
             "name": "Sound Deflection",
             "skillimage": "https://i.imgur.com/cTyqfr0.png",
-            "skilldescription": "Makes Abumi Zaku invulnerable for 1 turn.",
+            "skilldescription": "Zaku becomes invulnerable for 1 turn.",
             "energy": [
                 "Random"
             ],

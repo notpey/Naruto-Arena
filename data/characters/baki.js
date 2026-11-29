@@ -70,7 +70,7 @@ module.exports = {
             "id": "baki-flak-jacket",
             "name": "Flak Jacket",
             "skillimage": "https://i.imgur.com/LLtxU8O.png",
-            "skilldescription": "Baki reinforces his defenses, gaining 50 destructible defense for 4 turns. While this defense remains, he ignores enemy non-damage effects. Enemies who use a physical or chakra skill on Baki during this time permanently have the execution threshold of No Witnesses increased by 5 against them.",
+            "skilldescription": "Baki reinforces his defenses, gaining 50 destructible defense for 4 turns. While this defense remains, Baki ignores enemy non-damage effects. Whenever an enemy uses a physical or chakra skill on Baki during this time, the execution threshold of No Witnesses against that enemy is permanently increased by 5.",
             "energy": [
                 "Random",
                 "Random"
@@ -124,7 +124,7 @@ module.exports = {
             "id": "baki-baki-teleportation",
             "name": "Baki Teleportation",
             "skillimage": "https://i.imgur.com/UxdiVF7.png",
-            "skilldescription": "Baki swiftly evades incoming attacks, becoming invulnerable for 1 turn.",
+            "skilldescription": "Baki becomes invulnerable for 1 turn.",
             "energy": [
                 "Random"
             ],

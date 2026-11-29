@@ -8,14 +8,14 @@ module.exports = {
     passive: {
         name: 'Copy Ninja',
         icon: 'https://i.imgur.com/xg8yXfM.png',
-        description: 'When Sharingan Insight counters a non-unique skill, Kakashi copies it for 1 turn at a cost of 1 Random chakra.',
+        description: 'Kakashi uses his Sharingan to copy enemy techniques. Whenever Sharingan Insight counters a non-unique skill, Kakashi copies it for 1 turn at a cost of 1 random chakra.',
     },
     skills: [
         {
             id: 'hatake-kakashi-sharingan-counter',
             name: 'Sharingan Insight',
             skillimage: 'https://i.imgur.com/wrowrxL.png',
-            skilldescription: 'Kakashi reveals hidden enemy effects for 1 turn and invisibly counters the first harmful skill used against him during this time. Copy Ninja may replace this skill with the countered skill for 1 turn. If no skill is countered, this skill becomes Raikiri for 1 turn, costing 1 Bloodline and 1 Random chakra.',
+            skilldescription: 'Kakashi observes his enemies with the Sharingan, revealing hidden enemy effects for 1 turn. During this time, he invisibly counters the first harmful skill used against him. Copy Ninja may replace this skill with the countered skill for 1 turn. If no skill is countered, this skill is replaced by Raikiri for 1 turn, costing 1 bloodline chakra and 1 random chakra.',
             energy: ['Bloodline'], target: 'self', damage: 0, cooldown: 2,
             classes: ['Strategic', 'Instant', 'Unique'],
             effects: [
@@ -67,7 +67,7 @@ module.exports = {
             id: 'hatake-kakashi-summoning-ninja-dogs',
             name: 'Nin-Dogs Summoning',
             skillimage: 'https://i.imgur.com/PFMVHdp.png',
-            skilldescription: 'Kakashi deals 20 physical damage to one enemy and stuns their Physical and Affliction skills for 1 turn. Nin-Dogs Summoning becomes Raikiri for 1 turn, costing 1 Ninjutsu and 1 Random chakra.',
+            skilldescription: 'Kakashi summons his ninken to restrain an enemy, dealing 20 physical damage and stunning their physical and affliction skills for 1 turn. This skill is replaced by Raikiri for 1 turn, costing 1 ninjutsu chakra and 1 random chakra.',
             energy: ['Ninjutsu'], target: 'single-enemy', damage: 0, cooldown: 1,
             classes: ['Physical', 'Instant'],
             effects: [
@@ -94,7 +94,7 @@ module.exports = {
             id: 'hatake-kakashi-earth-style-headhunter-jutsu',
             name: 'Earth Style: Headhunter Jutsu',
             skillimage: 'https://i.imgur.com/m9r8Dpo.png',
-            skilldescription: 'Kakashi deals 20 physical damage to one enemy and stuns their Chakra and Strategic skills for 1 turn. This skill becomes Raikiri for 1 turn, costing 1 Taijutsu and 1 Random chakra.',
+            skilldescription: 'Kakashi pulls an enemy into the ground, dealing 20 physical damage and stunning their chakra and strategic skills for 1 turn. This skill is replaced by Raikiri for 1 turn, costing 1 taijutsu chakra and 1 random chakra.',
             energy: ['Taijutsu'], target: 'single-enemy', damage: 0, cooldown: 1,
             classes: ['Physical', 'Instant'],
             effects: [
@@ -121,7 +121,7 @@ module.exports = {
             id: 'hatake-kakashi-defender',
             name: 'Defender',
             skillimage: 'https://i.imgur.com/kB9dl7E.png',
-            skilldescription: 'Kakashi defends the mission, becoming invulnerable for 1 turn.',
+            skilldescription: 'Kakashi becomes invulnerable for 1 turn.',
             energy: ['Random'], target: 'self', damage: 0, cooldown: 4,
             classes: ['Strategic', 'Instant'],
             effects: [{
@@ -133,7 +133,7 @@ module.exports = {
             id: 'hatake-kakashi-raikiri',
             name: 'Raikiri',
             skillimage: 'https://i.imgur.com/CVE7tBQ.png',
-            skilldescription: 'Kakashi deals 45 piercing Chakra damage to one enemy.',
+            skilldescription: 'Kakashi strikes an enemy with lightning chakra, dealing 45 piercing chakra damage.',
             energy: ['Ninjutsu', 'Taijutsu'], target: 'single-enemy', damage: 0, cooldown: 0,
             classes: ['Chakra', 'Instant'], hiddenFromSelectionViewer: true, requiresPreparation: true,
             effects: [{ type: 'damage', amount: 45, scope: 'target', metadata: { ignoreDamageReduction: true } }],

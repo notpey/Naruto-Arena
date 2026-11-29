@@ -7,7 +7,7 @@ module.exports = {
     "passive": {
         "name": "Puppet Preparation",
         "icon": "https://i.imgur.com/Kya84CC.png",
-        "description": "Kankuro begins the battle with 15 destructible defense. Whenever an enemy's skill is countered, this defense is renewed.",
+        "description": "Kankuro prepares his puppet before battle, gaining 15 destructible defense at the start of the battle. Whenever an enemy skill is countered, this defense is renewed.",
         "onEnemySkillCounteredDefense": {
             "statusId": "kankuro_puppet_preparation_defense",
             "points": 15
@@ -57,7 +57,7 @@ module.exports = {
             "id": "kankuro-poison-bomb",
             "name": "Poison Bomb",
             "skillimage": "https://i.imgur.com/vJFqLIY.png",
-            "skilldescription": "This skill has a starting cooldown of 1. Kankuro releases a cloud of poison on all enemies dealing 10 affliction damage and making them ignore healing effects for 1 turn. While Puppet Preparation's destructible defense is active, this skill lasts an additional turn.",
+            "skilldescription": "Kankuro releases a cloud of poison, dealing 10 affliction damage to all enemies and making them ignore healing effects for 1 turn. While Puppet Preparation's destructible defense is active, this skill lasts 1 additional turn. This skill has a starting cooldown of 1.",
             "energy": [
                 "Random"
             ],
@@ -160,7 +160,7 @@ module.exports = {
             "id": "kankuro-puppet-replacement-technique",
             "name": "Puppet Replacement Technique",
             "skillimage": "https://i.imgur.com/mpGOYy6.png",
-            "skilldescription": "Kankuro uses a puppet to evade incoming attacks, becoming invulnerable for 1 turn.",
+            "skilldescription": "Kankuro becomes invulnerable for 1 turn.",
             "energy": [
                 "Random"
             ],

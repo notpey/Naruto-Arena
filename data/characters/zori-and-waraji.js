@@ -11,14 +11,14 @@ module.exports = {
     passive: {
         name: 'Forced Entry',
         icon: 'https://i.imgur.com/6wswhvT.png',
-        description: 'At the start of the battle, Zōri & Waraji deal 10 physical damage to all enemies.',
+        description: 'Zōri & Waraji strike first, dealing 10 physical damage to all enemies at the start of the battle.',
         startDamageAllEnemies: { amount: 10, classes: ['Physical'] },
     },
     skills: [
         {
             id: IAIDO, name: "Zōri's Iaidō",
             skillimage: 'https://i.imgur.com/ghsKrge.png',
-            skilldescription: "Zōri deals 25 piercing physical damage to an enemy. For 1 turn, Waraji's Savage Slash deals an additional 10 damage.",
+            skilldescription: "Zōri draws his sword in a swift strike, dealing 25 piercing physical damage to an enemy. For 1 turn, Waraji's Savage Slash deals 10 additional damage.",
             energy: ['Taijutsu'], target: 'single-enemy', damage: 0, cooldown: 0,
             classes: ['Physical', 'Instant'],
             effects: [
@@ -32,7 +32,7 @@ module.exports = {
         {
             id: SAVAGE_SLASH, name: "Waraji's Savage Slash",
             skillimage: 'https://i.imgur.com/yDtMIqS.png',
-            skilldescription: "Waraji destroys an enemy's destructible defense and deals 15 physical damage to them. For 1 turn, Zōri's Iaidō deals an additional 10 damage.",
+            skilldescription: "Waraji slashes an enemy with his sword, destroying their destructible defense and dealing 15 physical damage. For 1 turn, Zōri's Iaidō deals 10 additional damage.",
             energy: ['Random'], target: 'single-enemy', damage: 0, cooldown: 0,
             classes: ['Physical', 'Instant'],
             effects: [
@@ -47,7 +47,7 @@ module.exports = {
         {
             id: 'zori-and-waraji-bodyguards', name: 'Bodyguards',
             skillimage: 'https://i.imgur.com/51dDIFU.png',
-            skilldescription: 'For 3 turns, enemy skills that target all enemies instead target only Zōri & Waraji. During this time, Zōri & Waraji have 5 damage reduction. This effect ends if they die.',
+            skilldescription: 'Zōri & Waraji shield their allies for 3 turns, causing enemy skills that target all enemies to target only them. During this time, Zōri & Waraji gain 5 damage reduction. This effect ends if they die.',
             energy: ['Random'], target: 'self', damage: 0, cooldown: 3,
             classes: ['Strategic', 'Instant'],
             effects: [

@@ -43,7 +43,7 @@ module.exports = {
     characterdeescription: 'A hardworking genin of Team Guy, Rock Lee lacks the ability to use ninjutsu or genjutsu and has devoted himself entirely to mastering taijutsu. Through relentless training and unwavering determination, he seeks to prove that hard work can overcome natural talent.',
     passive: {
         name: 'Gate Opening', icon: 'https://i.imgur.com/P9VlwlX.jpg',
-        description: 'Whenever Lee uses a physical skill, he opens 1 Gate, up to 5 times. Each Gate Opening increases his physical damage by 5. Upon opening his fifth Gate, Lee cleanses himself, gains 1 taijutsu chakra, takes 50 affliction damage that cannot kill him, and becomes invulnerable for 1 turn.',
+        description: 'Lee opens 1 Gate whenever he uses a physical skill, up to 5 Gates. Each Gate Opening increases his physical damage by 5. Upon opening his fifth Gate, Lee cleanses himself, gains 1 taijutsu chakra, takes 50 affliction damage that cannot kill him, and becomes invulnerable for 1 turn.',
     },
     startStatuses: [{
         statusId: 'rock_lee_gate_opening_trigger', duration: 99,
@@ -84,7 +84,7 @@ module.exports = {
         {
             id: HIGH_SPEED, name: 'High Speed Taijutsu',
             skillimage: 'https://i.imgur.com/roHIgPj.jpg',
-            skilldescription: 'Lee deals 15 physical damage to one enemy and becomes invulnerable to physical skills for 1 turn. On the following turn, this skill can be used again for 1 random chakra. At 3 or more Gate Openings, its first use costs 1 less random chakra.',
+            skilldescription: 'Lee strikes an enemy at high speed, dealing 15 physical damage and becoming invulnerable to physical skills for 1 turn. On the following turn, this skill can be used again for 1 random chakra. At 3 or more Gate Openings, the first use costs 1 less random chakra.',
             energy: ['Taijutsu', 'Random'],
             energyBySourceStatusMetadata: { statusId: GATES, metadataKey: 'gateCount',
                 tiers: [{ min: 3, energy: ['Taijutsu'] }] },
@@ -102,7 +102,7 @@ module.exports = {
         {
             id: FRONT_LOTUS, name: 'Front Lotus',
             skillimage: 'https://i.imgur.com/xTW0rSg.jpg',
-            skilldescription: 'Lee deals 35 physical damage to one enemy. At 3 or more Gate Openings, this skill costs 1 taijutsu chakra and 1 random chakra.',
+            skilldescription: 'Lee binds an enemy with his bandages and drives them into the ground, dealing 35 physical damage to an enemy. At 3 or more Gate Openings, this skill costs 1 taijutsu chakra and 1 random chakra.',
             energy: ['Taijutsu', 'Taijutsu'],
             energyBySourceStatusMetadata: { statusId: GATES, metadataKey: 'gateCount',
                 tiers: [{ min: 3, energy: ['Taijutsu', 'Random'] }] },
@@ -143,7 +143,7 @@ module.exports = {
         {
             id: FINAL_LOTUS, name: 'Final Lotus', hiddenFromSelectionViewer: true,
             skillimage: 'https://www.animehistory.org/uploads/screencaps/naruto-episode-050-the-fifth-gate-a-splendid-ninja-is-born/cap_04-41_363a.jpg',
-            skilldescription: 'Lee executes one enemy. If successful, he becomes immortal for 1 turn.',
+            skilldescription: 'Lee attacks with the speed and strength of his opened gates, executing an enemy. If successful, Lee becomes immortal for 1 turn.',
             energy: ['Taijutsu', 'Taijutsu', 'Taijutsu'],
             target: 'single-enemy', damage: 0, cooldown: 1,
             classes: ['Physical', 'Instant', 'Unique'],
@@ -152,7 +152,7 @@ module.exports = {
         {
             id: FOLLOW_UP, name: 'High Speed Taijutsu', hiddenFromSelectionViewer: true,
             skillimage: 'https://i.imgur.com/roHIgPj.jpg',
-            skilldescription: 'Lee deals 15 physical damage to one enemy and becomes invulnerable to physical skills for 1 turn.',
+            skilldescription: 'Lee strikes an enemy at high speed, dealing 15 physical damage and becoming invulnerable to physical skills for 1 turn.',
             energy: ['Random'], target: 'single-enemy', damage: 0, cooldown: 0,
             classes: ['Physical', 'Instant'],
             effects: [...fifthGateEffects(), gateDamage(15),

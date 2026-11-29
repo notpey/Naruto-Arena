@@ -8,7 +8,7 @@ module.exports = {
     "passive": {
         "name": "False Opening",
         "icon": "https://i.imgur.com/2Ne6VxL.png",
-        "description": "Oboro takes 10 less non-affliction damage from the first damaging enemy skill used on him each turn.",
+        "description": "Oboro uses deception to evade attacks, taking 10 less non-affliction damage from the first damaging enemy skill used on him each turn.",
         "firstEnemyDamagingSkillReductionFlat": 10
     },
     "skills": [
@@ -16,7 +16,7 @@ module.exports = {
             "id": "oboro-underground-ambush",
             "name": "Underground Ambush",
             "skillimage": "https://i.imgur.com/vKrmQQx.png",
-            "skilldescription": "Oboro sets an invisible ambush against all enemies for 1 turn. The first enemy to use a skill takes 20 physical damage and has their physical skills stunned for 1 turn. During Haze Clones, this effect triggers against every enemy who uses a skill. This effect ends if Oboro dies.",
+            "skilldescription": "Oboro hides underground, setting an invisible ambush against all enemies for 1 turn. The first enemy to use a skill during this time takes 20 physical damage and has their physical skills stunned for 1 turn. During Haze Clones, this effect triggers against every enemy who uses a skill. This effect ends if Oboro dies.",
             "energy": [
                 "Genjutsu"
             ],
@@ -76,7 +76,7 @@ module.exports = {
             "id": "oboro-exploding-kunais",
             "name": "Exploding Kunais",
             "skillimage": "https://i.imgur.com/gnjpskq.png",
-            "skilldescription": "Oboro deals 10 physical damage to one enemy and 10 affliction damage the following turn. During Haze Clones, this skill targets all enemies.",
+            "skilldescription": "Oboro throws explosive kunai, dealing 10 physical damage to an enemy and 10 affliction damage on the following turn. During Haze Clones, this skill targets all enemies.",
             "energy": [
                 "Random"
             ],
@@ -119,7 +119,7 @@ module.exports = {
             "id": "oboro-haze-clones",
             "name": "Haze Clones",
             "skillimage": "https://i.imgur.com/o0DKaNj.png",
-            "skilldescription": "Oboro gains 30 destructible defense for 4 turns. During this time, Underground Ambush and Exploding Kunais are enhanced.",
+            "skilldescription": "Oboro creates illusory clones to conceal his movements, gaining 30 destructible defense for 4 turns. During this time, Underground Ambush and Exploding Kunais are enhanced.",
             "energy": [
                 "Genjutsu"
             ],
@@ -181,7 +181,7 @@ module.exports = {
             "name": "Exploding Kunais",
             "hiddenFromSelectionViewer": true,
             "skillimage": "https://i.imgur.com/gnjpskq.png",
-            "skilldescription": "Oboro deals 10 physical damage to all enemies and 10 affliction damage to each the following turn.",
+            "skilldescription": "Oboro uses his haze clones as decoys while throwing explosive kunai, dealing 10 physical damage to all enemies and 10 affliction damage to each on the following turn.",
             "energy": [
                 "Random"
             ],

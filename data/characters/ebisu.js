@@ -8,7 +8,7 @@ module.exports = {
     "passive": {
         "name": "Mentor Fundamentals",
         "icon": "https://i.imgur.com/CjXRc1e.png",
-        "description": "At the start of the match and every 3 turns thereafter, Ebisu's team gains 1 Random chakra. Whenever Ebisu or an ally uses a skill costing 2 or more chakra, that character gains 10 destructible defense for 1 turn.",
+        "description": "Ebisu shares his knowledge of chakra control. His team gains 1 random chakra at the start of the battle and every 3 turns thereafter. Whenever Ebisu or an ally uses a skill costing 2 or more chakra, that character gains 10 destructible defense for 1 turn.",
         "teamRandomChakraAtMatchStart": 1,
         "teamRandomChakraEveryOwnTurns": 3,
         "teamSkillCostDefense": {
@@ -23,7 +23,7 @@ module.exports = {
             "id": "ebisu-water-walking",
             "name": "Water Walking",
             "skillimage": "https://i.imgur.com/iggfco9.png",
-            "skilldescription": "Ebisu grants himself or one ally 10 destructible defense for 2 turns. During this time, the next skill they use costs 1 less Random chakra.",
+            "skilldescription": "Ebisu guides himself or an ally in chakra control, granting the target 10 destructible defense for 2 turns. During this time, the next skill they use costs 1 less random chakra.",
             "energy": [
                 "Random"
             ],
@@ -64,7 +64,7 @@ module.exports = {
             "id": "ebisu-textbook-taijutsu",
             "name": "Textbook Taijutsu",
             "skillimage": "https://i.imgur.com/IsVUFsc.png",
-            "skilldescription": "Ebisu deals 20 physical damage to one enemy. For 1 turn, the next harmful Physical skill that enemy uses will be countered, dealing 10 physical damage to them.",
+            "skilldescription": "Ebisu demonstrates his taijutsu, dealing 20 physical damage to an enemy. For 1 turn, the next harmful physical skill the enemy uses is countered, dealing 10 physical damage to them.",
             "energy": [
                 "Taijutsu"
             ],
@@ -109,7 +109,7 @@ module.exports = {
             "id": "ebisu-strict-discipline",
             "name": "Strict Discipline",
             "skillimage": "https://i.imgur.com/pQt2hHI.png",
-            "skilldescription": "Ebisu deals 15 affliction damage to one enemy. For 2 turns, that enemy's harmful skills cost 1 additional Random chakra.",
+            "skilldescription": "Ebisu disciplines an enemy, dealing 15 affliction damage and increasing the cost of their harmful skills by 1 random chakra for 2 turns.",
             "energy": [
                 "Ninjutsu"
             ],

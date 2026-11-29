@@ -8,7 +8,7 @@ module.exports = {
     "passive": {
         "name": "Sacrifice",
         "icon": "https://i.imgur.com/0WOrrba.png",
-        "description": "Haku takes the damage of the first lethal attack against an ally in their place.",
+        "description": "Haku shields an ally from the first lethal attack against them, taking the damage in their place.",
         "sacrificeFirstLethalAllyAttack": true
     },
     "skills": [
@@ -16,7 +16,7 @@ module.exports = {
             "id": "haku-flying-needles-of-death",
             "name": "Flying Needles of Death",
             "skillimage": "https://i.imgur.com/6DDRHaY.png",
-            "skilldescription": "Haku deals 30 physical damage to one enemy. During Demonic Mirroring Ice Crystals, this skill targets all enemies.",
+            "skilldescription": "Haku throws a volley of senbon, dealing 30 physical damage to an enemy. During Demonic Mirroring Ice Crystals, this skill targets all enemies.",
             "energy": [
                 "Ninjutsu",
                 "Random"
@@ -40,7 +40,7 @@ module.exports = {
             "id": "haku-acupuncture",
             "name": "Acupuncture",
             "skillimage": "https://i.imgur.com/dDxetJr.png",
-            "skilldescription": "Haku stuns one enemy's Physical and Chakra skills for 1 turn. During Demonic Mirroring Ice Crystals, this skill targets all enemies.",
+            "skilldescription": "Haku strikes an enemy's pressure points, stunning their physical and chakra skills for 1 turn. During Demonic Mirroring Ice Crystals, this skill targets all enemies.",
             "energy": [
                 "Bloodline"
             ],
@@ -73,7 +73,7 @@ module.exports = {
             "id": "haku-demonic-mirroring-ice-crystals",
             "name": "Demonic Mirroring Ice Crystals",
             "skillimage": "https://i.imgur.com/2sgPkS0.png",
-            "skilldescription": "Haku becomes invulnerable for 3 turns. During this time, Flying Needles of Death and Acupuncture target all enemies.",
+            "skilldescription": "Haku surrounds himself with mirrors of ice, becoming invulnerable for 3 turns. During this time, Flying Needles of Death and Acupuncture target all enemies.",
             "energy": [
                 "Bloodline",
                 "Ninjutsu"
@@ -138,7 +138,7 @@ module.exports = {
             "useBaseSkillCooldown": true,
             "name": "Flying Needles of Death",
             "skillimage": "https://i.imgur.com/1wG05K5.png",
-            "skilldescription": "Haku deals 30 physical damage to all enemies.",
+            "skilldescription": "Haku throws senbon from his ice mirrors, dealing 30 physical damage to all enemies.",
             "energy": [
                 "Ninjutsu",
                 "Random"
@@ -165,7 +165,7 @@ module.exports = {
             "useBaseSkillCooldown": true,
             "name": "Acupuncture",
             "skillimage": "https://i.imgur.com/dDxetJr.png",
-            "skilldescription": "Haku stuns all enemies' Physical and Chakra skills for 1 turn.",
+            "skilldescription": "Haku strikes his enemies' pressure points, stunning all enemies' physical and chakra skills for 1 turn.",
             "energy": [
                 "Bloodline"
             ],

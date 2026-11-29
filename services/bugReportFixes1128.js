@@ -47,7 +47,8 @@ const FIXES = {
         return {
             ...skill,
             target: 'self-and-all-enemies',
-            skilldescription: description.includes(HIDDEN_MIST_DEATH_TEXT)
+            // The Nov 28 description rewrite says "This effect ends if Zabuza dies." instead.
+            skilldescription: /This (?:skill|effect) ends if Zabuza dies\./.test(description)
                 ? description : `${description} ${HIDDEN_MIST_DEATH_TEXT}`.trim(),
         };
     }]],

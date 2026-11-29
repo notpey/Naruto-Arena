@@ -8,7 +8,7 @@ module.exports = {
     "passive": {
         "name": "Fair Fight",
         "icon": "https://i.imgur.com/71oZt5q.png",
-        "description": "Hayate deals 5 additional damage and ignores invulnerability when attacking the enemy directly opposite him on the battlefield.",
+        "description": "Hayate deals 5 additional damage to the enemy directly opposite him on the battlefield and ignores their invulnerability when attacking them.",
         "startApplyStatusToOppositeEnemy": {
             "statusId": "gekko_hayate_fair_fight_mark",
             "duration": 99,
@@ -66,7 +66,7 @@ module.exports = {
             "id": "gekko-hayate-dance-of-the-crescent-moon",
             "name": "Dance of the Crescent Moon",
             "skillimage": "https://i.imgur.com/w1OaCxF.png",
-            "skilldescription": "Hayate unleashes a series of deceptive sword strikes, dealing 30 physical damage to an enemy, increased by 10 for each Crescent Moon charge. Hayate also becomes invulnerable for 1 turn.",
+            "skilldescription": "Hayate and his shadow clones strike from different directions, dealing 30 physical damage to an enemy, increased by 10 for each Crescent Moon charge. Hayate also becomes invulnerable for 1 turn.",
             "energy": [
                 "Genjutsu",
                 "Random"
@@ -109,7 +109,7 @@ module.exports = {
             "id": "gekko-hayate-eavesdrop",
             "name": "Eavesdrop",
             "skillimage": "https://i.imgur.com/e7fdZI6.png",
-            "skilldescription": "Hayate secretly prepares to intercept an attack, countering the first physical or chakra skill used against him for 1 turn. If a skill is countered, he gains 1 Crescent Moon charge.",
+            "skilldescription": "Hayate secretly prepares to intercept an attack, countering the first physical or chakra skill used against him for 1 turn. If a skill is countered, Hayate gains 1 Crescent Moon charge.",
             "energy": [
                 "Genjutsu"
             ],
@@ -156,7 +156,7 @@ module.exports = {
             "id": "gekko-hayate-backflip-dodge",
             "name": "Backflip Dodge",
             "skillimage": "https://i.imgur.com/c7o02Kj.png",
-            "skilldescription": "Hayate swiftly retreats from danger, becoming invulnerable for 1 turn.",
+            "skilldescription": "Hayate becomes invulnerable for 1 turn.",
             "energy": [
                 "Random"
             ],

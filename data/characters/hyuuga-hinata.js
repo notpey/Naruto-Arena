@@ -4,7 +4,7 @@ module.exports = {
     characterdeescription: 'A timid genin of the Hyuuga clan, Hinata possesses the powerful Byakugan but struggles with a lack of confidence in her own abilities. Inspired by Naruto\'s determination, she seeks to overcome her insecurities and prove herself worthy of her clan\'s legacy.',
     passive: {
         name: 'Shy Byakugan', icon: 'https://i.imgur.com/G3R99oG.png',
-        description: 'After 4 turns, Hinata awakens her Byakugan, permanently enhancing her skills. This effect activates early if an ally falls below 50 health.',
+        description: 'After 4 turns, Hinata awakens her Byakugan, permanently removing the cooldown of Hinata Gentle Fist and unlocking Eight Trigrams 64 Palms. This effect activates early if an ally falls below 50 health.',
         awakening: {
             statusId: 'hyuuga_hinata_shy_byakugan_awakened', afterOwnerTurns: 4,
             allyHpBelow: 50, clearCooldownSkillIds: ['hyuuga-hinata-hinata-gentle-fist'],
@@ -17,7 +17,7 @@ module.exports = {
         {
             id: 'hyuuga-hinata-hinata-gentle-fist', name: 'Hinata Gentle Fist',
             skillimage: 'https://i.imgur.com/ViRXQMp.png',
-            skilldescription: 'Hinata deals 15 physical damage to an enemy and reduces their non-affliction damage by 10 for 1 turn. While Shy Byakugan is active, this skill has no cooldown.',
+            skilldescription: 'Hinata strikes an enemy\'s chakra points, dealing 15 physical damage and reducing their non-affliction damage by 10 for 1 turn. While Shy Byakugan is active, this skill has no cooldown.',
             energy: ['Random'], target: 'single-enemy', damage: 0, cooldown: 1,
             classes: ['Physical', 'Instant'], effects: [
                 { type: 'damage', amount: 15, scope: 'target' },
@@ -30,7 +30,7 @@ module.exports = {
         {
             id: 'hyuuga-hinata-eight-trigrams-64-palms', name: 'Eight Trigrams 64 Palms',
             skillimage: 'https://i.imgur.com/ADoVhoI.png',
-            skilldescription: 'Requires Shy Byakugan. Hinata deals 5 physical damage to all enemies, heals all allies for 5 health, and gives all allies 5 damage reduction for 1 turn. This skill\'s damage and healing are increased by 5 for 1 turn after use.',
+            skilldescription: 'Hinata releases streams of chakra from her palms, dealing 5 physical damage to all enemies, healing all allies for 5 health, and granting all allies 5 damage reduction for 1 turn. This skill deals 5 additional damage and heals 5 additional health for 1 turn after use. Requires Shy Byakugan.',
             energy: ['Ninjutsu'], target: 'all-enemy', damage: 0, cooldown: 0,
             actorCondition: { statusId: 'hyuuga_hinata_shy_byakugan_awakened' },
             classes: ['Physical', 'Instant'], effects: [
@@ -50,7 +50,7 @@ module.exports = {
         {
             id: 'hyuuga-hinata-secret-ointment', name: 'Secret Ointment',
             skillimage: 'https://i.imgur.com/8y7PIEz.png',
-            skilldescription: 'Hinata applies a healing ointment to herself or an ally, restoring 5 health each turn for 4 turns. During this time, all other healing received by the target is increased by 5. This effect cannot be reapplied while active.',
+            skilldescription: 'Hinata applies a healing ointment to herself or an ally, healing the target for 5 health each turn for 4 turns. During this time, all other healing received by the target is increased by 5. This effect cannot be reapplied while active.',
             energy: ['Random'], target: 'self-or-single-ally', damage: 0, cooldown: 1,
             targetCondition: { missingStatusId: 'hyuuga_hinata_secret_ointment' },
             classes: ['Strategic', 'Instant'], effects: [

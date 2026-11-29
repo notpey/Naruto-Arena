@@ -56,7 +56,7 @@ module.exports = {
         {
             id: 'tsurugi-misumi-tighten-joints', name: 'Tighten Joints',
             skillimage: 'https://i.imgur.com/PrYadov.png',
-            skilldescription: 'Misumi wraps his body around a prepared enemy, dealing 15 physical damage each turn for 2 turns and stunning their physical and strategic skills. Misumi cannot use other skills during this time.',
+            skilldescription: 'Misumi wraps his body around an enemy prepared for Tighten Joints, dealing 15 physical damage each turn for 2 turns and stunning their physical and strategic skills during this time. Misumi cannot use other skills during this time.',
             energy: ['Random', 'Random'], target: 'single-enemy', damage: 0, cooldown: 0,
             targetCondition: { statusIdsAny: [JOINTS_PREP, SOFT_MARK] },
             classes: ['Physical', 'Action'],
@@ -84,7 +84,7 @@ module.exports = {
         {
             id: 'tsurugi-misumi-misumi-block', name: 'Misumi Block',
             skillimage: 'https://i.imgur.com/m17inXY.png',
-            skilldescription: 'Misumi contorts his body to evade incoming attacks, becoming invulnerable for 1 turn.',
+            skilldescription: 'Misumi becomes invulnerable for 1 turn.',
             energy: ['Random'], target: 'self', damage: 0, cooldown: 4,
             classes: ['Strategic', 'Instant'],
             effects: [{ type: 'apply_status', statusId: 'tsurugi_misumi_misumi_block', duration: 1, scope: 'self',

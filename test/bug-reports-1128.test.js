@@ -136,7 +136,12 @@ test('the deploy migration changes only the fixed fields and can safely run twic
     assert.deepEqual(applyBugReportFixes1128(fixed), fixed, 'a second run changes nothing');
 
     const zabuza = applyBugReportFixes1128(applyBugReportFixes1128(structuredClone(characters[indexOf('momochi-zabuza')])));
-    assert.equal(zabuza.skills[2].skilldescription.match(/This skill ends if Zabuza dies\./g).length, 1);
+    assert.equal(zabuza.skills[2].skilldescription.match(/This (?:skill|effect) ends if Zabuza dies\./g).length, 1);
+    // A description still missing the sentence gets it once.
+    const bare = structuredClone(characters[indexOf('momochi-zabuza')]);
+    bare.skills[2].skilldescription = 'Zabuza shrouds the battlefield in mist.';
+    assert.equal(applyBugReportFixes1128(bare).skills[2].skilldescription,
+        'Zabuza shrouds the battlefield in mist. This skill ends if Zabuza dies.');
     // Every fixed character in the files already matches the migrated result.
     for (const id of ['gekko-hayate', 'akimichi-chouji', 'neji-hyuuga', 'temari', 'momochi-zabuza',
         'oboro', 'tsuchi-kin', 'mizuki', 'ebisu']) {

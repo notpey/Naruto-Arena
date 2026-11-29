@@ -10,7 +10,7 @@ module.exports = {
     requiredMissionId: 'hostile-takeover',
     passive: {
         name: 'Cursed Seal', icon: PASSIVE_ICON,
-        description: 'Enemies struck by Cursed Seal Bite are permanently marked. Whenever a marked enemy ends an action with no remaining chakra, they take 5 affliction damage. This effect does not stack and cannot be removed, even after Orochimaru dies.',
+        description: 'Orochimaru permanently marks enemies struck by Cursed Seal Bite. Whenever a marked enemy ends an action with no remaining chakra, they take 5 affliction damage. This effect does not stack and cannot be removed, even after Orochimaru dies.',
     },
     skills: [
         {
@@ -28,7 +28,7 @@ module.exports = {
         {
             id: 'shiore-orochimaru-devour', name: 'Devour',
             skillimage: 'https://i.imgur.com/Jp5mx0x.png',
-            skilldescription: 'Orochimaru marks an enemy for 3 turns. When this effect ends, the target takes 20 affliction damage, increased by 5 for each turn it remained active, and has their physical skills stunned for 1 turn. During this time, Orochimaru gains 10 damage reduction, and this skill cannot be used again.',
+            skilldescription: 'Orochimaru marks an enemy for 3 turns. When this effect ends, the target takes 20 affliction damage, increased by 5 for each turn it remained active, and has their physical skills stunned for 1 turn. While the mark is active, Orochimaru gains 10 damage reduction and cannot use this skill again.',
             energy: ['Bloodline'], target: 'single-enemy', damage: 0, cooldown: 0,
             actorCondition: { missingStatusId: DEVOUR_GUARD },
             classes: ['Physical', 'Affliction', 'Control'],
@@ -79,7 +79,7 @@ module.exports = {
         {
             id: 'shiore-orochimaru-skin-shed', name: 'Skin Shed',
             skillimage: 'https://i.imgur.com/wQEugXY.png',
-            skilldescription: 'Orochimaru sheds his skin to evade incoming attacks, becoming invulnerable for 1 turn.',
+            skilldescription: 'Orochimaru becomes invulnerable for 1 turn.',
             energy: ['Random'], target: 'self', damage: 0, cooldown: 4,
             classes: ['Strategic', 'Instant'],
             effects: [{ type: 'apply_status', statusId: 'shiore_orochimaru_skin_shed', duration: 1, scope: 'self',

@@ -9,7 +9,7 @@
             "id": "rehabilitated-gaara-quicksand-waterfall",
             "name": "Quicksand Waterfall Flow",
             "skillimage": "https://www.animehistory.org/uploads/screencaps/naruto-episode-126-showdown-gaara-vs-kimimaro_/cap_11-15_fed5.jpg",
-            "skilldescription": "All enemies' skills cost 1 more random chakra for 1 turn. They are also marked for 1 turn, taking 10 more damage from Gaara's skills.",
+            "skilldescription": "Gaara floods the battlefield with sand, marking all enemies for 1 turn. During this time, their skills cost 1 additional random chakra and they take 10 additional damage from Gaara's skills.",
             "energy": [
                 "Ninjutsu"
             ],
@@ -43,7 +43,7 @@
             "id": "rehabilitated-gaara-desert-imperial-funeral",
             "name": "Desert Imperial Funeral",
             "skillimage": "https://i.imgur.com/hQJ3C1u.png",
-            "skilldescription": "Gaara targets all enemies affected by Quicksand Waterfall, destroying their defenses and dealing 35 piercing physical damage to them.",
+            "skilldescription": "Gaara compresses the sand surrounding all enemies affected by Quicksand Waterfall Flow, destroying their destructible defense and dealing 35 piercing physical damage to them.",
             "energy": [
                 "Bloodline",
                 "Ninjutsu"
@@ -81,7 +81,7 @@
             "id": "rehabilitated-gaara-sand-mastery",
             "name": "Sand Mastery",
             "skillimage": "https://i.imgur.com/q60UfkP.png",
-            "skilldescription": "For 3 turns, an enemy will take 15 physical damage each turn. During this time, Gaara gains 15 damage reduction that cannot be pierced, and he may not use other skills. This skill ends if Gaara dies.",
+            "skilldescription": "Gaara assails an enemy with sand, dealing 15 physical damage each turn for 3 turns. During this time, Gaara gains 15 damage reduction that piercing damage cannot ignore and cannot use other skills. This effect ends if Gaara dies.",
             "energy": [
                 "Bloodline",
                 "Random"
@@ -159,7 +159,7 @@
     "passive": {
         "name": "Sand Cleanse",
         "icon": "https://i.imgur.com/dM5DEis.png",
-        "description": "Gaara's skills can be used while stunned, but cost an additional random chakra."
+        "description": "Gaara can use skills affected by stuns, but those skills cost 1 additional random chakra. This cost increase does not stack and does not bypass stuns that cannot be ignored."
     },
     "startStatuses": [
         {
