@@ -212,5 +212,5 @@ test('a rule that triggers itself stops after the chain limit instead of stallin
 // character here is a deliberate choice.
 test('only the characters built with rules carry rules', () => {
     const withRules = live.filter((character) => JSON.stringify(character).includes('"rules"'));
-    assert.deepEqual(withRules.map((character) => character.characterId), ['pakkun']);
+    assert.deepEqual(withRules.map((character) => character.characterId).sort(), ['pakkun', 'shizune', 'tsunade']);
 });

@@ -78,13 +78,17 @@ test('descriptions read as plain English', () => {
 test('a simple quest round-trips, and the live quests stay special and untouched', () => {
     const character = { characterId: 'm', name: 'Hozuki Mangetsu', passive: { name: 'Hydrification' },
         skills: [{ id: 'm-a', name: 'Water Fang' }, { id: 'm-b', name: 'Hydro Fang', hiddenFromSelectionViewer: true }] };
-    const values = { skills: 4, heal: 5, reduction: 0, boost: 10, partialStuns: true, swapFrom: 'm-a', swapTo: 'm-b' };
+    const values = { goal: 'skills', skills: 4, heal: 5, reduction: 0, boost: 10, partialStuns: true, swapFrom: 'm-a', swapTo: 'm-b' };
     S.writeQuest(character.passive, values, null, S.contextFor(character, { name: 'Hydrification' }));
     const quest = character.passive.awakening;
     assert.equal(quest.statusId, 'm_hydrification_awakened');
     assert.match(quest.progressTooltipTextTemplate, /Progress: \{awakeningSkillUses\}\/4/);
     assert.deepEqual(S.readQuest(quest), { ...values, portrait: null });
-    roster.filter((entry) => entry.passive && entry.passive.awakening).forEach((entry) => {
+    // Tayuya's Cursed Seal is a simple quest with the "team stuns enemies" goal.
+    assert.deepEqual(S.readQuest(characters.find((entry) => entry.characterId === 'tayuya').passive.awakening),
+        { goal: 'stuns', skills: 5, heal: 0, reduction: 0, boost: 5, partialStuns: false,
+            swapFrom: 'tayuya-demonic-flute-genjutsu', swapTo: 'tayuya-demonic-flute-phantom-sound-chains', portrait: 'https://i.imgur.com/SgFP1rm.png' });
+    roster.filter((entry) => entry.passive && entry.passive.awakening && entry.characterId !== 'tayuya').forEach((entry) => {
         assert.equal(S.readQuest(entry.passive.awakening), null, `${entry.characterId}'s quest uses more than the simple quest offers`);
     });
 });

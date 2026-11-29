@@ -128,7 +128,7 @@ const buildInitialBoard = (players = [], characters = defaultCharacters) => {
                               ? renderTooltipTemplate(passive.stackTooltipTextTemplate, passive)
                               : passive.awakening?.progressTooltipTextTemplate
                               ? renderTooltipTemplate(passive.awakening.progressTooltipTextTemplate,
-                                  { awakeningSkillUses: 0 })
+                                  { awakeningSkillUses: 0, awakeningTeamStuns: 0 })
                               : (passive.description || '').trim(),
                           physicalDamageBonusWhileHelpful:
                               Math.max(0, Number(passive.physicalDamageBonusWhileHelpful) || 0),
@@ -200,6 +200,8 @@ const buildInitialBoard = (players = [], characters = defaultCharacters) => {
                           awakening: passive.awakening || null,
                           ...(Number(passive.awakening?.afterOwnerSkillUses) > 0
                               ? { awakeningSkillUses: 0 } : {}),
+                          ...(Number(passive.awakening?.afterTeamStuns) > 0
+                              ? { awakeningTeamStuns: 0 } : {}),
                           // Character Rules: the passive's rules, and its counters at their start values.
                           ...(Array.isArray(passive.rules) && passive.rules.length ? { rules: passive.rules } : {}),
                           ...(passive.counters && typeof passive.counters === 'object' ? passive.counters : {}),
@@ -1335,7 +1337,7 @@ const isEnergyCostIncreased = ({ skill, actorState, cost }) => {
         chakraTypes.some((type) => (Number(cost.reservedSpecific?.[type]) || 0) > base.reservedSpecific[type]);
 };
 
-const computeEffectiveEnergyCost = ({ skill, actorState }) => {
+const computeStatusEnergyCost = ({ skill, actorState }) => {
     const base = computeBaseEnergyCost({ skill, actorState });
     const skillOverride = getSkillCostOverrideForSkill(actorState, skill?.id || null);
     if (skillOverride) {
@@ -1417,6 +1419,14 @@ const computeEffectiveEnergyCost = ({ skill, actorState }) => {
         reservedSpecific,
         requiredRandom: Math.max(0, base.requiredRandom + randomIncrease - randomReduction),
     } });
+};
+
+// The effective cost, plus any stun this unit turns into extra cost (stunsBecomeRandomCost).
+const computeEffectiveEnergyCost = ({ skill, actorState }) => {
+    const cost = computeStatusEnergyCost({ skill, actorState });
+    const stunExtra = getStunRandomCostIncrease(actorState, skill);
+    if (!(stunExtra > 0)) return cost;
+    return { ...cost, requiredRandom: Math.max(0, Number(cost.requiredRandom) || 0) + stunExtra };
 };
 
 // Tower augment cost discounts (`towerCostDiscount` on a Tower scroll status; no character
@@ -1553,6 +1563,53 @@ const promotePartialStunForTarget = (targetState, statusId, metadata) => {
 const STUN_LOCK_FLAG_KEYS = ['cannotUseSkills', 'cannotUseHarmfulSkills', 'cannotUseHelpfulSkills',
     'cannotUseNonMentalSkills', 'cannotUseNonStrategicSkills'];
 const STUN_LOCK_LIST_KEYS = ['cannotUseSkillClasses', 'cannotUseSkillIndices'];
+
+// A unit with stunsBecomeRandomCost (Rehabilitated Gaara's Sand Cleanse) is never stopped by a
+// stun. The stun still lands as a status (so "is affected by" checks, cleanses and stun counts see
+// it), but its locks move to stunLocksAsCost: while it lasts, each skill it would lock costs
+// stunRandomCostIncrease more random chakra instead. Slot locks (cannotUseSkillIndices) still lock.
+const convertStunToCostForTarget = (targetState, statusId, metadata) => {
+    if (!metadata?.harmful || !isStunStatusMetadata(statusId, metadata)) return metadata;
+    if (metadata.cannotIgnoreStuns || hasStatusMetadataFlag(targetState, 'cannotIgnoreStuns')) return metadata;
+    const extra = (Array.isArray(targetState?.statuses) ? targetState.statuses : []).reduce((most, status) =>
+        (isStatusActiveForMetadata(status)
+            ? Math.max(most, Math.max(0, Number(status?.metadata?.stunsBecomeRandomCost) || 0)) : most), 0);
+    if (!(extra > 0)) return metadata;
+    const { cannotUseSkillIndices, ...locks } = mergeStunLocks({}, { ...metadata, statusId });
+    if (!Object.keys(locks).length) return metadata;
+    const next = { ...metadata };
+    STUN_LOCK_FLAG_KEYS.forEach((key) => { delete next[key]; });
+    delete next.cannotUseSkillClasses;
+    const tooltip = typeof next.tooltipText === 'string' && next.tooltipText ? `${next.tooltipText} ` : '';
+    return {
+        ...next,
+        stunLocksAsCost: locks,
+        stunRandomCostIncrease: extra,
+        tooltipText: `${tooltip}This stun doesn't stop this character: ${describeStunLocks(locks)} cost ${extra} more random chakra instead.`,
+    };
+};
+
+// Whether a set of stun locks (as stored in stunLocksAsCost) covers a skill.
+const stunLocksCoverSkill = (locks, skill) => {
+    if (!locks || typeof locks !== 'object') return false;
+    if (locks.cannotUseSkills) return true;
+    const harmful = skillHasHarmfulEffects(skill);
+    if (harmful && locks.cannotUseHarmfulSkills) return true;
+    if (!harmful && locks.cannotUseHelpfulSkills) return true;
+    const classes = Array.isArray(skill?.classes) ? skill.classes : [];
+    if ((locks.cannotUseNonMentalSkills || locks.cannotUseNonStrategicSkills) && !hasSkillClass(classes, 'strategic')) return true;
+    return (Array.isArray(locks.cannotUseSkillClasses) ? locks.cannotUseSkillClasses : [])
+        .some((entry) => hasSkillClass(classes, entry));
+};
+
+// The extra random chakra a skill costs because of stuns turned into costs: the largest one that
+// covers it, so two stuns at once still cost only the extra amount once.
+const getStunRandomCostIncrease = (actorState, skill) =>
+    (Array.isArray(actorState?.statuses) ? actorState.statuses : []).reduce((most, status) => {
+        if ((Number(status?.remainingTurns) || 0) <= 0) return most;
+        if (!stunLocksCoverSkill(status?.metadata?.stunLocksAsCost, skill)) return most;
+        return Math.max(most, Math.max(0, Number(status.metadata.stunRandomCostIncrease) || 0));
+    }, 0);
 const mergeStunLocks = (base = {}, incoming = {}) => {
     const merged = {};
     STUN_LOCK_FLAG_KEYS.forEach((key) => {
@@ -2188,6 +2245,7 @@ const applyStatusCore = ({
     if (stunSourceUnit) {
         recordEnemyStunner({ match: resolutionMatch, targetState, sourceUsername, sourceSlot, statusId, metadata });
     }
+    metadata = convertStunToCostForTarget(targetState, statusId, metadata);
     const applyStackDerivedNumericKeys = (nextMetadata) => {
         if (!nextMetadata || typeof nextMetadata !== 'object') return nextMetadata;
         const stackKey =
@@ -2430,6 +2488,34 @@ const updateTeamPassiveAwakenings = ({ match, username, ownerTurnEnded = false }
     // Character Rules: "when health drops below" is checked at the same moments as awakenings
     // (after damage to this team, and at the end of its turns).
     if (match?.board) ruleRunner().fireBoard({ match, event: 'healthBelow', usernames: [username] });
+};
+
+// Quest goal afterTeamStuns (Tayuya's Cursed Seal): each enemy a skill of this team stuns counts
+// once toward every living teammate's quest, however many stun statuses that skill places on them
+// (stunKey names one skill use on one enemy). Progress shows as {awakeningTeamStuns}.
+const countTeamStunForQuests = ({ match, username, stunKey = '' }) => {
+    const units = Array.isArray(match?.board?.[username]) ? match.board[username] : [];
+    units.forEach((unit, slot) => {
+        if (!unit || unit.alive === false) return;
+        const state = ensureUnitStateShape(unit);
+        const passive = state.statuses.find((status) =>
+            status?.metadata?.passive === true && Number(status?.metadata?.awakening?.afterTeamStuns) > 0 &&
+            (Number(status.remainingTurns) || 0) > 0);
+        const awakening = passive?.metadata?.awakening;
+        if (!awakening || hasStatus(state, awakening.statusId)) return;
+        // Stuns already counted this turn (kept for the current turn only).
+        const turn = String(Number(match.economy?.turnCounts?.[username]) || 0);
+        const counted = passive.metadata._teamStunsCounted?.turn === turn ? passive.metadata._teamStunsCounted.keys : [];
+        if (stunKey && counted.includes(stunKey)) return;
+        passive.metadata._teamStunsCounted = { turn, keys: stunKey ? [...counted, stunKey] : counted };
+        const required = Math.max(0, Number(awakening.afterTeamStuns) || 0);
+        const stuns = Math.min(required, Math.max(0, Number(passive.metadata.awakeningTeamStuns) || 0) + 1);
+        passive.metadata.awakeningTeamStuns = stuns;
+        if (typeof passive.metadata.tooltipTextTemplate === 'string' && passive.metadata.tooltipTextTemplate) {
+            passive.metadata.tooltipText = renderTooltipTemplate(passive.metadata.tooltipTextTemplate, passive.metadata);
+        }
+        if (stuns >= required) grantPassiveAwakening({ state, passive, username, slot });
+    });
 };
 
 const grantPassiveAwakening = ({ state, passive, username, slot }) => {
@@ -4707,12 +4793,18 @@ const applyPassiveStunDamage = ({
     if (!sourceUnit || sourceUnit.alive === false) return;
     const sourceState = ensureUnitStateShape(sourceUnit);
     // Character Rules: "when the owner stuns an enemy" (the stun this skill placed has landed).
+    // Only a stun counts: effects run this check for every status they place. A stun the target
+    // turned into extra cost (stunsBecomeRandomCost) still landed.
     const stunLanded = ensureUnitStateShape(targetUnit).statuses.some((status) =>
         status.id === statusId && status.sourceUsername === sourceUsername &&
-        status.sourceSlot === sourceSlot && (Number(status.remainingTurns) || 0) > 0);
+        status.sourceSlot === sourceSlot && (Number(status.remainingTurns) || 0) > 0 &&
+        (isStunStatusMetadata(status.id, status.metadata) || Boolean(status.metadata?.stunLocksAsCost)));
     if (stunLanded) {
         ruleRunner().fireUnit({ match, event: 'ownerStuns', username: sourceUsername, slot: sourceSlot,
             info: { skillId: sourceSkillId || null, stunnedUsername: targetUsername, stunnedSlot: targetSlot } });
+        countTeamStunForQuests({ match, username: sourceUsername, stunKey: [
+            Number(match.economy?.turnCounts?.[sourceUsername]) || 0, sourceSlot, sourceSkillId || '',
+            targetUsername, targetSlot].join('|') });
     }
     const passive = sourceState.statuses.find((status) =>
         isStatusActiveForMetadata(status, sourceUnit) &&
@@ -5927,6 +6019,10 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
         // Character Rules: "when the owner uses a skill".
         ruleRunner().fireUnit({ match, event: 'ownerUsesSkill', username: actingUsername, slot: actorSlot,
             info: { skillId: skill?.id || null, classes: skill?.classes || [], harmful: skillHasHarmfulEffects(skill) } });
+        // Character Rules: "when the holder or an ally uses a skill" (Tsunade's Legendary Sannin).
+        ruleRunner().fireBoard({ match, event: 'teamUsesSkill', usernames: [actingUsername],
+            info: { actorUsername: actingUsername, actorSlot, skillId: skill?.id || null, skillName: skill?.name || '',
+                classes: skill?.classes || [], harmful: skillHasHarmfulEffects(skill) } });
         (Array.isArray(actorState?.statuses) ? actorState.statuses : []).forEach((status) => {
             const remaining = Number(status?.remainingTurns) || 0;
             if (remaining <= 0) return;

@@ -7,7 +7,7 @@ module.exports = {
     "characterdeescription": "A young shinobi gifted with the rare Ice Release kekkei genkai, Haku serves Zabuza Momochi with unwavering loyalty. Beneath a gentle demeanor lies a remarkably swift fighter whose precise senbon strikes and Demonic Mirroring Ice Crystals make escape nearly impossible.",
     "passive": {
         "name": "Sacrifice",
-        "icon": "https://i.imgur.com/aBCcujF.png",
+        "icon": "https://i.imgur.com/0WOrrba.png",
         "description": "Haku takes the damage of the first lethal attack against an ally in their place.",
         "sacrificeFirstLethalAllyAttack": true
     },
@@ -105,8 +105,8 @@ module.exports = {
         },
         {
             "id": "haku-demon-of-the-ice",
-            "name": "Demon of the Ice",
-            "skillimage": "https://i.imgur.com/H8Fztkp.png",
+            "name": "Needle Parry",
+            "skillimage": "https://i.imgur.com/PKzUVtx.png",
             "skilldescription": "Haku becomes invulnerable for 1 turn.",
             "energy": [
                 "Random"

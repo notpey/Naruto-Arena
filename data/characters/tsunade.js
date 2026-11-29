@@ -8,7 +8,7 @@ module.exports = {
         {
             "id": "tsunade-heavenly-foot-of-pain",
             "name": "Heavenly Foot of Pain",
-            "skillimage": "https://i.imgur.com/pZx6mNz.png",
+            "skillimage": "https://i.imgur.com/WsQqTzq.png",
             "skilldescription": "Tsunade deals 30 physical damage to an enemy and stuns their physical and strategic skills for 1 turn.",
             "energy": [
                 "Taijutsu",
@@ -59,7 +59,7 @@ module.exports = {
         {
             "id": "tsunade-creation-rebirth",
             "name": "Creation Rebirth",
-            "skillimage": "https://i.imgur.com/nSlS0Nu.png",
+            "skillimage": "https://i.imgur.com/3YgTzPb.png",
             "skilldescription": "Tsunade cleanses and fully heals.",
             "energy": [
                 "Ninjutsu",
@@ -87,7 +87,7 @@ module.exports = {
         {
             "id": "tsunade-major-summoning-katsuyu",
             "name": "Major Summoning: Katsuyu",
-            "skillimage": "https://i.imgur.com/bMT9EFI.png",
+            "skillimage": "https://i.imgur.com/8TyBKuJ.png",
             "skilldescription": "Tsunade heals all team members for 45 hp. Permanently, the targets will heal 5 hp each turn, and this skill will be replaced by Slug Division. This skill ends if Tsunade dies.",
             "energy": [
                 "Bloodline",
@@ -114,7 +114,8 @@ module.exports = {
                     "metadata": {
                         "helpful": true,
                         "turnEndHealFlat": 5,
-                        "tooltipText": "This character heals 5 health each turn."
+                        "tooltipText": "This character heals 5 health each turn.",
+                        "removeOnSourceDeath": true
                     }
                 },
                 {
@@ -127,7 +128,8 @@ module.exports = {
                         "skillReplacements": {
                             "tsunade-major-summoning-katsuyu": "tsunade-slug-division"
                         },
-                        "tooltipText": "Major Summoning: Katsuyu becomes Slug Division."
+                        "tooltipText": "Major Summoning: Katsuyu becomes Slug Division.",
+                        "removeOnSourceDeath": true
                     }
                 }
             ]
@@ -163,7 +165,7 @@ module.exports = {
         {
             "id": "tsunade-slug-division",
             "name": "Slug Division",
-            "skillimage": "https://i.imgur.com/oyxiuxw.png",
+            "skillimage": "https://i.imgur.com/Xu8eRCT.png",
             "skilldescription": "Tsunade heals all team members 10 hp and grants them 20 permanent affliction mitigation.\n",
             "energy": [
                 "Ninjutsu"
@@ -179,6 +181,18 @@ module.exports = {
                     "type": "heal",
                     "amount": 10,
                     "scope": "all-allies"
+                },
+                {
+                    "type": "apply_status",
+                    "statusId": "tsunade_slug_division_afflictiondefense",
+                    "duration": 99,
+                    "scope": "all-allies",
+                    "metadata": {
+                        "helpful": true,
+                        "afflictionDefensePoints": 20,
+                        "tooltipTextTemplate": "This character has {afflictionDefensePoints} affliction defense: it absorbs affliction damage.",
+                        "tooltipText": "This character has 20 affliction defense: it absorbs affliction damage."
+                    }
                 }
             ],
             "hiddenFromSelectionViewer": true
@@ -186,7 +200,28 @@ module.exports = {
     ],
     "passive": {
         "name": "Legendary Sannin",
-        "icon": "https://www.animehistory.org/uploads/screencaps/naruto-episode-095-the-fifth-hokage_-a-life-on-the-line_/cap_20-16_8aa7.jpg",
-        "description": "When an allied Major Summoning skill is used, this character becomes invulnerable for 1 turn."
+        "icon": "https://i.imgur.com/omzl1xF.png",
+        "description": "When an allied Major Summoning skill is used, this character becomes invulnerable for 1 turn.",
+        "rules": [
+            {
+                "when": {
+                    "event": "teamUsesSkill",
+                    "nameIncludes": "Major Summoning"
+                },
+                "do": [
+                    {
+                        "type": "apply_status",
+                        "statusId": "tsunade_legendary_sannin_invulnerable",
+                        "duration": 1,
+                        "metadata": {
+                            "helpful": true,
+                            "invulnerable": true,
+                            "tooltipText": "This character is invulnerable."
+                        },
+                        "on": "owner"
+                    }
+                ]
+            }
+        ]
     }
 };

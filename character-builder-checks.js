@@ -380,7 +380,7 @@
             const quest = passive.awakening;
             if (quest && typeof quest === 'object') {
                 const where = 'Quest';
-                if (!quest.afterOwnerSkillUses && !quest.afterOwnerTurns && !quest.allyHpBelow && !(quest.allyCharacterIdsAny || []).length) {
+                if (!quest.afterOwnerSkillUses && !quest.afterTeamStuns && !quest.afterOwnerTurns && !quest.allyHpBelow && !(quest.allyCharacterIdsAny || []).length) {
                     add('error', where, 'The quest has no goal, so it can never be completed.');
                 }
                 Object.entries(quest).forEach(([key, value]) => {
@@ -397,6 +397,9 @@
                 });
                 if (quest.afterOwnerSkillUses && quest.progressTooltipTextTemplate && !/\{awakeningSkillUses\}/.test(quest.progressTooltipTextTemplate)) {
                     add('warning', where, 'The in-progress tooltip doesn\'t show progress. Add {awakeningSkillUses} where the count should appear.');
+                }
+                if (quest.afterTeamStuns && quest.progressTooltipTextTemplate && !/\{awakeningTeamStuns\}/.test(quest.progressTooltipTextTemplate)) {
+                    add('warning', where, 'The in-progress tooltip doesn\'t show progress. Add {awakeningTeamStuns} where the count should appear.');
                 }
             }
         }

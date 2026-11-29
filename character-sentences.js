@@ -82,7 +82,7 @@
   // They're kept untouched when the sentence is edited.
   const KEEP = ['tooltipText', 'tooltipTextTemplate', 'helpful', 'harmful', 'statusIcon', 'sourceSkillName',
     'turnDurationAnchor', 'hideTooltipFromEnemy', 'hideTooltipFromUnitOwner', 'invisible', 'cannotBeCleansed',
-    'permanent', 'removeOnSourceDeath', 'ongoingClass', 'triggerOnApply', 'turnEndTrigger', 'fromPassive'];
+    'permanent', 'removeOnSourceDeath', 'ongoingClass', 'triggerOnApply', 'turnEndTrigger', 'fromPassive', 'hideTooltip'];
 
   const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? '' : 's'}`;
   const slug = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
@@ -432,6 +432,21 @@
       fromSettings: m => (m.cannotDie === true ? {} : null),
       tooltip: () => "This character can't die: their health can't drop below 1.",
       describe: (v, ctx) => `${cap(whoText(v.who, ctx))} can't die ${turnsText(v.turns)}.`,
+    }),
+    statusSentence({
+      id: 'stunsCostMore', group: 'Protection', label: "Stuns don't stop, but cost more",
+      fields: [
+        { key: 'who', label: 'Who', kind: 'who', default: 'self', exclude: ['all-enemy'] },
+        { key: 'amount', label: 'Extra random chakra', kind: 'number', min: 1, max: 5, default: 1 },
+        { key: 'turns', label: 'Turns', kind: 'turns', default: 1 },
+      ],
+      parts: ['Let', 'who', 'use skills while stunned, for', 'amount', 'more random chakra each', 'turns'],
+      keys: ['stunsBecomeRandomCost'],
+      harmful: () => false,
+      toSettings: v => ({ stunsBecomeRandomCost: Number(v.amount) || 1 }),
+      fromSettings: m => (m.stunsBecomeRandomCost > 0 ? { amount: m.stunsBecomeRandomCost } : null),
+      tooltip: v => `Stuns don't stop this character: while stunned, the skills they lock cost ${v.amount} more random chakra.`,
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} can use skills while stunned, but they cost ${v.amount} more random chakra ${turnsText(v.turns)}.`,
     }),
     statusSentence({
       id: 'defense', group: 'Protection', label: 'Destructible defense',
@@ -840,18 +855,28 @@
   // ------------------------------------------------------------- quests
   // A simple quest: after using N skills, the character awakens and gains rewards. Shapes copy
   // Naruto's and Sakura's quests; anything more involved stays a special mechanic.
-  const QUEST_KEYS = ['statusId', 'afterOwnerSkillUses', 'progressTooltipTextTemplate', 'completedTooltipText', 'metadata'];
+  // The goal: 'skills' (the character uses N skills) or 'stuns' (the team stuns enemies N times).
+  // values.skills holds N for either goal.
+  const QUEST_GOALS = [
+    { id: 'skills', key: 'afterOwnerSkillUses', progress: '{awakeningSkillUses}' },
+    { id: 'stuns', key: 'afterTeamStuns', progress: '{awakeningTeamStuns}' },
+  ];
+  const questGoal = id => QUEST_GOALS.find(goal => goal.id === id) || QUEST_GOALS[0];
+  const QUEST_KEYS = ['statusId', 'afterOwnerSkillUses', 'afterTeamStuns', 'progressTooltipTextTemplate', 'completedTooltipText', 'metadata'];
   const QUEST_REWARD_KEYS = ['turnEndHealFlat', 'damageReductionFlat', 'damageBonusFlat', 'ignoresPartialStuns', 'skillReplacements', 'facePictureOverride'];
   const QUEST_KEEP = ['helpful', 'permanent', 'cannotBeCleansed', 'sourceSkillName', 'tooltipText', 'statusIcon'];
   function readQuest(quest) {
     if (!quest || typeof quest !== 'object') return null;
-    if (Object.keys(quest).some(key => !QUEST_KEYS.includes(key)) || !(quest.afterOwnerSkillUses > 0)) return null;
+    if (Object.keys(quest).some(key => !QUEST_KEYS.includes(key))) return null;
+    const goals = QUEST_GOALS.filter(goal => quest[goal.key] !== undefined);
+    if (goals.length !== 1 || !(quest[goals[0].key] > 0)) return null;
     const m = quest.metadata || {};
     if (Object.keys(m).some(key => !QUEST_REWARD_KEYS.includes(key) && !QUEST_KEEP.includes(key))) return null;
     const swaps = m.skillReplacements ? Object.entries(m.skillReplacements) : [];
     if (swaps.length > 1) return null;
     return {
-      skills: Number(quest.afterOwnerSkillUses),
+      goal: goals[0].id,
+      skills: Number(quest[goals[0].key]),
       heal: Number(m.turnEndHealFlat) || 0,
       reduction: Number(m.damageReductionFlat) || 0,
       boost: Number(m.damageBonusFlat) || 0,
@@ -875,8 +900,10 @@
   }
   function questTexts(values, ctx, passiveName) {
     const rewards = questRewardsText(values, ctx);
+    const goal = questGoal(values.goal);
+    const task = goal.id === 'stuns' ? `${ctx.name}'s team stuns enemies ${values.skills} times` : `${ctx.name} uses ${values.skills} skills`;
     return {
-      progress: `Quest: ${ctx.name} uses ${values.skills} skills. Progress: {awakeningSkillUses}/${values.skills}.\n\nReward: ${ctx.name} ${rewards}.`,
+      progress: `Quest: ${task}. Progress: ${goal.progress}/${values.skills}.\n\nReward: ${ctx.name} ${rewards}.`,
       completed: `${passiveName || 'The quest'} is complete. ${ctx.name} ${rewards}.`,
     };
   }
@@ -894,10 +921,11 @@
   // Writes a quest onto a passive: creates it, or updates it in place keeping hand-written tooltips.
   function writeQuest(passive, values, previous, ctx) {
     const texts = questTexts(values, ctx, passive.name);
+    const goal = questGoal(values.goal);
     if (!passive.awakening) {
       passive.awakening = {
         statusId: ctx.newStatusId('awakened'),
-        afterOwnerSkillUses: values.skills,
+        [goal.key]: values.skills,
         progressTooltipTextTemplate: texts.progress,
         completedTooltipText: texts.completed,
         metadata: questMetadata(values, { helpful: true, permanent: true, cannotBeCleansed: true }),
@@ -906,7 +934,8 @@
     }
     const quest = passive.awakening;
     const old = previous ? questTexts(previous, ctx, passive.name) : null;
-    quest.afterOwnerSkillUses = values.skills;
+    QUEST_GOALS.forEach(entry => { if (entry.key !== goal.key) delete quest[entry.key]; });
+    quest[goal.key] = values.skills;
     if (!previous || JSON.stringify(questMetadata(previous, {})) !== JSON.stringify(questMetadata(values, {}))) {
       quest.metadata = questMetadata(values, quest.metadata);
     }
@@ -1060,6 +1089,7 @@
     { id: 'matchStart', label: 'the match starts', when: { event: 'matchStart' } },
     { id: 'turnEnds', label: "{name}'s team ends a turn", when: { event: 'turnEnds' } },
     { id: 'ownerUsesSkill', label: '{name} uses a skill', when: { event: 'ownerUsesSkill' }, skill: true },
+    { id: 'teamUsesSkill', label: '{name} or an ally uses a skill whose name includes', when: { event: 'teamUsesSkill' }, name: true },
     { id: 'enemySkillOnOwner', label: 'an enemy uses a harmful skill on {name}', when: { event: 'enemySkillOnOwner', harmfulOnly: true }, attacker: true },
     { id: 'damaged', label: '{name} takes damage', when: { event: 'damaged' } },
     { id: 'undamagedTurn', label: "{name}'s team ends a turn in which {name} took no damage", when: { event: 'undamagedTurn' } },
@@ -1076,6 +1106,7 @@
     { id: 'owner', label: '{name}', scope: 'self' },
     { id: 'attacker', label: 'the attacker', scope: 'target', attacker: true },
     { id: 'oppositeEnemy', label: 'the enemy opposite {name}', scope: 'target' },
+    { id: 'randomEnemy', label: 'a random enemy', scope: 'target' },
     { id: 'enemies', label: 'all enemies', scope: 'all-enemy' },
     { id: 'allies', label: '{name} and allies', scope: 'all-allies' },
   ];
@@ -1104,16 +1135,21 @@
       const rest = { ...when };
       let below = 0;
       let skill = '';
+      let nameIncludes = '';
       if (event.below) {
         below = Number(rest.below) || 0;
         delete rest.below;
+      }
+      if (event.name) {
+        nameIncludes = typeof rest.nameIncludes === 'string' ? rest.nameIncludes : '';
+        delete rest.nameIncludes;
       }
       if (event.skill && Array.isArray(rest.skillIds)) {
         if (rest.skillIds.length > 1) continue;
         skill = rest.skillIds[0] || '';
         delete rest.skillIds;
       }
-      if (sameWhen(rest, event.when)) return { event: event.id, below, skill };
+      if (sameWhen(rest, event.when)) return { event: event.id, below, skill, nameIncludes };
     }
     return null;
   }
@@ -1154,12 +1190,14 @@
   function writeTrigger(rule, change, ctx) {
     const found = readTrigger(rule);
     if (!found) return;
-    if ('event' in change || 'below' in change || 'skill' in change) {
+    if ('event' in change || 'below' in change || 'skill' in change || 'nameIncludes' in change) {
       const event = TRIGGER_EVENTS.find(entry => entry.id === (change.event || found.event)) || TRIGGER_EVENTS[0];
       const when = { ...event.when };
       if (event.below) when.below = Math.max(1, Math.min(999, Number('below' in change ? change.below : found.below) || 50));
       const skill = 'skill' in change ? change.skill : found.skill;
       if (event.skill && skill) when.skillIds = [skill];
+      const nameIncludes = String('nameIncludes' in change ? change.nameIncludes : found.nameIncludes || '').trim();
+      if (event.name && nameIncludes) when.nameIncludes = nameIncludes;
       rule.when = when;
       // The attacker only exists when an enemy uses a skill on the holder.
       if (found.on === 'attacker' && !event.attacker) rule.do[0].on = 'oppositeEnemy';

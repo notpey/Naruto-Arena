@@ -1632,11 +1632,29 @@ document.addEventListener('DOMContentLoaded', async () => {
                 (sum, map) => sum + Math.max(0, Number(map?.[skill?.id]) || 0),
                 0
             );
+            // Display mirror of battleLogic getStunRandomCostIncrease: a stun this character turns into
+            // extra cost (stunsBecomeRandomCost) adds its amount once to each skill it would lock.
+            const isStrategicSkill = skillClasses.includes('strategic') || skillClasses.includes('mental');
+            const stunCostIncrease = (latestBoardState?.[currentPlayerUsername]?.[actorSlot]?.state?.statuses || [])
+                .reduce((most, status) => {
+                    const locks = status?.metadata?.stunLocksAsCost;
+                    if ((Number(status?.remainingTurns) || 0) <= 0 || !locks || typeof locks !== 'object') return most;
+                    const covers = Boolean(locks.cannotUseSkills) ||
+                        (skillIsHarmful && Boolean(locks.cannotUseHarmfulSkills)) ||
+                        (!skillIsHarmful && Boolean(locks.cannotUseHelpfulSkills)) ||
+                        ((locks.cannotUseNonMentalSkills || locks.cannotUseNonStrategicSkills) && !isStrategicSkill) ||
+                        (Array.isArray(locks.cannotUseSkillClasses) ? locks.cannotUseSkillClasses : []).some((entry) => {
+                            const name = String(entry).toLowerCase();
+                            const normalized = name === 'energy' ? 'chakra' : name === 'mental' ? 'strategic' : name;
+                            return skillClasses.some((cls) => (cls === 'energy' ? 'chakra' : cls === 'mental' ? 'strategic' : cls) === normalized);
+                        });
+                    return covers ? Math.max(most, Math.max(0, Number(status.metadata.stunRandomCostIncrease) || 0)) : most;
+                }, 0);
             const randomIncrease =
                 Math.max(0, reductions.randomIncrease) +
                 (skillIsMental ? 0 : Math.max(0, reductions.nonMentalRandomIncrease)) +
                 (skillIsHarmful ? reductions.harmfulRandomIncrease : 0) +
-                classScopedIncrease + skillScopedIncrease;
+                classScopedIncrease + skillScopedIncrease + stunCostIncrease;
             const effective = [];
             chakraTypes.forEach((type) => {
                 const amount = Math.max(0,

@@ -286,7 +286,7 @@ test('a trigger line reads back, and changing its event, target and numbers keep
         { event: 'healthBelow', below: 30, once: true, on: 'enemies', turns: 2 });
     assert.equal(stun.do[0].statusId, statusId);
     // The attacker only exists for "an enemy uses a skill on her".
-    assert.deepEqual(S.triggerTargets('stun', 'healthBelow').map((target) => target.id), ['oppositeEnemy', 'enemies']);
+    assert.deepEqual(S.triggerTargets('stun', 'healthBelow').map((target) => target.id), ['oppositeEnemy', 'randomEnemy', 'enemies']);
     const issues = checkCharacter({ ...clone(tsunade), passive: { ...tsunade.passive, rules: [rule, stun] } },
         { catalog: getBuilderCatalog(live), roster: live }).filter((issue) => /Passive/.test(issue.where || ''));
     assert.deepEqual(issues, []);

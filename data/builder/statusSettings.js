@@ -74,6 +74,7 @@ const STATUS_SETTINGS = {
     cannotBeStunned: S('stuns', 'bool', 'Cannot be stunned', 'Enemy stuns, full or partial, have no effect on the owner.'),
     stunImmune: S('stuns', 'bool', 'Cannot be fully stunned', 'Stuns that lock every skill have no effect on the owner. Partial stuns still work.'),
     partialStunsBecomeFull: S('stuns', 'bool', 'Partial stuns become full stuns', 'Any harmful stun that locks only some skills locks every skill on the owner instead.'),
+    stunsBecomeRandomCost: S('stuns', 'int', "Stuns don't stop the owner, but cost more", 'Enemy stuns still land, but the owner can keep using the skills they lock: while stunned, each of those skills costs this much more random chakra.'),
     outgoingStunDurationReduction: S('stuns', 'int', "Owner's stuns are shorter", 'Stuns the owner applies last this many fewer turns (and may not land).', { advanced: true }),
     copyStunLocksFromTargetStatusId: S('stuns', 'statusId', 'Copy the stun from', "Copies the locked skill classes from this status on the target, so the stun matches what was done to the user's team.", { advanced: true }),
 

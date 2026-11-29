@@ -177,6 +177,11 @@ const {
     applyHayateTooltipFix,
 } = require('./services/hayateTooltipFix');
 const {
+    FINISHED_CHARACTERS_1128_MIGRATION_ID,
+    FINISHED_CHARACTERS_1128_CHARACTER_IDS,
+    applyFinishedCharacters1128,
+} = require('./services/finishedCharacters1128');
+const {
     TEAM_7_KAKASHI_MIGRATION_ID,
     TEAM_7_KAKASHI_CHARACTER_IDS,
     applyTeam7KakashiQuest,
@@ -3286,6 +3291,7 @@ const saveCharacters = async (nextCharacters, { savedBy = '', action = 'edit' } 
                 [`completed.${SASUKE_SHADOW_SHURIKEN_FIX_MIGRATION_ID}`]: now,
                 [`completed.${BUG_REPORT_FIXES_1128_MIGRATION_ID}`]: now,
                 [`completed.${HAYATE_TOOLTIP_FIX_MIGRATION_ID}`]: now,
+                [`completed.${FINISHED_CHARACTERS_1128_MIGRATION_ID}`]: now,
                 [`completed.${TEAM_7_KAKASHI_MIGRATION_ID}`]: now,
                 [`completed.${LAUNCH_UNLOCKS_MIGRATION_ID}`]: now,
                 [`completed.${NEW_MISSION_UNLOCKS_MIGRATION_ID}`]: now,
@@ -3389,6 +3395,7 @@ const getStoredCharacters = async () => {
                     [`completed.${SASUKE_SHADOW_SHURIKEN_FIX_MIGRATION_ID}`]: now,
                     [`completed.${BUG_REPORT_FIXES_1128_MIGRATION_ID}`]: now,
                     [`completed.${HAYATE_TOOLTIP_FIX_MIGRATION_ID}`]: now,
+                    [`completed.${FINISHED_CHARACTERS_1128_MIGRATION_ID}`]: now,
                     [`completed.${TEAM_7_KAKASHI_MIGRATION_ID}`]: now,
                     [`completed.${LAUNCH_UNLOCKS_MIGRATION_ID}`]: now,
                     [`completed.${NEW_MISSION_UNLOCKS_MIGRATION_ID}`]: now,
@@ -3453,6 +3460,7 @@ const getStoredCharacters = async () => {
     const shouldApplySasukeShadowShurikenFix = !completedMigrations[SASUKE_SHADOW_SHURIKEN_FIX_MIGRATION_ID];
     const shouldApplyBugReportFixes1128 = !completedMigrations[BUG_REPORT_FIXES_1128_MIGRATION_ID];
     const shouldApplyHayateTooltipFix = !completedMigrations[HAYATE_TOOLTIP_FIX_MIGRATION_ID];
+    const shouldApplyFinishedCharacters1128 = !completedMigrations[FINISHED_CHARACTERS_1128_MIGRATION_ID];
     const shouldApplyTeam7Kakashi = !completedMigrations[TEAM_7_KAKASHI_MIGRATION_ID];
     const shouldApplyLaunchUnlocks = !completedMigrations[LAUNCH_UNLOCKS_MIGRATION_ID];
     const shouldApplyNewMissionUnlocks = !completedMigrations[NEW_MISSION_UNLOCKS_MIGRATION_ID];
@@ -3502,6 +3510,7 @@ const getStoredCharacters = async () => {
         ...(shouldApplySasukeShadowShurikenFix ? SASUKE_SHADOW_SHURIKEN_FIX_CHARACTER_IDS : []),
         ...(shouldApplyBugReportFixes1128 ? BUG_REPORT_FIXES_1128_CHARACTER_IDS : []),
         ...(shouldApplyHayateTooltipFix ? HAYATE_TOOLTIP_FIX_CHARACTER_IDS : []),
+        ...(shouldApplyFinishedCharacters1128 ? FINISHED_CHARACTERS_1128_CHARACTER_IDS : []),
         ...(shouldApplyTeam7Kakashi ? TEAM_7_KAKASHI_CHARACTER_IDS : []),
         ...(shouldApplyLaunchUnlocks ? Array.from(LAUNCH_UNLOCK_RULE_CHARACTER_IDS) : []),
         ...(shouldApplyNewMissionUnlocks ? Array.from(NEW_MISSION_UNLOCK_CHARACTER_IDS) : []),
@@ -3626,6 +3635,10 @@ const getStoredCharacters = async () => {
             if (shouldApplyHayateTooltipFix && HAYATE_TOOLTIP_FIX_CHARACTER_IDS.includes(characterId)) {
                 entry = applyHayateTooltipFix(entry);
             }
+            // Field-level: Gaara, Tayuya, Tsunade and Shizune finished (passives, quest, marks).
+            if (shouldApplyFinishedCharacters1128 && FINISHED_CHARACTERS_1128_CHARACTER_IDS.includes(characterId)) {
+                entry = applyFinishedCharacters1128(entry, seedEntry);
+            }
             // Field-level: Kakashi joins the Team 7 quest ally lists.
             if (shouldApplyTeam7Kakashi && TEAM_7_KAKASHI_CHARACTER_IDS.includes(characterId)) {
                 entry = applyTeam7KakashiQuest(entry);
@@ -3688,7 +3701,7 @@ const getStoredCharacters = async () => {
             { upsert: true }
         ),
     };
-    if (shouldApplyStarterRebalance || shouldApplyExamsRebalance || shouldApplyAuditRebalance || shouldApplyNarutoRework || shouldApplySakuraSasukeRework || shouldApplyWavesAndMizukiRework || shouldApplyDemonBrothersRework || shouldApplyInoKonohamaruRework || shouldApplyHokageHiruzenRework || shouldApplyKibaRework || shouldApplyNejiRework || shouldApplyTentenRework || shouldApplyIrukaRework || shouldApplyRainGeninRework || shouldApplySoundGeninRework || shouldApplyChoujiRework || shouldApplyShikamaruRework || shouldApplyOboroAmbushRework || shouldApplyShikamaruMarkIconRework || shouldApplyHinataShikamaruTargetingFix || shouldApplyMisumiRework || shouldApplyShioreOrochimaruRework || shouldApplyBakiRework || shouldApplyGekkoHayateRework || shouldApplyMitarashiAnkoRework || shouldApplyBalanceUpdate03 || shouldApplyKankuroTrapPoisonFix || shouldApplyZabuzaHinataMizukiFix || shouldApplyUniqueSkills || shouldApplyBalanceUpdate04 || shouldApplyTeamMinatoDrafts || shouldApplyTeamMinatoReview || shouldApplyRockLeeImmortalityFix || shouldApplyMizukiWindmillFix || shouldApplySasukeTwoTomoeRework || shouldApplySakuraInnerSakuraRework || shouldApplyNarutoKyuubiRework || shouldApplyTeam7QuestProgress || shouldApplyBalanceUpdate05 || shouldApplyZoriWarajiRework || shouldApplySasukeShadowShurikenFix || shouldApplyBugReportFixes1128 || shouldApplyHayateTooltipFix || shouldApplyTeam7Kakashi || shouldApplyLaunchUnlocks || shouldApplyNewMissionUnlocks || !rosterManagedInDb) {
+    if (shouldApplyStarterRebalance || shouldApplyExamsRebalance || shouldApplyAuditRebalance || shouldApplyNarutoRework || shouldApplySakuraSasukeRework || shouldApplyWavesAndMizukiRework || shouldApplyDemonBrothersRework || shouldApplyInoKonohamaruRework || shouldApplyHokageHiruzenRework || shouldApplyKibaRework || shouldApplyNejiRework || shouldApplyTentenRework || shouldApplyIrukaRework || shouldApplyRainGeninRework || shouldApplySoundGeninRework || shouldApplyChoujiRework || shouldApplyShikamaruRework || shouldApplyOboroAmbushRework || shouldApplyShikamaruMarkIconRework || shouldApplyHinataShikamaruTargetingFix || shouldApplyMisumiRework || shouldApplyShioreOrochimaruRework || shouldApplyBakiRework || shouldApplyGekkoHayateRework || shouldApplyMitarashiAnkoRework || shouldApplyBalanceUpdate03 || shouldApplyKankuroTrapPoisonFix || shouldApplyZabuzaHinataMizukiFix || shouldApplyUniqueSkills || shouldApplyBalanceUpdate04 || shouldApplyTeamMinatoDrafts || shouldApplyTeamMinatoReview || shouldApplyRockLeeImmortalityFix || shouldApplyMizukiWindmillFix || shouldApplySasukeTwoTomoeRework || shouldApplySakuraInnerSakuraRework || shouldApplyNarutoKyuubiRework || shouldApplyTeam7QuestProgress || shouldApplyBalanceUpdate05 || shouldApplyZoriWarajiRework || shouldApplySasukeShadowShurikenFix || shouldApplyBugReportFixes1128 || shouldApplyHayateTooltipFix || shouldApplyFinishedCharacters1128 || shouldApplyTeam7Kakashi || shouldApplyLaunchUnlocks || shouldApplyNewMissionUnlocks || !rosterManagedInDb) {
         const completedMigrationUpdates = {};
         const migrationCompletedAt = new Date();
         if (shouldApplyStarterRebalance) {
@@ -3822,6 +3835,9 @@ const getStoredCharacters = async () => {
         }
         if (shouldApplyHayateTooltipFix) {
             completedMigrationUpdates[`completed.${HAYATE_TOOLTIP_FIX_MIGRATION_ID}`] = migrationCompletedAt;
+        }
+        if (shouldApplyFinishedCharacters1128) {
+            completedMigrationUpdates[`completed.${FINISHED_CHARACTERS_1128_MIGRATION_ID}`] = migrationCompletedAt;
         }
         if (shouldApplyTeam7Kakashi) {
             completedMigrationUpdates[`completed.${TEAM_7_KAKASHI_MIGRATION_ID}`] = migrationCompletedAt;
@@ -5085,6 +5101,9 @@ const CLIENT_SAFE_STATUS_METADATA_KEYS = new Set([
     'stackMax',
     'stackMetadataKey',
     'statusIcon',
+    // Stuns a unit turns into extra cost (stunsBecomeRandomCost), mirrored by the cost display.
+    'stunLocksAsCost',
+    'stunRandomCostIncrease',
     'taijutsuCostIncrease',
     'taijutsuCostReduction',
     'tooltipText',

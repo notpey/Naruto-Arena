@@ -123,6 +123,7 @@ const PASSIVE_FIELDS = {
 const QUEST_FIELDS = {
     statusId: { kind: 'statusId', label: 'Reward status name', required: true, defines: true, description: 'The status the character gains when the quest is complete. Skills and effects can check for it.' },
     afterOwnerSkillUses: { kind: 'int', label: 'Complete after using skills', group: 'Goal', description: 'Every skill this character uses counts.' },
+    afterTeamStuns: { kind: 'int', label: 'Or complete after the team stuns enemies', group: 'Goal', description: "Each enemy stunned by a skill of this character's team counts once. {awakeningTeamStuns} shows the progress." },
     allyCharacterIdsProgress: { kind: 'characterIds', label: '…these allies on the team count as one skill each', group: 'Goal' },
     afterOwnerTurns: { kind: 'int', label: 'Or complete after this many turns', group: 'Goal' },
     allyHpBelow: { kind: 'int', label: 'Or complete when an ally falls below health', group: 'Goal' },

@@ -716,6 +716,8 @@
     const eventSelect = `<select class="sl-select" ${attr} data-trigger-key="event" aria-label="When">${SL.TRIGGER_EVENTS.map(entry => `<option value="${entry.id}"${entry.id === found.event ? ' selected' : ''}>${escapeHtml(nameIn(entry.label))}</option>`).join('')}</select>`;
     const below = event && event.below ? ` <input type="number" class="sl-num" min="1" max="999" ${attr} data-trigger-key="below" value="${escapeHtml(found.below)}" aria-label="Health">` : '';
     const skill = event && event.skill ? ` <select class="sl-select" ${attr} data-trigger-key="skill" aria-label="Which skill"><option value="">(any skill)</option>${ctx.skills.map(entry => `<option value="${escapeHtml(entry.id)}"${entry.id === found.skill ? ' selected' : ''}>${escapeHtml(entry.name)}</option>`).join('')}</select>` : '';
+    // Part of a skill name, so allies' skills count too ("Major Summoning"). Blank: any skill.
+    const name = event && event.name ? ` <input type="text" class="sl-num rr-text" ${attr} data-trigger-key="nameIncludes" value="${escapeHtml(found.nameIncludes || '')}" placeholder="any skill" aria-label="Skill name includes">` : '';
     const sentence = SL.BY_ID[found.sentence];
     const fields = Object.fromEntries(sentence.fields.map(field => [field.key, field]));
     const targets = SL.triggerTargets(found.sentence, found.event);
@@ -735,7 +737,7 @@
       }
       return index > 0 && !field && /^[,.:;)]/.test(part) ? piece : ` ${piece}`;
     }).join('').trim();
-    return `${found.once ? 'The first time' : 'When'} ${eventSelect}${below}${skill}: ${body}`;
+    return `${found.once ? 'The first time' : 'When'} ${eventSelect}${below}${skill}${name}: ${body}`;
   }
   // One blank of a trigger line changed.
   function slTriggerInput(target) {
@@ -770,7 +772,8 @@
     const check = (key, on, label, body) => `<li class="sl-reward"><label class="sl-check"><input type="checkbox" data-sl-quest-toggle="${key}" ${on ? 'checked' : ''}><span>${label}</span></label>${body || ''}</li>`;
     const skillSelect = (key, value) => `<select class="sl-select" data-sl-quest-field="${key}" aria-label="${key === 'swapFrom' ? 'Skill' : 'Becomes'}">${ctx.skills.map(skill => `<option value="${escapeHtml(skill.id)}"${skill.id === value ? ' selected' : ''}>${escapeHtml(skill.name)}${skill.alternate ? ' (alternate)' : ''}</option>`).join('')}</select>`;
     return `<section class="sl-section"><h3>Quest</h3>
-      <p class="sl-sentence">After using ${num('skills', quest.skills, 'Skills to use')} skills, ${escapeHtml(ctx.name)} completes the quest and:</p>
+      <p class="sl-sentence">After <select class="sl-select" data-sl-quest-field="goal" aria-label="Quest goal"><option value="skills"${quest.goal !== 'stuns' ? ' selected' : ''}>${escapeHtml(ctx.name)} uses</option><option value="stuns"${quest.goal === 'stuns' ? ' selected' : ''}>${escapeHtml(ctx.name)}'s team stuns enemies</option></select> ${num('skills', quest.skills, quest.goal === 'stuns' ? 'Stuns needed' : 'Skills to use')} ${quest.goal === 'stuns' ? 'times' : 'skills'}, ${escapeHtml(ctx.name)} completes the quest and:</p>
+      ${quest.goal === 'stuns' ? '<p class="sl-note">Each enemy stunned by a skill of the team counts once.</p>' : ''}
       <ul class="sl-rewards">
         ${check('heal', quest.heal > 0, 'heals', quest.heal > 0 ? `${num('heal', quest.heal, 'Healing each turn')} <span>health each turn</span>` : '<span class="sl-muted">health each turn</span>')}
         ${check('reduction', quest.reduction > 0, 'takes', quest.reduction > 0 ? `${num('reduction', quest.reduction, 'Less damage taken')} <span>less damage</span>` : '<span class="sl-muted">less damage</span>')}
@@ -787,7 +790,7 @@
     const passive = working.passive;
     if (!passive) return;
     const previous = passive.awakening ? SL.readQuest(passive.awakening) : null;
-    const values = { ...(previous || { skills: 4, heal: 5, reduction: 0, boost: 0, partialStuns: false, swapFrom: '', swapTo: '', portrait: null }), ...change };
+    const values = { ...(previous || { goal: 'skills', skills: 4, heal: 5, reduction: 0, boost: 0, partialStuns: false, swapFrom: '', swapTo: '', portrait: null }), ...change };
     SL.writeQuest(passive, values, previous, questContext());
   }
 
@@ -1205,6 +1208,7 @@
     if (target.dataset.slQuestField) {
       const key = target.dataset.slQuestField;
       let value = target.value;
+      if (key === 'goal') { questChange({ goal: value }); rerenderForm(); return; }
       if (!['swapFrom', 'swapTo'].includes(key)) { if (value === '') return; value = Math.max(key === 'skills' ? 1 : 0, Math.min(99, Math.round(Number(value) || 0))); }
       questChange({ [key]: value });
       refreshStatus();

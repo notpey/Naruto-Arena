@@ -7,7 +7,7 @@ module.exports = {
     "requiredMissionId": "chuunin-exam-the-forest-of-death",
     "passive": {
         "name": "Sound Trio",
-        "icon": "https://www.animehistory.org/uploads/screencaps/naruto-episode-051-a-shadow-in-darkness-danger-approaches-sasuke/cap_09-45_1865.jpg",
+        "icon": "https://i.imgur.com/wklDX5P.png",
         "description": "When an enemy uses a skill with increased cost, this character's physical damage is increased by 5 for one turn.",
         "onEnemyIncreasedCostSkillApplyStatusToSelf": {
             "statusId": "sound_trio_physical_bonus",

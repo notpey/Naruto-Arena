@@ -21,6 +21,8 @@ const MAX_RULE_CHAIN = 10;
 //   matchStart                         the match begins
 //   turnEnds    { whose }              'owner' (default): the turn of the team holding the status
 //                                      'caster': the turn of the team that placed it
+//                                      'enemy': the turn of the holder's enemies (so the holder's
+//                                      own turn is about to begin)
 //   countered                          this status countered an enemy skill
 //   statusEnds  { reasons }            why it ended: 'expired', 'interrupted' (a control effect
 //                                      broken by a stun or invulnerability), 'casterDied',
@@ -42,9 +44,16 @@ const MAX_RULE_CHAIN = 10;
 //   skillCountered { whose, skillIds, classesAny }
 //                                      an enemy counter cancels a skill of 'owner' (default) or
 //                                      of 'caster' (the character who placed this status)
+//   teamUsesSkill { nameIncludes, classesAny, harmfulOnly, alliesOnly }
+//                                      the holder or an ally uses a skill (before its effects
+//                                      resolve); nameIncludes matches part of the skill's name
+//                                      ("Major Summoning"), alliesOnly leaves out the holder's own
+//
+// A rule may also carry `chance` (1-99): it then fires only that percent of the time.
+// Actions may land on 'randomEnemy': one living enemy, picked at random each time.
 const RULE_EVENTS = ['matchStart', 'turnEnds', 'countered', 'statusEnds', 'healthBelow', 'statusApplied',
     'ownerUsesSkill', 'enemySkillOnOwner', 'ownerKills', 'unitDies', 'damaged', 'undamagedTurn', 'ownerStuns',
-    'enemyPaysMore', 'skillCountered'];
+    'enemyPaysMore', 'skillCountered', 'teamUsesSkill'];
 
 // Actions beyond ordinary effects (damage, heal, apply_status, gain_chakra and the rest, run by the engine).
 const RULE_ACTIONS = ['add_counter', 'clear_cooldown', 'remove_status', 'grant_skill_use'];
@@ -87,6 +96,13 @@ const createRuleRunner = (api) => {
             const enemy = Object.keys(match?.board || {}).find((username) => username !== ctx.username);
             const unit = enemy ? match.board[enemy]?.[ctx.slot] : null;
             return unit ? { username: enemy, slot: ctx.slot, unit } : null;
+        }
+        if (on === 'randomEnemy') {
+            const enemy = Object.keys(match?.board || {}).find((username) => username !== ctx.username);
+            const living = (match?.board?.[enemy] || [])
+                .map((unit, slot) => ({ username: enemy, slot, unit }))
+                .filter((entry) => entry.unit && entry.unit.alive !== false);
+            return living.length ? living[Math.floor(Math.random() * living.length)] : null;
         }
         return ctx.unit ? { username: ctx.username, slot: ctx.slot, unit: ctx.unit } : null;
     };
@@ -192,6 +208,12 @@ const createRuleRunner = (api) => {
         // Damage and healing need a living target; chakra still reaches a fallen unit's team.
         if (target.unit.alive === false && ['damage', 'heal', 'health_steal_damage', 'cleanse_statuses'].includes(action.type)) return;
         const { on, ...effect } = action;
+        // "When the holder or an ally uses a skill" happens during the holder's own turn. A status it
+        // places on that team lasts through the enemy's next turn, as a status from a skill does.
+        if (effect.type === 'apply_status' && effect.fresh === undefined &&
+            ctx.info?.event === 'teamUsesSkill' && target.username === ctx.info.actorUsername) {
+            effect.fresh = true;
+        }
         // A passive has no caster of its own: its owner is the one acting.
         const acting = ctx.status?.sourceUsername ? ctx.status
             : { ...(ctx.status || {}), sourceUsername: ctx.username, sourceSlot: ctx.slot };
@@ -207,8 +229,18 @@ const createRuleRunner = (api) => {
         if (!when || when.event !== info.event) return false;
         switch (info.event) {
             case 'turnEnds': {
+                if (when.whose === 'enemy') return Boolean(info.endingUsername) && info.endingUsername !== ctx.username;
                 const whose = when.whose === 'caster' ? ctx.status?.sourceUsername : ctx.username;
                 return Boolean(whose) && whose === info.endingUsername;
+            }
+            case 'teamUsesSkill': {
+                if (info.actorUsername !== ctx.username) return false;
+                if (when.alliesOnly && info.actorSlot === ctx.slot) return false;
+                const part = String(when.nameIncludes || '').trim().toLowerCase();
+                if (part && !String(info.skillName || '').toLowerCase().includes(part)) return false;
+                if (!classesMatch(when.classesAny, info.classes)) return false;
+                if (when.harmfulOnly && !info.harmful) return false;
+                return true;
             }
             case 'statusEnds':
                 return !Array.isArray(when.reasons) || when.reasons.includes(info.reason);
@@ -275,6 +307,9 @@ const createRuleRunner = (api) => {
                 const firedOnce = Array.isArray(status.metadata?._rulesFiredOnce) ? status.metadata._rulesFiredOnce : [];
                 if (rule.once && firedOnce.includes(index)) return;
                 if (!(Array.isArray(rule.if) ? rule.if : []).every((check) => passes(ctx, check))) return;
+                // A rule with a chance fires only that percent of the time.
+                const chance = Number(rule.chance);
+                if (rule.chance !== undefined && Number.isFinite(chance) && chance < 100 && !(Math.random() * 100 < chance)) return;
                 if (rule.once) status.metadata = { ...(status.metadata || {}), _rulesFiredOnce: [...firedOnce, index] };
                 fired = true;
                 (Array.isArray(rule.do) ? rule.do : []).forEach((action) => runAction(ctx, action));

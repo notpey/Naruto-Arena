@@ -1068,11 +1068,11 @@ test('battleLogic resolves Gaara Sand Binding Coffin from the editor data', () =
 test('Tayuya Summoning Doki description matches its damage reduction value', () => {
     const tayuya = getCharacter('tayuya');
     const doki = tayuya.skills.find((skill) => skill.id === 'tayuya-summoning-doki');
-    const selfStatus = doki.effects.find((effect) => effect.statusId === 'tayuya_summoning_doki_self');
+    const selfStatus = doki.effects.find((effect) => effect.statusId === 'tayuya_summoning_doki_reduction');
 
-    assert.equal(selfStatus.metadata.damageReductionFlat, 15);
-    assert.match(doki.skilldescription, /15 points of damage reduction/);
-    assert.match(selfStatus.metadata.tooltipText, /15 damage reduction/);
+    assert.equal(selfStatus.metadata.damageReductionFlat, 10);
+    assert.match(doki.skilldescription, /10 damage reduction/);
+    assert.match(selfStatus.metadata.tooltipText, /10 damage reduction/);
 });
 
 test('Zabuza Hidden Mist description matches its damage reduction value', () => {

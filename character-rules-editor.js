@@ -33,6 +33,16 @@
           kind: `${skill.name || 'Skill'}, ${where}`, statusId: effect.statusId,
           note: `Its holder is whoever it is placed ${where.replace(/^on /, 'on: ')}. Its caster is ${character.name || 'this character'}.` });
       }));
+      // Statuses the passive's own rules place (Shizune's Tonton mark) can carry rules too.
+      const passiveRules = character.passive && Array.isArray(character.passive.rules) ? character.passive.rules : [];
+      passiveRules.forEach((rule, r) => (Array.isArray(rule && rule.do) ? rule.do : []).forEach((action, a) => {
+        if (!action || action.type !== 'apply_status' || !action.statusId) return;
+        const target = (V.TARGETS.find(entry => entry.id === (action.on || 'owner')) || V.TARGETS[0]).label;
+        out.push({ key: `p:${r}:${a}`, path: ['passive', 'rules', r, 'do', a, 'metadata'], title: statusName(action.statusId),
+          kind: `${character.passive.name || 'Passive'} rule ${r + 1}, on ${target.replace(/^the holder$/, character.name || 'this character')}`,
+          statusId: action.statusId,
+          note: `Placed by the passive's rule ${r + 1}. Its holder is whoever it lands on. Its caster is ${character.name || 'this character'}.` });
+      }));
       return out;
     }
     const ownerObject = owner => {
@@ -93,6 +103,7 @@
         if (field.kind === 'multi') return `<span class="rr-field">${esc(field.label)}: ${multi(path, value, field.options.map(o => [o.id, o.label]))}</span>`;
         if (field.kind === 'classes') return `<span class="rr-field">${esc(field.label)}: ${multi(path, value, V.CLASSES.map(c => [c, c]))}</span>`;
         if (field.kind === 'skills') return `<span class="rr-field">${esc(field.label)}: ${multi(path, value, skillChoices().map(s => [s.id, s.name]))}</span>`;
+        if (field.kind === 'text') return `<span class="rr-field">${esc(field.label)} ${text(path, value, field.label, field.placeholder)}</span>`;
         return '';
       }).join('');
       return `<div class="rr-part"><span class="rr-label is-when">When</span><div class="rr-part-body">${pick}${fields ? `<div class="rr-fields">${fields}</div>` : ''}</div></div>`;
@@ -112,7 +123,9 @@
         return `<li class="rr-item">${body}${button('remove', path, 'Remove')}</li>`;
       }).join('');
       const add = `<select class="sl-add" data-r-act="add-check" data-r="${attr(base.concat('if'))}" aria-label="Add a check"><option value="">+ Add a check</option>${V.CHECKS.map(c => `<option value="${c.id}">${esc(c.label)}</option>`).join('')}</select>`;
-      return `<div class="rr-part"><span class="rr-label is-if">If</span><div class="rr-part-body">${checks.length ? `<ul class="rr-items">${items}</ul>` : '<p class="sl-muted rr-none">Always (no checks).</p>'}${add}</div></div>`;
+      // How often it happens: 100% (blank) unless a chance is set.
+      const chance = `<span class="rr-field">Happens ${number(base.concat('chance'), rule.chance ?? 100, 'Chance', { min: 1, max: 100, optional: true })}% of the time</span>`;
+      return `<div class="rr-part"><span class="rr-label is-if">If</span><div class="rr-part-body">${checks.length ? `<ul class="rr-items">${items}</ul>` : '<p class="sl-muted rr-none">Always (no checks).</p>'}${add}<div class="rr-fields">${chance}</div></div></div>`;
     }
     function actionBody(action, path, event, owner) {
       const to = select(path.concat('on'), action.on || 'owner', targets(event), 'Who');
@@ -271,6 +284,15 @@
         structural = false;
       } else if (kind === 'bool') {
         if (target.checked) parent[key] = true; else delete parent[key];
+        structural = false;
+      } else if (key === 'chance' && rest.length === 2) {
+        // A chance of 100% (or a blank) means it always happens.
+        const value = Math.round(Number(target.value) || 0);
+        if (target.value === '' || value >= 100) delete parent.chance;
+        else parent.chance = Math.max(1, value);
+        structural = false;
+      } else if (kind === 'text' && target.value.trim() === '') {
+        delete parent[key];
         structural = false;
       } else if (kind === 'number') {
         if (target.value === '' && target.dataset.rOptional) delete parent[key];
