@@ -2,35 +2,38 @@ module.exports = {
     "id": "orochimaru",
     "characterId": "orochimaru",
     "name": "Orochimaru",
-    "facePicture": "https://i.imgur.com/xqD8hwf.png",
+    "facePicture": "https://i.imgur.com/DKdsbLF.png",
     "characterdeescription": "One of the three sannins, Orochimaru craves nothing more than to learn all the jutsu and abilities in the world. Orochimaru uses his snake summons and cursed seals to various effects, beating down his enemies regardless of their defenses.",
-    "requiredMissionId": "disciples-of-the-snake",
     "skills": [
         {
             "id": "orochimaru-kusanagi",
             "name": "Kusanagi",
             "skillimage": "https://i.imgur.com/28mN4E1.png",
-            "skilldescription": "Orochimaru destroys all of one enemy's destructible defense then deals 25 damage to them.",
+            "skilldescription": "Orochimaru deals 25 physical damage to one enemy. For 1 turn, they will ignore healing effects.",
             "energy": [
                 "Taijutsu",
                 "Random"
             ],
             "target": "single-enemy",
-            "damage": 0,
             "cooldown": 0,
-            "classes": [
-                "Physical",
-                "Instant"
-            ],
+            "classes": [],
             "effects": [
-                {
-                    "type": "destroy_destructible_defense",
-                    "scope": "target"
-                },
                 {
                     "type": "damage",
                     "amount": 25,
                     "scope": "target"
+                },
+                {
+                    "type": "apply_status",
+                    "statusId": "orochimaru_kusanagi_cantbehealed",
+                    "duration": 1,
+                    "scope": "target",
+                    "metadata": {
+                        "harmful": true,
+                        "turnDurationAnchor": "source_turn",
+                        "healReceivedMultiplier": 0,
+                        "tooltipText": "This character cannot be healed."
+                    }
                 }
             ]
         },
@@ -38,12 +41,10 @@ module.exports = {
             "id": "orochimaru-cursed-seal-technique",
             "name": "Cursed Seal Technique",
             "skillimage": "https://i.imgur.com/OPwllfS.png",
-            "skilldescription": "Orochimaru targets one ally or one enemy, dealing 15 affliction damage to them. The target will gain 1 random chakra. This skill ignores invulnerability.",
+            "skilldescription": "Orochimaru deals 15 affliction damage to an ally or enemy. The target gains 1 chakra.",
             "energy": [],
             "target": "single-character",
-            "damage": 0,
             "cooldown": 3,
-            "ignoreInvulnerability": true,
             "classes": [
                 "Affliction",
                 "Instant"
@@ -60,23 +61,21 @@ module.exports = {
                 {
                     "type": "gain_chakra",
                     "amount": 1,
-                    "chakraType": "random",
-                    "scope": "target"
+                    "chakraType": "random"
                 }
             ]
         },
         {
             "id": "orochimaru-major-summoning-manda",
             "name": "Major Summoning: Manda",
-            "skillimage": "https://i.imgur.com/YQEJtJR.png",
-            "skilldescription": "Orochimaru deals 45 damage to one enemy. For the rest of the game, Orochimaru will gain 1 additional random chakra each turn, and this skill will be replaced by 'Constrict and Bite'. This skill will end if Orochimaru dies.",
+            "skillimage": "https://i.imgur.com/rQ3R0HN.png",
+            "skilldescription": "Orochimaru deals 45 physical damage to one enemy. For the rest of the game, Orochimaru will gain 1 additional chakra each turn and Kusanagi will deal 10 extra damage. This skill can only be used once and will end if Orochimaru dies.",
             "energy": [
                 "Taijutsu",
                 "Bloodline",
                 "Ninjutsu"
             ],
             "target": "single-enemy",
-            "damage": 0,
             "cooldown": 0,
             "classes": [
                 "Physical",
@@ -89,36 +88,23 @@ module.exports = {
                     "scope": "target"
                 },
                 {
-                    "type": "apply_status",
-                    "statusId": "orochimaru_manda_chakra_gain",
-                    "duration": 99,
-                    "scope": "self",
-                    "metadata": {
-                        "helpful": true,
-                        "ongoingClass": "action",
-                        "turnEndGainChakra": {
-                            "chakraType": "random",
-                            "amount": 1
-                        },
-                        "turnEndTrigger": "source_turn",
-                        "tooltipText": "Orochimaru gains 1 additional random chakra each turn."
-                    }
+                    "type": "gain_chakra",
+                    "amount": 1,
+                    "chakraType": "random"
                 },
                 {
                     "type": "apply_status",
-                    "statusId": "orochimaru_manda_replacement",
+                    "statusId": "orochimaru_major_summoning_manda_boost",
                     "duration": 99,
                     "scope": "self",
                     "metadata": {
                         "helpful": true,
-                        "ongoingClass": "action",
-                        "skillReplacements": {
-                            "orochimaru-major-summoning-manda": "orochimaru-constrict-and-bite"
-                        },
-                        "tooltipText": "Major Summoning: Manda is replaced by Constrict and Bite."
+                        "tooltipText": "This character deals 10 additional damage.",
+                        "damageBonusFlat": 10
                     }
                 }
-            ]
+            ],
+            "maxUses": 1
         },
         {
             "id": "orochimaru-earth-clone-technique",
@@ -129,7 +115,6 @@ module.exports = {
                 "Random"
             ],
             "target": "self",
-            "damage": 0,
             "cooldown": 4,
             "classes": [
                 "Strategic",
@@ -138,54 +123,42 @@ module.exports = {
             "effects": [
                 {
                     "type": "apply_status",
-                    "statusId": "invulnerable",
+                    "statusId": "orochimaru_earth_clone_technique_invulnerable",
                     "duration": 1,
                     "scope": "self",
                     "metadata": {
+                        "helpful": true,
                         "invulnerable": true,
                         "tooltipText": "This character is invulnerable."
                     }
                 }
             ]
-        },
-        {
-            "id": "orochimaru-constrict-and-bite",
-            "name": "Constrict and Bite",
-            "hiddenFromSelectionViewer": true,
-            "skillimage": "https://i.imgur.com/ZZj6kHM.png",
-            "skilldescription": "Orochimaru stuns one enemy for 1 turn. The following turn, Orochimaru will deal 30 damage to them.",
-            "energy": [
-                "Random",
-                "Random"
-            ],
-            "target": "single-enemy",
-            "damage": 0,
-            "cooldown": 1,
-            "classes": [
-                "Physical",
-                "Control"
-            ],
-            "effects": [
-                {
-                    "type": "apply_status",
-                    "statusId": "orochimaru_constrict_bite_stun",
-                    "duration": 1,
-                    "scope": "target",
-                    "metadata": {
-                        "harmful": true,
-                        "cannotUseSkills": true,
-                        "onExpireEffects": [
-                            {
-                                "type": "damage",
-                                "amount": 30
-                            }
-                        ],
-                        "tooltipText": "This character is stunned by Constrict and Bite and will take 30 damage when it ends.",
-                        "ongoingClass": "control",
-                        "turnDurationAnchor": "source_turn"
-                    }
-                }
-            ]
         }
-    ]
+    ],
+    "passive": {
+        "name": "Legendary Sannin",
+        "icon": "https://i.imgur.com/omzl1xF.png",
+        "description": "When an allied Major Summoning skill is used, this character becomes invulnerable for 1 turn.",
+        "rules": [
+            {
+                "when": {
+                    "event": "teamUsesSkill",
+                    "nameIncludes": "Major Summoning"
+                },
+                "do": [
+                    {
+                        "type": "apply_status",
+                        "statusId": "orochimaru_legendary_sannin_invulnerable",
+                        "duration": 1,
+                        "metadata": {
+                            "helpful": true,
+                            "invulnerable": true,
+                            "tooltipText": "This character is invulnerable."
+                        },
+                        "on": "owner"
+                    }
+                ]
+            }
+        ]
+    }
 };

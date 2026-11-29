@@ -48,6 +48,9 @@ const ACTIVE_ROSTER_IDS = [
     'tayuya',
     'rehabilitated-gaara',
     'kurama',
+    'kid-gaara',
+    'orochimaru',
+    'jiraiya-2',
 ];
 
 const ACTIVE_ROSTER_SET = new Set(ACTIVE_ROSTER_IDS);

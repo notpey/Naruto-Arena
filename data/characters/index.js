@@ -105,6 +105,8 @@ const rawCharacters = [
     require('./namikaze-minato'),
     require('./pakkun'),
     require('./kurama'),
+    require('./kid-gaara'),
+    require('./jiraiya-2'),
 ];
 
 // Internal roster classification for team passives. This is not a display label.

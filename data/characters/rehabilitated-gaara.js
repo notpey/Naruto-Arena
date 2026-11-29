@@ -1,4 +1,4 @@
-﻿module.exports = {
+module.exports = {
     "id": "rehabilitated-gaara",
     "characterId": "rehabilitated-gaara",
     "name": "Rehabilitated Gaara",
@@ -16,7 +16,7 @@
             "target": "all-enemy",
             "cooldown": 3,
             "classes": [
-                "Strategic",
+                "Chakra",
                 "Instant"
             ],
             "effects": [
@@ -43,7 +43,7 @@
             "id": "rehabilitated-gaara-desert-imperial-funeral",
             "name": "Desert Imperial Funeral",
             "skillimage": "https://i.imgur.com/hQJ3C1u.png",
-            "skilldescription": "Gaara compresses the sand surrounding all enemies affected by Quicksand Waterfall Flow, destroying their destructible defense and dealing 35 piercing physical damage to them.",
+            "skilldescription": "Gaara compresses the sand surrounding all enemies affected by Quicksand Waterfall Flow, destroying their destructible defense and dealing 35 piercing physical damage to them. This skill cannot be countered or reflected, and ignores invulnerability.",
             "energy": [
                 "Bloodline",
                 "Ninjutsu"
@@ -92,7 +92,7 @@
             "cooldown": 4,
             "classes": [
                 "Physical",
-                "Instant"
+                "Action"
             ],
             "effects": [
                 {

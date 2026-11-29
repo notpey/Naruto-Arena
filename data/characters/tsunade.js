@@ -2,7 +2,7 @@ module.exports = {
     "id": "tsunade",
     "characterId": "tsunade",
     "name": "Tsunade",
-    "facePicture": "/assets/character-art/d9487752f75b00953502e9c9.png",
+    "facePicture": "https://i.imgur.com/vZm0n9D.png",
     "characterdeescription": "One of the three sannins, Tsunade is a gambling, sake drinking loving woman with a tough exterior but soft interior. Tsunade is an expert at medical jutsu, using it to remove all her wounds, or delivering high impact kicks.",
     "skills": [
         {
