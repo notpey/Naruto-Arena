@@ -90,3 +90,15 @@ test('admins may test hidden characters in quick battles; other places keep refu
     assert.equal(can({ role: 'admin', mode: 'private', opponentRole: 'player' }), false);
     assert.equal(can({ role: 'player', mode: 'private', opponentRole: 'admin' }), false);
 });
+
+test('a quick-battle team holding a hidden character is only paired with staff, never a member', () => {
+    const adminTesting = { fieldsHiddenCharacter: true, isStaff: true };
+    const member = { fieldsHiddenCharacter: false, isStaff: false };
+    const moderator = { fieldsHiddenCharacter: false, isStaff: true };
+    assert.equal(server.canQueueEntriesMeet(adminTesting, member), false, 'joining admin skips a waiting member');
+    assert.equal(server.canQueueEntriesMeet(member, adminTesting), false, 'joining member skips a waiting admin');
+    assert.equal(server.canQueueEntriesMeet(adminTesting, moderator), true);
+    assert.equal(server.canQueueEntriesMeet(adminTesting, { ...adminTesting }), true);
+    assert.equal(server.canQueueEntriesMeet(member, { ...member }), true, 'ordinary teams pair as before');
+    assert.equal(server.canQueueEntriesMeet({}, {}), true, 'entries queued before this change still pair');
+});

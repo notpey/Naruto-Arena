@@ -6069,9 +6069,14 @@ const enqueuePlayer = (entry) => {
     quickQueue.push(entry);
 };
 
-const dequeueOpponent = (username, mode = 'quick') => {
+// Members never meet a character hidden from players: a team with one (an admin testing in a
+// quick battle) is only paired with staff. Everyone else waits for another opponent or a bot.
+const canQueueEntriesMeet = (a = {}, b = {}) =>
+    (!a.fieldsHiddenCharacter || Boolean(b.isStaff)) && (!b.fieldsHiddenCharacter || Boolean(a.isStaff));
+
+const dequeueOpponent = (username, mode = 'quick', joiner = {}) => {
     const queue = mode === 'ladder' ? ladderQueue : quickQueue;
-    const opponent = queue.find((u) => u.username !== username);
+    const opponent = queue.find((u) => u.username !== username && canQueueEntriesMeet(joiner, u));
     if (!opponent) return null;
     if (mode === 'ladder') {
         ladderQueue = ladderQueue.filter((u) => u.username !== opponent.username);
@@ -8795,9 +8800,13 @@ app.post('/api/team/save', requireSession, async (req, res) => {
         }
 
         // Try to pair with waiting opponent
+        const queueFlags = {
+            fieldsHiddenCharacter: Boolean(hiddenInTeam),
+            isStaff: STAFF_ROLE_NAMES.includes(String(user.role || '').trim().toLowerCase()),
+        };
         const opponent = mode === 'private' || mode === 'war'
             ? dequeuePrivateOpponent(username, targetUsername, warSetId)
-            : dequeueOpponent(username, mode);
+            : dequeueOpponent(username, mode, queueFlags);
         if (opponent) {
             const aliveLookup = {
                 [username]: Array.isArray(team) ? team.length : 3,
@@ -8920,6 +8929,7 @@ app.post('/api/team/save', requireSession, async (req, res) => {
             allowBattleBot: Boolean(profile.matchmaking?.battleBotEnabled),
             battleBotWaitMs: pickBattleBotQueueWaitMs(),
             ladderLevel: Number(profile.ladder?.level) || 1,
+            ...queueFlags,
         });
         scheduleBattleBotQueueCheck({
             username,
@@ -11379,6 +11389,7 @@ module.exports = {
     rollEliteEncounter,
     createEliteBossPlayer,
     buildBattleBotTeam,
+    canQueueEntriesMeet,
     normalizeQuestsState,
     questPeriodKey,
     questPeriodResetsAt,
