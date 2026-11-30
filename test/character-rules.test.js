@@ -213,5 +213,6 @@ test('a rule that triggers itself stops after the chain limit instead of stallin
 test('only the characters built with rules carry rules', () => {
     const withRules = live.filter((character) => JSON.stringify(character).includes('"rules"'));
     // Cursed Seal Sasuke Lv. 2 and Shodai Hokage (2026-11-30), Kid Gaara, Orochimaru and Jiraiya were built in the ACP with passive triggers (live roster, 2026-11-29).
-    assert.deepEqual(withRules.map((character) => character.characterId).sort(), ['cursed-seal-sasuke-lvl-2-v2', 'jiraiya-2', 'kid-gaara', 'orochimaru', 'pakkun', 'shizune', 'shodai-hokage', 'tsunade']);
+    assert.deepEqual(withRules.map((character) => character.characterId).sort(), ['cursed-seal-sasuke-lvl-2-v2', 'jiraiya-2', 'jirobo', 'kid-gaara', 'kidomaru', 'orochimaru', 'pakkun', 'sandaime-hokage',
+        'shizune', 'shodai-hokage', 'tsunade']);
 });

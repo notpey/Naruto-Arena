@@ -75,6 +75,117 @@ module.exports = {
                         },
                         "tooltipText": "Summoning: Kyodaigumo becomes Rain of Spiders."
                     }
+                },
+                {
+                    "type": "apply_status",
+                    "statusId": "kidomaru_summoning_kyodaigumo_spiders",
+                    "duration": 99,
+                    "scope": "self",
+                    "metadata": {
+                        "helpful": true,
+                        "removeOnSourceDeath": true,
+                        "cannotBeCleansed": true,
+                        "tooltipText": "Each turn, Kidōmaru uses Tangled Trap and Golden Kunai Trap on random enemies: one deals 15 less non-affliction damage and has its cooldowns increased by 1 for 1 turn; the other takes 20 damage and has its cooldowns frozen if they use a skill.",
+                        "rules": [
+                            {
+                                "when": {
+                                    "event": "turnEnds"
+                                },
+                                "do": [
+                                    {
+                                        "type": "apply_status",
+                                        "statusId": "kidomaru_kyodaigumo_tangled_trap",
+                                        "duration": 1,
+                                        "on": "randomEnemy",
+                                        "fresh": true,
+                                        "metadata": {
+                                            "harmful": true,
+                                            "turnDurationAnchor": "source_turn",
+                                            "invisible": true,
+                                            "hideTooltipFromUnitOwner": true,
+                                            "usedSkillCooldownIncrease": 1,
+                                            "nonAfflictionDamageDebuffFlat": 15,
+                                            "tooltipText": "This character deals 15 less non-affliction damage, and any skill they use has its cooldown increased by 1.",
+                                            "rules": [
+                                                {
+                                                    "when": {
+                                                        "event": "ownerUsesSkill"
+                                                    },
+                                                    "do": [
+                                                        {
+                                                            "type": "apply_status",
+                                                            "statusId": "kidomaru_trap_sprung",
+                                                            "duration": 1,
+                                                            "metadata": {
+                                                                "harmful": true,
+                                                                "turnDurationAnchor": "source_turn",
+                                                                "invisible": true,
+                                                                "hideTooltipFromUnitOwner": true,
+                                                                "tooltipText": "This character set off one of Kidōmaru's traps: Spider War Bow: Terrible Split deals 10 more damage to them."
+                                                            },
+                                                            "on": "owner"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "when": {
+                                    "event": "turnEnds"
+                                },
+                                "do": [
+                                    {
+                                        "type": "apply_status",
+                                        "statusId": "kidomaru_kyodaigumo_golden_kunai_trap",
+                                        "duration": 1,
+                                        "metadata": {
+                                            "harmful": true,
+                                            "hideTooltipFromUnitOwner": true,
+                                            "turnDurationAnchor": "source_turn",
+                                            "triggerOnEnemyHarmfulSkill": true,
+                                            "triggerOnlyOnOwnerSkillUse": true,
+                                            "triggerOnOwnerHelpfulSkill": true,
+                                            "counterDamageAttributedToStatusSource": true,
+                                            "counterCancelsSkill": false,
+                                            "counterDamage": 20,
+                                            "tooltipText": "If this character uses any skill, it still works, they take 20 damage, and their cooldowns are frozen for 1 turn.",
+                                            "counterEffectsToAttacker": [
+                                                {
+                                                    "type": "apply_status",
+                                                    "statusId": "kidomaru_golden_kunai_trap_freezecooldowns_on_trigger",
+                                                    "duration": 1,
+                                                    "metadata": {
+                                                        "harmful": true,
+                                                        "turnDurationAnchor": "source_turn",
+                                                        "freezeCooldowns": true,
+                                                        "tooltipText": "This character's cooldowns are frozen: they don't count down."
+                                                    }
+                                                },
+                                                {
+                                                    "type": "apply_status",
+                                                    "statusId": "kidomaru_trap_sprung",
+                                                    "duration": 1,
+                                                    "metadata": {
+                                                        "harmful": true,
+                                                        "turnDurationAnchor": "source_turn",
+                                                        "invisible": true,
+                                                        "hideTooltipFromUnitOwner": true,
+                                                        "tooltipText": "This character set off one of Kidōmaru's traps: Spider War Bow: Terrible Split deals 10 more damage to them."
+                                                    }
+                                                }
+                                            ],
+                                            "invisible": true
+                                        },
+                                        "on": "randomEnemy",
+                                        "fresh": true
+                                    }
+                                ]
+                            }
+                        ]
+                    }
                 }
             ]
         },
@@ -119,7 +230,29 @@ module.exports = {
                         "usedSkillCooldownIncrease": 1,
                         "tooltipText": "Any skill this character uses has its cooldown increased by 1.",
                         "invisible": true,
-                        "hideTooltipFromUnitOwner": true
+                        "hideTooltipFromUnitOwner": true,
+                        "rules": [
+                            {
+                                "when": {
+                                    "event": "ownerUsesSkill"
+                                },
+                                "do": [
+                                    {
+                                        "type": "apply_status",
+                                        "statusId": "kidomaru_trap_sprung",
+                                        "duration": 1,
+                                        "metadata": {
+                                            "harmful": true,
+                                            "turnDurationAnchor": "source_turn",
+                                            "invisible": true,
+                                            "hideTooltipFromUnitOwner": true,
+                                            "tooltipText": "This character set off one of Kidōmaru's traps: Spider War Bow: Terrible Split deals 10 more damage to them."
+                                        },
+                                        "on": "owner"
+                                    }
+                                ]
+                            }
+                        ]
                     }
                 },
                 {
@@ -189,6 +322,18 @@ module.exports = {
                     "metadata": {
                         "ignoreDamageReduction": true
                     }
+                },
+                {
+                    "type": "damage",
+                    "amount": 10,
+                    "scope": "target",
+                    "metadata": {
+                        "ignoreDamageReduction": true
+                    },
+                    "condition": {
+                        "scope": "target",
+                        "statusId": "kidomaru_trap_sprung"
+                    }
                 }
             ],
             "hiddenFromSelectionViewer": true,
@@ -221,7 +366,29 @@ module.exports = {
                         "usedSkillCooldownIncrease": 1,
                         "tooltipText": "Any skill this character uses has its cooldown increased by 1.",
                         "invisible": true,
-                        "hideTooltipFromUnitOwner": true
+                        "hideTooltipFromUnitOwner": true,
+                        "rules": [
+                            {
+                                "when": {
+                                    "event": "ownerUsesSkill"
+                                },
+                                "do": [
+                                    {
+                                        "type": "apply_status",
+                                        "statusId": "kidomaru_trap_sprung",
+                                        "duration": 1,
+                                        "metadata": {
+                                            "harmful": true,
+                                            "turnDurationAnchor": "source_turn",
+                                            "invisible": true,
+                                            "hideTooltipFromUnitOwner": true,
+                                            "tooltipText": "This character set off one of Kidōmaru's traps: Spider War Bow: Terrible Split deals 10 more damage to them."
+                                        },
+                                        "on": "owner"
+                                    }
+                                ]
+                            }
+                        ]
                     }
                 },
                 {
@@ -264,6 +431,18 @@ module.exports = {
                                     "turnDurationAnchor": "source_turn",
                                     "freezeCooldowns": true,
                                     "tooltipText": "This character's cooldowns are frozen: they don't count down."
+                                }
+                            },
+                            {
+                                "type": "apply_status",
+                                "statusId": "kidomaru_trap_sprung",
+                                "duration": 1,
+                                "metadata": {
+                                    "harmful": true,
+                                    "turnDurationAnchor": "source_turn",
+                                    "invisible": true,
+                                    "hideTooltipFromUnitOwner": true,
+                                    "tooltipText": "This character set off one of Kidōmaru's traps: Spider War Bow: Terrible Split deals 10 more damage to them."
                                 }
                             }
                         ],
@@ -316,6 +495,18 @@ module.exports = {
                                     "freezeCooldowns": true,
                                     "tooltipText": "This character's cooldowns are frozen: they don't count down."
                                 }
+                            },
+                            {
+                                "type": "apply_status",
+                                "statusId": "kidomaru_trap_sprung",
+                                "duration": 1,
+                                "metadata": {
+                                    "harmful": true,
+                                    "turnDurationAnchor": "source_turn",
+                                    "invisible": true,
+                                    "hideTooltipFromUnitOwner": true,
+                                    "tooltipText": "This character set off one of Kidōmaru's traps: Spider War Bow: Terrible Split deals 10 more damage to them."
+                                }
                             }
                         ]
                     }
@@ -357,6 +548,26 @@ module.exports = {
                     "perEventAmount": true
                 }
             ]
-        }
+        },
+        "rules": [
+            {
+                "when": {
+                    "event": "ownerKills",
+                    "relation": "enemy",
+                    "skillIds": [
+                        "kidomaru-spider-war-bow-terrible-split"
+                    ]
+                },
+                "do": [
+                    {
+                        "type": "clear_cooldown",
+                        "skillIds": [
+                            "kidomaru-spider-war-bow-terrible-split"
+                        ],
+                        "on": "owner"
+                    }
+                ]
+            }
+        ]
     }
 };

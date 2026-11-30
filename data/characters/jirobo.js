@@ -138,8 +138,33 @@ module.exports = {
                     "scope": "self",
                     "metadata": {
                         "helpful": true,
-                        "tooltipText": "This character has 50 destructible defense.",
-                        "destructibleDefensePoints": 50
+                        "tooltipText": "This character has 50 destructible defense. While it lasts, Jirōbō's damage increases by 5 each turn, permanently.",
+                        "destructibleDefensePoints": 50,
+                        "rules": [
+                            {
+                                "when": {
+                                    "event": "turnEnds"
+                                },
+                                "do": [
+                                    {
+                                        "type": "apply_status",
+                                        "statusId": "jirobo_earth_prison_growth",
+                                        "duration": 99,
+                                        "on": "owner",
+                                        "metadata": {
+                                            "helpful": true,
+                                            "damageBonusFlat": 5,
+                                            "mergeNumericAddKeys": [
+                                                "damageBonusFlat"
+                                            ],
+                                            "cannotBeCleansed": true,
+                                            "tooltipTextTemplate": "This character deals {damageBonusFlat} additional damage.",
+                                            "tooltipText": "This character deals 5 additional damage."
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
                     }
                 },
                 {

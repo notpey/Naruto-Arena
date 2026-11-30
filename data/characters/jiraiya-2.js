@@ -66,6 +66,41 @@ module.exports = {
                         "tooltipText": "This character cannot reduce damage or become invulnerable.",
                         "removeOnSourceDeath": true
                     }
+                },
+                {
+                    "type": "apply_status",
+                    "statusId": "jiraiya_2_summoning_toad_mouth_bind_guard",
+                    "duration": 2,
+                    "scope": "all-allies",
+                    "metadata": {
+                        "helpful": true,
+                        "removeOnSourceDeath": true,
+                        "tooltipText": "If this character is damaged by a Physical skill, they become invulnerable for 1 turn.",
+                        "rules": [
+                            {
+                                "when": {
+                                    "event": "damaged",
+                                    "classesAny": [
+                                        "Physical"
+                                    ],
+                                    "fromEnemyOnly": true
+                                },
+                                "do": [
+                                    {
+                                        "type": "apply_status",
+                                        "statusId": "jiraiya_2_toad_mouth_bind_invulnerable",
+                                        "duration": 1,
+                                        "on": "owner",
+                                        "metadata": {
+                                            "helpful": true,
+                                            "invulnerable": true,
+                                            "tooltipText": "This character is invulnerable."
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
                 }
             ]
         },

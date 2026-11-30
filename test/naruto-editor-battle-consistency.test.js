@@ -288,12 +288,14 @@ test('character metadata keys are consumed by runtime code', () => {
 });
 
 test('character effect types are handled by battle runtime code', () => {
-    const runtimeSource = fs.readFileSync(path.join(__dirname, '..', 'battleLogic.js'), 'utf8');
+    // Character Rules actions run in characterRules.js, part of the battle runtime.
+    const runtimeSource = ['battleLogic.js', 'characterRules.js']
+        .map((file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8')).join(' ');
     const unhandledEffectTypes = [...collectCharacterEffectTypes()]
         .filter((effectType) => {
             const escapedEffectType = escapeRegExp(effectType);
             return !new RegExp(
-                `effectType === ['"]${escapedEffectType}['"]|effect\\.type === ['"]${escapedEffectType}['"]|case ['"]${escapedEffectType}['"]`
+                `effectType === ['"]${escapedEffectType}['"]|(?:effect|action)\\.type === ['"]${escapedEffectType}['"]|case ['"]${escapedEffectType}['"]`
             ).test(runtimeSource);
         })
         .sort();

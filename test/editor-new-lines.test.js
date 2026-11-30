@@ -94,6 +94,7 @@ test('new lines: "adds up when used again" stacks a status, with a live-number t
 test('new lines: retaliation, class-only invulnerability and class-only cost increases', () => {
     const character = byId('sandaime-hokage');
     const skill = character.skills.find((entry) => entry.name === 'Summoning: Enma');
+    skill.effects = skill.effects.filter((effect) => !effect.metadata?.onEnemySkillTargetedDamageToSourceAmount); // start without Enma's own
     const ctx = contextOf(character, skill);
     skill.effects.push(S.BY_ID.retaliate.create({ who: 'all-allies', by: '', amount: 5, hit: 'piercing-physical', turns: 99 }, ctx));
     assert.match(S.describeSkill(skill, character), /enemies who use a skill on Sandaime and allies take 5 piercing physical damage/);
@@ -118,6 +119,9 @@ test('new lines: a line can wait and have a check, and a kill can reset a cooldo
     const character = byId('kid-gaara');
     const skill = character.skills.find((entry) => entry.name === 'Dune Funeral');
     const ctx = contextOf(character, skill);
+    // Start from the bonus happening now, with its check.
+    if (S.readEffect(skill.effects[1]).delayed) assert.ok(S.setDelay(skill.effects, 1, 0, ctx));
+    const saved = structuredClone(skill.effects[1]);
     assert.ok(S.readEffect(skill.effects[1]).condition, 'the bonus has a check');
     assert.ok(S.setDelay(skill.effects, 1, 1, ctx));
     const found = S.readEffect(skill.effects[1]);
@@ -125,7 +129,7 @@ test('new lines: a line can wait and have a check, and a kill can reset a cooldo
     assert.equal(skill.effects[1].condition.statusId, 'kid_gaara_controlled_sand_binding_stun');
     assert.match(S.describeSkill(skill, character), /If the target has .*, the following turn, Gaara deals 10 affliction damage/);
     assert.ok(S.setDelay(skill.effects, 1, 0, ctx));
-    assert.deepEqual(skill.effects[1], byId('kid-gaara').skills.find((entry) => entry.name === 'Dune Funeral').effects[1], 'back to the saved line');
+    assert.deepEqual(skill.effects[1], saved, 'back to the line it was');
 
     const shodai = byId('shodai-hokage');
     const wave = shodai.skills.find((entry) => entry.name === 'Tree Wave Destruction');

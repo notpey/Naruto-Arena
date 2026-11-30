@@ -84,7 +84,7 @@ module.exports = {
                     "scope": "self",
                     "metadata": {
                         "helpful": true,
-                        "tooltipText": "The following turn: Kimimaro becomes invulnerable for 1 turn.",
+                        "tooltipText": "The following turn: Kimimaro becomes invulnerable to Physical skills for 1 turn.",
                         "onExpireEffects": [
                             {
                                 "type": "apply_status",
@@ -92,8 +92,10 @@ module.exports = {
                                 "duration": 1,
                                 "metadata": {
                                     "helpful": true,
-                                    "invulnerable": true,
-                                    "tooltipText": "This character is invulnerable."
+                                    "tooltipText": "This character is invulnerable to Physical skills.",
+                                    "invulnerableToSkillClasses": [
+                                        "Physical"
+                                    ]
                                 }
                             }
                         ],
@@ -148,7 +150,11 @@ module.exports = {
                     "metadata": {
                         "helpful": true,
                         "damageBonusFlat": 5,
-                        "tooltipText": "This character deals 5 additional damage."
+                        "tooltipText": "This character deals 5 additional damage.",
+                        "mergeNumericAddKeys": [
+                            "damageBonusFlat"
+                        ],
+                        "tooltipTextTemplate": "This character deals {damageBonusFlat} additional damage."
                     }
                 },
                 {
@@ -159,7 +165,11 @@ module.exports = {
                     "metadata": {
                         "helpful": true,
                         "tooltipText": "This character has 5 destructible defense.",
-                        "destructibleDefensePoints": 5
+                        "destructibleDefensePoints": 5,
+                        "mergeNumericAddKeys": [
+                            "destructibleDefensePoints"
+                        ],
+                        "tooltipTextTemplate": "This character has {destructibleDefensePoints} destructible defense."
                     }
                 }
             ]
@@ -307,9 +317,19 @@ module.exports = {
                             "Physical"
                         ],
                         "trapReappliesSelf": true,
-                        "tooltipText": "The first enemy to use a harmful Physical skill on this character is countered: their skill is cancelled, and they suffer nothing else. It keeps working after it goes off.",
+                        "tooltipText": "Every enemy who uses a harmful Physical skill on this character is countered: their skill is cancelled, and their Physical and Strategic skills are stunned for 1 turn.",
                         "invisible": true,
-                        "removeOnSourceDeath": true
+                        "removeOnSourceDeath": true,
+                        "counterStatusId": "kimimaro_dance_of_the_seedling_fern_counter_stun",
+                        "counterStatusDuration": 1,
+                        "counterStatusMetadata": {
+                            "harmful": true,
+                            "cannotUseSkillClasses": [
+                                "physical",
+                                "strategic"
+                            ],
+                            "tooltipText": "This character's Physical and Strategic skills are stunned."
+                        }
                     }
                 },
                 {

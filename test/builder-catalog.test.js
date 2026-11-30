@@ -55,7 +55,9 @@ function collectLiveKeys() {
 test('the catalog describes everything the live roster uses', () => {
     const keys = collectLiveKeys();
     const missing = (set, known, ignore = []) => [...set].filter((key) => !known[key] && !ignore.includes(key)).sort();
-    assert.deepEqual(missing(keys.effectTypes, catalog.effectTypes), [], 'effect types');
+    // Character Rules actions (reset a cooldown, add to a counter...) run in characterRules.js and are
+    // edited as "when" lines, not as skill effects.
+    assert.deepEqual(missing(keys.effectTypes, catalog.effectTypes, require('../characterRules').RULE_ACTIONS), [], 'effect types');
     // Status-shaped settings include a few runtime and counter-value keys the checker allows.
     const counterValues = new Set();
     JSON.stringify(liveRoster, (key, value) => {

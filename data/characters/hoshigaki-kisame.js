@@ -168,6 +168,45 @@ module.exports = {
                         "invisible": true,
                         "hideTooltipFromEnemy": true
                     }
+                },
+                {
+                    "type": "apply_status",
+                    "statusId": "hoshigaki_kisame_samehada_guard_counter",
+                    "duration": 1,
+                    "scope": "self",
+                    "metadata": {
+                        "helpful": true,
+                        "hideTooltipFromEnemy": true,
+                        "invisible": true,
+                        "triggerOnEnemyHarmfulSkill": true,
+                        "triggerOnEnemyHarmfulSkillClassesAny": [
+                            "Physical"
+                        ],
+                        "counterCancelsSkill": false,
+                        "trapReappliesSelf": true,
+                        "counterDamage": 10,
+                        "counterDamageSkillClasses": [
+                            "Physical"
+                        ],
+                        "counterEffectsToAttacker": [
+                            {
+                                "type": "apply_status",
+                                "statusId": "hoshigaki_kisame_samehada_guard_bleed",
+                                "duration": 2,
+                                "metadata": {
+                                    "harmful": true,
+                                    "turnDurationAnchor": "source_turn",
+                                    "turnEndTrigger": "source_turn",
+                                    "turnEndDamage": 5,
+                                    "afflictionDamage": true,
+                                    "triggerOnApply": true,
+                                    "endsWhenHealed": true,
+                                    "tooltipText": "This character takes 5 affliction damage each turn."
+                                }
+                            }
+                        ],
+                        "tooltipText": "Enemies who use a Physical skill on this character are hit by Samehada Slash: their skill still works, and they take 10 physical damage and bleed for 5 affliction damage each turn for 2 turns."
+                    }
                 }
             ]
         },

@@ -83,7 +83,9 @@ module.exports = {
                         "turnEndDamage": 40,
                         "afflictionDamage": true,
                         "triggerOnApply": true,
-                        "removeOnSourceDeath": true
+                        "removeOnSourceDeath": true,
+                        "cannotBeRemoved": true,
+                        "cannotBeIgnored": true
                     }
                 },
                 {
@@ -96,7 +98,9 @@ module.exports = {
                         "turnDurationAnchor": "source_turn",
                         "cannotUseSkills": true,
                         "tooltipText": "This character is stunned.",
-                        "removeOnSourceDeath": true
+                        "removeOnSourceDeath": true,
+                        "cannotBeRemoved": true,
+                        "cannotBeIgnored": true
                     }
                 },
                 {
@@ -110,7 +114,9 @@ module.exports = {
                         "cannotReduceDamage": true,
                         "cannotBecomeInvulnerable": true,
                         "tooltipText": "This character cannot reduce damage or become invulnerable.",
-                        "removeOnSourceDeath": true
+                        "removeOnSourceDeath": true,
+                        "cannotBeRemoved": true,
+                        "cannotBeIgnored": true
                     }
                 },
                 {
@@ -122,7 +128,9 @@ module.exports = {
                         "harmful": true,
                         "turnDurationAnchor": "source_turn",
                         "cannotUseSkills": true,
-                        "tooltipText": "This character is stunned."
+                        "tooltipText": "This character is stunned.",
+                        "cannotBeRemoved": true,
+                        "cannotBeIgnored": true
                     }
                 },
                 {
@@ -137,7 +145,9 @@ module.exports = {
                         "tooltipText": "This character takes 20 affliction damage each turn.",
                         "turnEndDamage": 20,
                         "afflictionDamage": true,
-                        "triggerOnApply": true
+                        "triggerOnApply": true,
+                        "cannotBeRemoved": true,
+                        "cannotBeIgnored": true
                     }
                 }
             ]
@@ -180,6 +190,56 @@ module.exports = {
                             "sandaime-hokage-summoning-enma": "sandaime-hokage-adamantine-prison-wall"
                         },
                         "tooltipText": "Summoning: Enma becomes Adamantine Prison Wall."
+                    }
+                },
+                {
+                    "type": "apply_status",
+                    "statusId": "sandaime_hokage_summoning_enma_retaliation",
+                    "duration": 99,
+                    "scope": "all-allies",
+                    "metadata": {
+                        "helpful": true,
+                        "onEnemySkillTargetedDamageToSourceAmount": 5,
+                        "onEnemySkillTargetedDamageToSourceIgnoreDamageReduction": true,
+                        "onEnemySkillTargetedDamageToSourceSkillClasses": [
+                            "Physical"
+                        ],
+                        "tooltipText": "Enemies who use a skill on this character take 5 piercing physical damage."
+                    }
+                },
+                {
+                    "type": "apply_status",
+                    "statusId": "sandaime_hokage_enma_assist",
+                    "duration": 99,
+                    "scope": "self",
+                    "metadata": {
+                        "helpful": true,
+                        "cannotBeCleansed": true,
+                        "cannotBeRemoved": true,
+                        "minimumHp": 1,
+                        "tooltipText": "Enma Assist: the first time a blow would kill this character, they stay at 1 health (below 2) and heal 19, back to 20.",
+                        "rules": [
+                            {
+                                "when": {
+                                    "event": "healthBelow",
+                                    "who": "owner",
+                                    "below": 2
+                                },
+                                "do": [
+                                    {
+                                        "type": "heal",
+                                        "amount": 19,
+                                        "on": "owner"
+                                    },
+                                    {
+                                        "type": "remove_status",
+                                        "statusId": "sandaime_hokage_enma_assist",
+                                        "on": "owner"
+                                    }
+                                ],
+                                "once": true
+                            }
+                        ]
                     }
                 }
             ]

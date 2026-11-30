@@ -206,6 +206,11 @@ const {
     DATA_FIXES_1130_CHARACTER_IDS,
     applyDataFixes1130,
 } = require('./services/dataFixes1130');
+const {
+    ROSTER_FEEDBACK_1130_MIGRATION_ID,
+    ROSTER_FEEDBACK_1130_CHARACTER_IDS,
+    applyRosterFeedback1130,
+} = require('./services/rosterFeedback1130');
 const TEAM_7_QUEST_PROGRESS_CHARACTER_IDS = ['uzumaki-naruto', 'haruno-sakura', 'uchiha-sasuke'];
 const {
     BALANCE_UPDATE_0_5_MIGRATION_ID,
@@ -3317,6 +3322,7 @@ const saveCharacters = async (nextCharacters, { savedBy = '', action = 'edit' } 
                 [`completed.${CHARACTER_UPDATES_1129_MIGRATION_ID}`]: now,
                 [`completed.${DATA_FIXES_1129_MIGRATION_ID}`]: now,
                 [`completed.${DATA_FIXES_1130_MIGRATION_ID}`]: now,
+                [`completed.${ROSTER_FEEDBACK_1130_MIGRATION_ID}`]: now,
                 [`completed.${LAUNCH_UNLOCKS_MIGRATION_ID}`]: now,
                 [`completed.${NEW_MISSION_UNLOCKS_MIGRATION_ID}`]: now,
                 [`completed.${ROSTER_IN_DB_MIGRATION_ID}`]: now,
@@ -3425,6 +3431,7 @@ const getStoredCharacters = async () => {
                     [`completed.${CHARACTER_UPDATES_1129_MIGRATION_ID}`]: now,
                     [`completed.${DATA_FIXES_1129_MIGRATION_ID}`]: now,
                 [`completed.${DATA_FIXES_1130_MIGRATION_ID}`]: now,
+                [`completed.${ROSTER_FEEDBACK_1130_MIGRATION_ID}`]: now,
                     [`completed.${LAUNCH_UNLOCKS_MIGRATION_ID}`]: now,
                     [`completed.${NEW_MISSION_UNLOCKS_MIGRATION_ID}`]: now,
                     [`completed.${ROSTER_IN_DB_MIGRATION_ID}`]: now,
@@ -3494,6 +3501,7 @@ const getStoredCharacters = async () => {
     const shouldApplyCharacterUpdates1129 = !completedMigrations[CHARACTER_UPDATES_1129_MIGRATION_ID];
     const shouldApplyDataFixes1129 = !completedMigrations[DATA_FIXES_1129_MIGRATION_ID];
     const shouldApplyDataFixes1130 = !completedMigrations[DATA_FIXES_1130_MIGRATION_ID];
+    const shouldApplyRosterFeedback1130 = !completedMigrations[ROSTER_FEEDBACK_1130_MIGRATION_ID];
     const shouldApplyLaunchUnlocks = !completedMigrations[LAUNCH_UNLOCKS_MIGRATION_ID];
     const shouldApplyNewMissionUnlocks = !completedMigrations[NEW_MISSION_UNLOCKS_MIGRATION_ID];
     const rosterManagedInDb = Boolean(completedMigrations[ROSTER_IN_DB_MIGRATION_ID]);
@@ -3548,6 +3556,7 @@ const getStoredCharacters = async () => {
         ...(shouldApplyCharacterUpdates1129 ? CHARACTER_UPDATES_1129_CHARACTER_IDS : []),
         ...(shouldApplyDataFixes1129 ? DATA_FIXES_1129_CHARACTER_IDS : []),
         ...(shouldApplyDataFixes1130 ? DATA_FIXES_1130_CHARACTER_IDS : []),
+        ...(shouldApplyRosterFeedback1130 ? ROSTER_FEEDBACK_1130_CHARACTER_IDS : []),
         ...(shouldApplyLaunchUnlocks ? Array.from(LAUNCH_UNLOCK_RULE_CHARACTER_IDS) : []),
         ...(shouldApplyNewMissionUnlocks ? Array.from(NEW_MISSION_UNLOCK_CHARACTER_IDS) : []),
     ]);
@@ -3694,6 +3703,11 @@ const getStoredCharacters = async () => {
             // Field-level: Kidomaru's traps, Shodai, Cursed Seal Sasuke Lv. 2, Kisame's bleed, delayed damage bonuses.
             if (shouldApplyDataFixes1130 && DATA_FIXES_1130_CHARACTER_IDS.includes(characterId)) {
                 entry = applyDataFixes1130(entry);
+            }
+            // Field-level: the effects the new characters' kits describe (Jiraiya, Kidomaru, Kimimaro,
+            // Sandaime, Kisame, Jirobo, Kid Gaara).
+            if (shouldApplyRosterFeedback1130 && ROSTER_FEEDBACK_1130_CHARACTER_IDS.includes(characterId)) {
+                entry = applyRosterFeedback1130(entry);
             }
             // Only the rebalanced skills change; stored art and other edits are kept.
             if (shouldApplyBalanceUpdate05 && BALANCE_UPDATE_0_5_CHARACTER_IDS.includes(characterId)) {
@@ -3905,6 +3919,9 @@ const getStoredCharacters = async () => {
         }
         if (shouldApplyDataFixes1130) {
             completedMigrationUpdates[`completed.${DATA_FIXES_1130_MIGRATION_ID}`] = migrationCompletedAt;
+        }
+        if (shouldApplyRosterFeedback1130) {
+            completedMigrationUpdates[`completed.${ROSTER_FEEDBACK_1130_MIGRATION_ID}`] = migrationCompletedAt;
         }
         if (shouldApplyLaunchUnlocks) {
             completedMigrationUpdates[`completed.${LAUNCH_UNLOCKS_MIGRATION_ID}`] = migrationCompletedAt;

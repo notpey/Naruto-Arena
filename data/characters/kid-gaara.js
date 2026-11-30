@@ -105,15 +105,28 @@ module.exports = {
                     }
                 },
                 {
-                    "type": "damage",
-                    "amount": 10,
+                    "type": "apply_status",
+                    "statusId": "kid_gaara_dune_funeral_later",
+                    "duration": 1,
                     "scope": "target",
+                    "metadata": {
+                        "harmful": true,
+                        "turnDurationAnchor": "source_turn",
+                        "tooltipText": "The following turn: Gaara deals 10 affliction damage to the target.",
+                        "onExpireEffects": [
+                            {
+                                "type": "damage",
+                                "amount": 10,
+                                "metadata": {
+                                    "afflictionDamage": true,
+                                    "sourceDamageBonuses": true
+                                }
+                            }
+                        ]
+                    },
                     "condition": {
                         "scope": "target",
                         "statusId": "kid_gaara_controlled_sand_binding_stun"
-                    },
-                    "metadata": {
-                        "afflictionDamage": true
                     }
                 }
             ],
