@@ -1105,7 +1105,7 @@
 
   const SIGNATURE = [
     {
-      id: 'counter', group: 'Signature mechanics', label: 'Counter',
+      id: 'counter', group: 'Signature mechanics', label: 'Counter', cardKeys: COUNTER_KEYS,
       fields: [
         { key: 'turns', label: 'Turns', kind: 'turns', default: 1 },
         { key: 'setOff', label: 'Set off by', kind: 'choice', options: SET_OFF_BY, default: '' },
@@ -1139,7 +1139,7 @@
       describe: (v, ctx) => `${cap(turnsText(v.turns))}, the first enemy who uses a harmful ${setOffLabel(v.setOff)} on ${whoText(v.who, ctx)} is countered: their skill ${v.cancel === 'land' ? 'still works' : 'is cancelled'}, and they ${counterOutcome(v)}.${repeatText(v)}`,
     },
     {
-      id: 'trap', group: 'Signature mechanics', label: 'Trap',
+      id: 'trap', group: 'Signature mechanics', label: 'Trap', cardKeys: TRAP_KEYS,
       fields: [
         { key: 'turns', label: 'Turns', kind: 'turns', default: 1 },
         { key: 'who', label: 'Trapped', kind: 'who', default: 'target', exclude: ['self', 'all-allies'] },
@@ -1182,7 +1182,7 @@
       describe: (v, ctx) => `${cap(turnsText(v.turns))}, if ${whoText(v.who, ctx)} use${many(v.who) ? '' : 's'} ${trapWhat(v)}, it ${v.cancel === 'land' ? 'still works' : 'is cancelled'} and they ${counterOutcome(v)}.${repeatText(v)}`,
     },
     {
-      id: 'transform', group: 'Signature mechanics', label: 'Transform a skill',
+      id: 'transform', group: 'Signature mechanics', label: 'Transform a skill', cardKeys: ['skillReplacements'],
       fields: [
         { key: 'turns', label: 'Turns', kind: 'turns', default: 2 },
         { key: 'from', label: 'Skill', kind: 'skill', default: '' },
@@ -1210,7 +1210,7 @@
       describe: (v, ctx) => `${cap(turnsText(v.turns))}, ${ctx.skillName(v.from)} becomes ${ctx.skillName(v.to)}.`,
     },
     {
-      id: 'mark', group: 'Signature mechanics', label: 'Mark an enemy',
+      id: 'mark', group: 'Signature mechanics', label: 'Mark an enemy', cardKeys: ['bonusDamageFromSourceSkillsFlat', 'bonusDamageFromSourceCharacterId', 'bonusDamageAppliesToSkillIds'],
       fields: [
         { key: 'who', label: 'Marked', kind: 'who', default: 'target', exclude: ['self', 'all-allies'] },
         { key: 'turns', label: 'Turns', kind: 'turns', default: 3 },
@@ -1248,7 +1248,7 @@
       describe: (v, ctx) => `${cap(whoText(v.who, ctx))} ${many(v.who) ? 'are' : 'is'} marked ${turnsText(v.turns)}, taking ${v.amount} more damage from ${v.skill ? ctx.skillName(v.skill) : `${ctx.name}'s skills`}.`,
     },
     {
-      id: 'gainStack', group: 'Signature mechanics', label: 'Gain a stack',
+      id: 'gainStack', group: 'Signature mechanics', label: 'Gain a stack', cardKeys: ['stackMetadataKey', 'stackDelta', 'stackMax'],
       askName: true,
       fields: [
         { key: 'name', label: 'Stack', kind: 'label', default: 'Stack' },
@@ -1893,11 +1893,19 @@
     const sentence = BY_ID[sentenceId];
     return Object.fromEntries((sentence ? sentence.fields : []).map(field => [field.key, field.default]));
   }
+  // The name lines use for a character: the given name ("Uzumaki Naruto" -> "Naruto"), without a
+  // version mark ("Hatake Kakashi (S)" -> "Kakashi") or a title ("Gaara of the Desert" -> "Gaara").
+  function shortName(full) {
+    const plain = String(full || '').replace(/\([^)]*\)/g, ' ').split(/\s+of\s+/i)[0].trim();
+    const words = plain.split(/\s+/).filter(Boolean);
+    if (!words.length) return 'This character';
+    return /\bof\b/i.test(String(full)) ? words[0] : words[words.length - 1];
+  }
   // A context for one character: its name, and fresh status names that don't clash.
   function contextFor(character, skill) {
     const taken = new Set();
     JSON.stringify(character || {}, (key, value) => { if (key === 'statusId' && typeof value === 'string') taken.add(value); return value; });
-    const name = String((character && character.name) || 'This character').split(' ').slice(-1)[0] || 'This character';
+    const name = shortName(character && character.name);
     const skills = ((character && character.skills) || []).filter(entry => entry && entry.id)
       .map(entry => ({ id: entry.id, name: entry.name || entry.id, alternate: Boolean(entry.hiddenFromSelectionViewer) }));
     // Stacks this character keeps (from "Gain a stack" lines anywhere on it).
@@ -1962,12 +1970,139 @@
     };
   }
 
+  // ------------------------------------------------------------- status cards
+  // A status that does several things isn't one sentence: Gaara's Sand Sphere gives destructible
+  // defense, hurts enemies who target him and ends when he uses another skill. It reads as a card:
+  // the status itself (who has it, for how long), one sentence for each part a sentence knows, and
+  // every remaining setting on its own line. Editing a part rewrites only that part's settings, so
+  // the rest of the status stays exactly as saved.
+  const CARD_TOP = ['type', 'statusId', 'duration', 'scope', 'metadata', 'fresh', 'condition'];
+  // The settings a sentence owns inside a card. Traps are tried before counters: a trap is a
+  // counter that only goes off when its owner acts.
+  const cardKeysOf = sentence => sentence.cardKeys || (sentence.status && sentence.keys) || null;
+  const CARD_SENTENCES = SENTENCES.filter(sentence => cardKeysOf(sentence) && sentence.id !== 'counter')
+    .concat(SENTENCES.filter(sentence => sentence.id === 'counter'));
+  // A copy of the status holding only its presentation settings and `keys`, for one sentence to read.
+  function cardSub(effect, keys) {
+    const source = effect.metadata || {};
+    const metadata = {};
+    Object.keys(source).forEach(key => { if (KEEP.includes(key) || keys.includes(key)) metadata[key] = source[key]; });
+    return { type: 'apply_status', statusId: effect.statusId, duration: effect.duration, scope: effect.scope, metadata };
+  }
+  // { who, turns, parts: [{ sentence, values, keys }], settings: [keys], extras: [keys], condition,
+  // specialCondition } for any status, or null for anything else. Parts and settings together cover
+  // every setting; extras are settings on the effect itself (applyToSource...). A recipient no
+  // sentence offers (a random ally) still reads; its parts are then settings.
+  function readStatusCard(effect) {
+    if (!effect || effect.type !== 'apply_status' || !effect.metadata || typeof effect.metadata !== 'object' || Array.isArray(effect.metadata)) return null;
+    const core = Object.keys(effect.metadata).filter(key => !KEEP.includes(key));
+    const used = new Set();
+    const parts = [];
+    CARD_SENTENCES.forEach(sentence => {
+      const keys = cardKeysOf(sentence);
+      const own = core.filter(key => keys.includes(key) && !used.has(key));
+      if (!own.length) return;
+      let values = null;
+      try { values = sentence.read(cardSub(effect, own)); } catch (_) { values = null; }
+      if (!values) return;
+      parts.push({ sentence: sentence.id, values, keys: own });
+      own.forEach(key => used.add(key));
+    });
+    const condition = effect.condition ? readCondition(effect.condition) : null;
+    return { who: effect.scope || 'target', turns: Number(effect.duration) || 1, parts, settings: core.filter(key => !used.has(key)),
+      extras: Object.keys(effect).filter(key => !CARD_TOP.includes(key)), condition, specialCondition: Boolean(effect.condition && !condition) };
+  }
+  // Presentation settings a sentence may switch as part of its meaning ("starting this turn").
+  const cardTimingKeys = sentence => (cardKeysOf(sentence) || []).filter(key => KEEP.includes(key));
+  // Changes one part of a card. `change` holds the blanks that changed; who and turns stay the card's.
+  function writeCardPart(effect, partIndex, change, ctx) {
+    const card = readStatusCard(effect);
+    const part = card && card.parts[partIndex];
+    if (!part) return false;
+    const sentence = BY_ID[part.sentence];
+    const fixed = { turns: card.turns, ...(sentence.fixedWho ? {} : { who: card.who }) };
+    const previous = { ...part.values, ...fixed };
+    const next = { ...previous, ...change, ...fixed };
+    const sub = cardSub(effect, part.keys);
+    sentence.write(sub, next, previous, { ...ctx, newStatusId: () => effect.statusId });
+    const metadata = effect.metadata;
+    const written = sub.metadata || {};
+    const own = Object.keys(written).filter(key => !KEEP.includes(key));
+    // A timing switch only this part uses follows the part ("starting this turn" on or off).
+    const others = card.parts.filter((entry, index) => index !== partIndex).flatMap(entry => cardTimingKeys(BY_ID[entry.sentence]));
+    const timing = cardTimingKeys(sentence).filter(key => !others.includes(key));
+    const follows = key => own.includes(key) || timing.includes(key);
+    // Rebuilt in the saved order, so an unchanged part leaves the status exactly as it was.
+    const order = [...Object.keys(metadata), ...Object.keys(written).filter(key => follows(key) && !(key in metadata))];
+    const rebuilt = {};
+    order.forEach(key => {
+      if (part.keys.includes(key) && !own.includes(key)) return;
+      const value = follows(key) ? written[key] : metadata[key];
+      if (value !== undefined) rebuilt[key] = value;
+    });
+    Object.keys(metadata).forEach(key => { delete metadata[key]; });
+    Object.assign(metadata, rebuilt);
+    if (typeof metadata.tooltipTextTemplate === 'string' && typeof metadata.tooltipText === 'string') metadata.tooltipText = renderTemplate(metadata.tooltipTextTemplate, metadata);
+    return true;
+  }
+  // The sentences that can join a card: lasting statuses whose settings the card doesn't have yet.
+  function cardAddable(effect) {
+    const card = readStatusCard(effect);
+    if (!card || !WHO_IDS.includes(card.who)) return [];
+    const core = Object.keys(effect.metadata).filter(key => !KEEP.includes(key));
+    // A helpful status takes helpful parts and a harmful one harmful parts: cleanses and
+    // "ignore harmful effects" look at the whole status.
+    const marked = effect.metadata.harmful ? true : effect.metadata.helpful ? false : null;
+    return SENTENCES.filter(sentence => sentence.status && sentence.keys && !sentence.cardKeys &&
+      (marked === null || Boolean(sentence.harmful(defaults(sentence.id))) === marked) &&
+      !(sentence.fixedWho && sentence.fixedWho !== card.who) &&
+      !sentence.keys.some(key => core.includes(key)) &&
+      !excludedWho((sentence.fields || []).find(field => field.kind === 'who')).includes(card.who));
+  }
+  // Adds a sentence's settings to a card, with the sentence's starting values.
+  const CARD_ADD_TIMING = ['triggerOnApply', 'turnEndTrigger', 'exactSelfDamage', 'cannotBeCleansed'];
+  function addCardPart(effect, sentenceId, ctx, values) {
+    const sentence = BY_ID[sentenceId];
+    if (!sentence || !cardAddable(effect).includes(sentence)) return false;
+    const card = readStatusCard(effect);
+    const fresh = sentence.create({ ...defaults(sentenceId), ...(values || {}), turns: card.turns, ...(sentence.fixedWho ? {} : { who: card.who }) },
+      { ...ctx, newStatusId: () => effect.statusId });
+    const metadata = effect.metadata;
+    Object.entries(fresh.metadata || {}).forEach(([key, value]) => {
+      if (!KEEP.includes(key) || (CARD_ADD_TIMING.includes(key) && metadata[key] === undefined)) metadata[key] = value;
+    });
+    return true;
+  }
+  // Takes one part out of a card, or one remaining setting (by its key).
+  function removeCardPart(effect, partIndex) {
+    const card = readStatusCard(effect);
+    const part = card && card.parts[partIndex];
+    if (!part) return false;
+    part.keys.forEach(key => { delete effect.metadata[key]; });
+    return true;
+  }
+  // The card in words, for a description: each part it knows, in order.
+  function describeCard(effect, ctx) {
+    const card = readStatusCard(effect);
+    if (!card || !card.parts.length) return '';
+    return card.parts.map(part => {
+      const sentence = BY_ID[part.sentence];
+      return sentence.describe({ ...part.values, turns: card.turns, ...(sentence.fixedWho ? {} : { who: card.who }) }, ctx);
+    }).join(' ');
+  }
+
   // A description written from the skill's sentences (special mechanics are left out).
   function describeSkill(skill, character) {
     const ctx = contextFor(character, skill);
     return (skill.effects || []).map(effect => {
       const found = readEffect(effect);
-      if (!found) return '';
+      if (!found) {
+        // A status card: its known parts, with its check in front when it has a plain one.
+        const card = readStatusCard(effect);
+        const text = card && !card.specialCondition ? describeCard(effect, ctx) : '';
+        if (!text || !card.condition) return text;
+        return `${cap(conditionText(card.condition, ctx))}, ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+      }
       const text = BY_ID[found.sentence].describe(found.values, ctx);
       // "The following turn, the target is stunned", but names keep their capital.
       const rest = /^(The|All|Harmful|Enemy) /.test(text) ? `${text.charAt(0).toLowerCase()}${text.slice(1)}` : text;
@@ -2020,5 +2155,6 @@
   return { SENTENCES, BY_ID, WHO, DELAYS, CONDITIONS, readEffect, readCondition, setCondition, writeLine, setDelay, canDelay, isInvisible, setInvisible, excludedWho,
     TRIGGER_EVENTS, TRIGGER_TARGETS, canTrigger, triggerTargets, readTrigger, createTrigger, writeTrigger,
     defaults, contextFor, describeSkill, stackKey, stackLabel, readQuest, writeQuest, QUEST_EVENTS, QUEST_GOALS, CLASS_CHOICES,
-    syncOngoingClass, ongoingClassProblems, refreshTemplatedTooltips };
+    syncOngoingClass, ongoingClassProblems, refreshTemplatedTooltips,
+    readStatusCard, writeCardPart, cardAddable, addCardPart, removeCardPart, describeCard, renderTemplate, PRESENTATION_KEYS: KEEP };
 });

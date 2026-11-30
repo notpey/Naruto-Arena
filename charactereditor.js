@@ -89,7 +89,10 @@
   function statusName(statusId) {
     const prefix = String(working?.characterId || '').replace(/-/g, '_') + '_';
     const id = String(statusId || '');
-    return humanize(id.startsWith(prefix) ? id.slice(prefix.length) : id);
+    const name = humanize(id.startsWith(prefix) ? id.slice(prefix.length) : id);
+    // "gaara_sand_sphere" on Gaara of the Desert: "Sand Sphere".
+    const short = window.CharacterSentences && working ? `${window.CharacterSentences.contextFor({ name: working.name }).name} ` : '';
+    return short && name.toLowerCase().startsWith(short.toLowerCase()) && name.length > short.length ? name.slice(short.length) : name;
   }
   function scopeLabel(scope) {
     return ({ target: 'target', self: 'self', 'all-enemy': 'all enemies', 'all-allies': 'all allies', 'all-ally': 'all allies', 'other-allies': 'other allies' })[scope] || humanize(scope).toLowerCase();
@@ -143,7 +146,8 @@
     const rest = path.slice(index).filter(part => part !== 'metadata');
     const last = rest[rest.length - 1];
     const context = rest.slice(0, -1).map(part => (typeof part === 'number' ? `#${part + 1}` : humanize(part))).join(' › ');
-    parts.push(`${context ? `${context} › ` : ''}${FIELD_LABELS[last] || (last === undefined ? 'Value' : humanize(last))}`);
+    const setting = typeof last === 'string' && builderCatalog && builderCatalog.statusSettings && builderCatalog.statusSettings[last];
+    parts.push(`${context ? `${context} › ` : ''}${FIELD_LABELS[last] || (setting ? setting.label.replace(/^…/, '') : last === undefined ? 'Value' : humanize(last))}`);
     return parts.join(' · ');
   }
   function formatValue(value) {
@@ -153,13 +157,15 @@
     const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
     return text.length > 140 ? `${text.slice(0, 140)}…` : text;
   }
-  // Numbers changed but the description text didn't: a likely out-of-date tooltip.
+  // Numbers changed but the description text didn't: a likely out-of-date tooltip. Any number in
+  // what the skill does counts (damage, turns, a status's defense or reduction...).
   function staleDescriptions() {
     if (!original || !working) return [];
     return (working.skills || []).map((skill, i) => {
       const before = original.skills?.[i];
       if (!before || before.skilldescription !== skill.skilldescription) return null;
-      const numbersChanged = diff(before, skill, [], []).some(change => ['amount', 'duration'].includes(change.path[change.path.length - 1]));
+      const numbersChanged = diff(before.effects || [], skill.effects || [], [], [])
+        .some(change => typeof change.before === 'number' || typeof change.after === 'number');
       return numbersChanged ? i : null;
     }).filter(i => i !== null);
   }
@@ -212,7 +218,9 @@
     renderList();
     renderDrafts();
     renderPatch();
-    document.querySelectorAll('[data-stale-hint]').forEach(node => { node.hidden = !staleDescriptions().includes(Number(node.dataset.staleHint)); });
+    const stale = staleDescriptions();
+    document.querySelectorAll('[data-stale-hint]').forEach(node => { node.hidden = !stale.includes(Number(node.dataset.staleHint)); });
+    document.querySelectorAll('[data-card-stale]').forEach(node => { node.hidden = !cardTooltipStale(JSON.parse(node.dataset.cardStale)); });
   }
 
   // ---------- roster list ----------
@@ -583,11 +591,209 @@
     const when = found && !found.condition && (delay || SL.canDelay(found.sentence))
       ? `<select class="sl-select sl-delay" data-sl-delay="${pathAttr(at)}" aria-label="When line ${j + 1} happens">${SL.DELAYS.map(option => `<option value="${option.id}"${Number(option.id) === delay ? ' selected' : ''}>${escapeHtml(option.label)}</option>`).join('')}${delay > 3 ? `<option value="${delay}" selected>In ${delay} turns:</option>` : ''}</select> `
       : '';
-    const body = found ? `<span class="sl-sentence">${when}${slSentence(SL.BY_ID[found.sentence], found.values, at, ctx)}</span>${slIf(found, at, j, ctx)}${slLifetime(effect, at, ctx)}` : `<div class="sl-special">${slSpecial(effect, at)}</div>`;
+    const card = !found && SL.readStatusCard ? SL.readStatusCard(effect) : null;
+    const body = found ? `<span class="sl-sentence">${when}${slSentence(SL.BY_ID[found.sentence], found.values, at, ctx)}</span>${slIf(found, at, j, ctx)}${slLifetime(effect, at, ctx)}`
+      : card ? slCard(effect, card, at, ctx, { index: j })
+        : `<div class="sl-special">${slSpecial(effect, at)}</div>`;
     const invisible = effect && effect.type === 'apply_status'
       ? `<label class="sl-check sl-invisible" title="Hide this effect from the other team (See invisible skills still shows it)."><input type="checkbox" data-sl-invisible="${pathAttr(at)}" ${SL.isInvisible(effect) ? 'checked' : ''}>Invisible</label>`
       : '';
-    return `<li class="sl-line${found ? '' : ' is-special'}"><span class="sl-index">${j + 1}</span><div class="sl-body">${body}</div><span class="sl-actions">${invisible}${moves}${remove}</span></li>`;
+    return `<li class="sl-line${found ? '' : card ? ' is-card' : ' is-special'}"><span class="sl-index">${j + 1}</span><div class="sl-body">${body}</div><span class="sl-actions">${invisible}${moves}${remove}</span></li>`;
+  }
+  // ---------- status cards ----------
+  // A status that does several things: who has it and for how long on top, then a sentence for each
+  // part a sentence knows, then each remaining setting on its own line in plain words.
+  const SUB_LETTERS = 'abcdefghijklmnopqrstuvwxyz';
+  function whoLabel(id, ctx) {
+    const known = SL.WHO.find(entry => entry.id === id);
+    return known ? known.label.replace('{name}', ctx.name) : humanize(id).toLowerCase();
+  }
+  // The status at `at`. A starting status is stored without its type and recipient; it is read as
+  // a status on the character (its settings object is shared, so edits land on the saved one).
+  function cardEffect(at) {
+    const owner = getAt(working, at);
+    if (!owner || typeof owner !== 'object') return null;
+    return at[0] === 'startStatuses' ? { type: 'apply_status', scope: 'self', ...owner } : owner;
+  }
+  function cardContext(at) {
+    return at[0] === 'skills' ? slContext(working.skills[at[1]] || {}) : slContext({ name: (working.passive && working.passive.name) || 'passive' });
+  }
+  // Who the card can be on: every recipient each of its parts accepts.
+  function cardWhoChoices(card) {
+    return SL.WHO.filter(who => card.parts.every(part => {
+      const sentence = SL.BY_ID[part.sentence];
+      if (sentence.fixedWho) return who.id === sentence.fixedWho;
+      const field = sentence.fields.find(entry => entry.kind === 'who');
+      return !field || !SL.excludedWho(field).includes(who.id);
+    }));
+  }
+  // One part as its sentence, without the who and turns blanks (the card's header has those).
+  function slPartSentence(sentence, values, at, p, ctx, card) {
+    const fields = Object.fromEntries(sentence.fields.map(field => [field.key, field]));
+    const blanks = slBlankParts(sentence);
+    const pieces = [];
+    let afterTurns = false;
+    sentence.parts.forEach((part, index) => {
+      const field = blanks[index] ? fields[part] : null;
+      if (field && field.kind === 'turns') { afterTurns = true; return; }
+      let text = field ? '' : part.replace(/\{name\}/g, ctx.name);
+      if (!field && afterTurns && /^\s*,\s*$/.test(text)) { afterTurns = false; return; }
+      afterTurns = false;
+      if (!field && !pieces.length) {
+        text = text.replace(/^[\s,.:;]+/, '');
+        if (!text) return;
+        text = text.charAt(0).toUpperCase() + text.slice(1);
+      }
+      const piece = field && field.kind === 'who' ? `<span>${escapeHtml(whoLabel(card.who, ctx))}</span>`
+        : field ? slBlank(field, values[part], at, ctx).replace(/data-sl="/g, `data-sl-part="${p}" data-sl-card="`)
+          : `<span>${escapeHtml(text)}</span>`;
+      pieces.push(!field && pieces.length && /^[,.:;)]/.test(text) ? piece : ` ${piece}`);
+    });
+    return pieces.join('').trim();
+  }
+  // A plain name for a value inside a setting: a skill, a status, a stack, a setting, or as it is.
+  function nameForId(value, ctx) {
+    if (typeof value === 'boolean') return value ? 'yes' : 'no';
+    if (typeof value !== 'string') return String(value);
+    const skill = ctx.skills.find(entry => entry.id === value);
+    if (skill) return skill.name;
+    if (ctx.statuses.some(entry => entry.id === value)) return ctx.statusName(value);
+    const stack = ctx.stacks.find(entry => entry.key === value);
+    if (stack) return stack.label;
+    const setting = builderCatalog && builderCatalog.statusSettings && builderCatalog.statusSettings[value];
+    if (setting) return setting.label.replace(/^…/, '');
+    return value;
+  }
+  // A setting's value in words. An object uses its fields' labels from the catalog; numbers that
+  // have their own box below are left out.
+  function summarizeSetting(value, ctx, known, skipNumbers) {
+    const atom = entry => (Array.isArray(entry) ? entry.map(atom).join(', ') : entry && typeof entry === 'object' ? '…' : nameForId(entry, ctx));
+    if (Array.isArray(value)) return value.length ? atom(value) : 'none';
+    if (value && typeof value === 'object') {
+      const fields = (known && known.fields) || {};
+      const text = Object.entries(value).filter(([, entry]) => !(skipNumbers && typeof entry === 'number'))
+        .map(([key, entry]) => `${fields[key] ? fields[key].label : nameForId(key, ctx)}: ${atom(entry)}`).join(' · ');
+      return text.length > 200 ? `${text.slice(0, 200)}…` : text;
+    }
+    return atom(value);
+  }
+  // One remaining setting, labelled in plain words, with the parts an admin can safely change.
+  function slSetting(base, key, value, ctx, removable) {
+    const known = builderCatalog && builderCatalog.statusSettings && builderCatalog.statusSettings[key];
+    const label = known ? known.label.replace(/^…/, '') : humanize(key);
+    const help = known && known.description ? ` title="${escapeHtml(known.description)}"` : '';
+    const path = base.concat(key);
+    let control;
+    if (typeof value === 'boolean') {
+      control = `<label class="sl-check"${help}><input type="checkbox" data-path="${pathAttr(path)}" data-kind="flag" ${value ? 'checked' : ''}>${escapeHtml(label)}</label>`;
+    } else if (typeof value === 'number') {
+      control = `<label class="sl-setting-num"${help}>${escapeHtml(label)} <input type="number" class="sl-num" data-path="${pathAttr(path)}" data-kind="number" value="${escapeHtml(value)}"></label>`;
+    } else if (typeof value === 'string' && known && known.kind === 'image') {
+      control = `<span class="sl-setting-label"${help}>${escapeHtml(label)}</span><span class="sl-image">${art(path, label)}</span>`;
+    } else if (typeof value === 'string' && known && ['text', 'longtext'].includes(known.kind)) {
+      control = `<label class="sl-setting-num"${help}>${escapeHtml(label)} <input type="text" class="sl-num sl-text" data-path="${pathAttr(path)}" data-kind="text" value="${escapeHtml(value)}"></label>`;
+    } else {
+      const numbers = value && typeof value === 'object' ? slNumbers(value, path, '', [], 0).slice(0, 12)
+        .map(entry => ({ ...entry, label: cardNumberLabel(entry, path, known, ctx) })) : [];
+      const summary = summarizeSetting(value, ctx, known, numbers.length > 0);
+      control = `<span class="sl-setting-label"${help}>${escapeHtml(label)}${summary ? `: <span class="sl-setting-value">${escapeHtml(summary)}</span>` : ''}</span>${numbers.length
+        ? `<span class="sl-numbers sl-setting-numbers">${numbers.map(entry => `<label>${escapeHtml(entry.label || 'amount')}<input type="number" class="sl-num" data-path="${pathAttr(entry.path)}" data-kind="number" value="${escapeHtml(entry.value)}"></label>`).join('')}</span>` : ''}`;
+    }
+    // A stack's counter name is how other skills find the stack, so it stays.
+    const remove = removable && !(known && known.kind === 'counterKey') ? `<button type="button" class="cb-link cb-danger" data-sl-setting-remove="${pathAttr(path)}" aria-label="Remove ${escapeHtml(label)}">Remove</button>` : '';
+    return `<li class="sl-card-line is-setting"><span class="sl-sub" aria-hidden="true">·</span><div class="sl-setting">${control}</div>${remove}</li>`;
+  }
+  // The label for a number inside an object setting: the catalog's field label ("Multiplier"), or
+  // the skill or stack it is for ("Sand Flow Stacks").
+  function cardNumberLabel(entry, base, known, ctx) {
+    const key = entry.path[entry.path.length - 1];
+    if (entry.path.length === base.length + 1 && known && known.fields && known.fields[key]) return known.fields[key].label;
+    return typeof key === 'string' ? nameForId(key, ctx) : entry.label;
+  }
+  // Numbers changed on a status but its hand-written tooltip didn't: players may read old numbers.
+  function cardTooltipStale(at) {
+    const before = original && getAt(original, at);
+    const now = getAt(working, at);
+    if (!before || !now || before.statusId !== now.statusId) return false;
+    const meta = now.metadata || {};
+    if (meta.tooltipTextTemplate || meta.tooltipText !== (before.metadata || {}).tooltipText) return false;
+    return diff(before, now, [], []).some(change => typeof change.before === 'number' || typeof change.after === 'number');
+  }
+  // "gaara_sand_sphere" on Gaara of the Desert reads "Sand Sphere".
+  function cardTitle(statusId, ctx) {
+    const title = humanId(statusId) || 'Status';
+    const lead = `${ctx.name} `;
+    return title.toLowerCase().startsWith(lead.toLowerCase()) && title.length > lead.length ? title.slice(lead.length) : title;
+  }
+  function slCard(effect, card, at, ctx, options) {
+    const always = at[0] === 'startStatuses';
+    const meta = effect.metadata || {};
+    const attr = `data-sl-card="${pathAttr(at)}"`;
+    const choices = cardWhoChoices(card);
+    const who = always ? escapeHtml(ctx.name)
+      : choices.length > 1 && choices.some(entry => entry.id === card.who)
+        ? `<select class="sl-select" ${attr} data-card-key="who" aria-label="Who has it">${choices.map(entry => `<option value="${entry.id}"${entry.id === card.who ? ' selected' : ''}>${escapeHtml(entry.label.replace('{name}', ctx.name))}</option>`).join('')}</select>`
+        : `<strong>${escapeHtml(whoLabel(card.who, ctx))}</strong>`;
+    const turns = always ? '<span class="sl-muted">(always)</span>'
+      : `<span class="sl-turns">for <input type="number" class="sl-num" ${attr} data-card-key="turns" min="1" max="99" value="${escapeHtml(card.turns)}" aria-label="Turns"> ${card.turns === 1 ? 'turn' : 'turns'}${card.turns >= 99 ? ' (the rest of the match)' : ''}</span>`;
+    const kind = meta.harmful ? '<span class="sl-chip is-harmful">Harmful</span>' : meta.helpful ? '<span class="sl-chip is-helpful">Helpful</span>' : '';
+    const parts = card.parts.map((part, p) => `<li class="sl-card-line"><span class="sl-sub">${SUB_LETTERS[p] || '·'}</span><span class="sl-sentence">${slPartSentence(SL.BY_ID[part.sentence], part.values, at, p, ctx, card)}</span><button type="button" class="cb-link cb-danger" data-sl-card-remove="${pathAttr(at)}" data-part="${p}" aria-label="Remove part ${SUB_LETTERS[p]}">Remove</button></li>`).join('');
+    const settings = card.settings.map(key => slSetting(at.concat('metadata'), key, meta[key], ctx, true)).join('') +
+      card.extras.map(key => slSetting(at, key, effect[key], ctx, false)).join('');
+    const condition = always ? ''
+      : card.specialCondition ? '<p class="sl-note">This status only lands under a special condition. Change it in the Advanced view.</p>'
+        : slIf({ condition: card.condition }, at, options.index, ctx);
+    const tipKey = typeof meta.tooltipTextTemplate === 'string' ? 'tooltipTextTemplate' : 'tooltipText';
+    const tip = `<label class="sl-card-tip"><span>Players see</span><textarea rows="2" maxlength="1000" data-path="${pathAttr(at.concat(['metadata', tipKey]))}" data-kind="text" placeholder="What players read when they hover over the status">${escapeHtml(meta[tipKey] || '')}</textarea>${tipKey === 'tooltipTextTemplate' ? '<small class="sl-muted">Words in {braces} are filled in with the live number during the match.</small>' : ''}</label>
+      <p class="ce-stale sl-card-stale" data-card-stale="${pathAttr(at)}"${cardTooltipStale(at) ? '' : ' hidden'}>You changed numbers on this status. Check what players see still matches.</p>`;
+    const addable = SL.cardAddable(effect);
+    const add = addable.length ? `<select class="sl-add" data-sl-card-add="${pathAttr(at)}" aria-label="Add to this status"><option value="">+ Add to this status</option>${addable.map(sentence => `<option value="${escapeHtml(sentence.id)}">${escapeHtml(sentence.label)}</option>`).join('')}</select>` : '';
+    const details = builderCatalog && builderCatalog.advancedAllowed
+      ? `<details class="sl-card-details" data-open-key="card.${at.join('.')}"><summary>Show details</summary><pre>${escapeHtml(JSON.stringify(always ? getAt(working, at) : effect, null, 2))}</pre></details>` : '';
+    const empty = !card.parts.length && !card.settings.length && !card.extras.length ? '<li class="sl-card-line"><span class="sl-sub">·</span><span class="sl-muted">Nothing yet. Add what this status does.</span></li>' : '';
+    return `<div class="sl-card">
+      <div class="sl-card-head"><span class="sl-tag">Status</span><strong>${escapeHtml(cardTitle(effect.statusId, ctx))}</strong><span class="sl-card-on">on ${who} ${turns}</span>${kind}</div>
+      ${condition ? `<div class="sl-card-cond">${condition}</div>` : ''}
+      <ol class="sl-card-lines">${parts}${settings}${empty}</ol>
+      <div class="sl-card-foot">${tip}${always ? '' : slLifetime(effect, at, ctx)}<div class="sl-tools">${add}${details}</div></div>
+    </div>`;
+  }
+  // A blank on a card changed: its header (who, turns) or one blank of one part.
+  function cardInput(target) {
+    const at = JSON.parse(target.dataset.slCard);
+    const effect = cardEffect(at);
+    const card = effect && SL.readStatusCard(effect);
+    if (!card) return;
+    const owner = getAt(working, at);
+    const key = target.dataset.cardKey;
+    if (key === 'who') { owner.scope = target.value; rerenderForm(); return; }
+    if (key === 'turns') {
+      if (target.value === '') return;
+      owner.duration = Math.max(1, Math.min(99, Math.round(Number(target.value) || 1)));
+      refreshStatus();
+      return;
+    }
+    const p = Number(target.dataset.slPart);
+    const part = card.parts[p];
+    if (!part) return;
+    const field = SL.BY_ID[part.sentence].fields.find(entry => entry.key === target.dataset.slField);
+    if (!field) return;
+    let value = target.value;
+    if (field.kind === 'skills' || field.kind === 'slots') value = slMultiValue(field, part.values[field.key], target);
+    if (field.kind === 'number' || field.kind === 'turns') {
+      if (value === '') return;
+      value = Math.max(field.min ?? 0, Math.min(field.max ?? 999, Math.round(Number(value) || 0)));
+    }
+    if (field.kind === 'skill' && value === '__new') value = newAlternateSkill(part.values.from);
+    SL.writeCardPart(effect, p, { [field.key]: value }, cardContext(at));
+    if (target.tagName === 'SELECT' || target.type === 'checkbox' || field.kind === 'skill') rerenderForm(); else refreshStatus();
+  }
+  // The check on a line: a sentence's, or a status card's.
+  function lineCondition(effect) {
+    const found = SL.readEffect(effect);
+    if (found) return found.condition || null;
+    const card = SL.readStatusCard ? SL.readStatusCard(effect) : null;
+    return card ? card.condition : null;
   }
   // "Only if the target has at most [50] health": a health check on a line that happens now.
   function slIf(found, at, j, ctx) {
@@ -738,6 +944,8 @@
           .map(({ part, blank }) => (part === 'who' ? escapeHtml(ctx.name) : blank && fields.some(field => field.key === part) ? slBlank(fields.find(field => field.key === part), found.values[part], at, ctx) : escapeHtml(part.replace(/\{name\}/g, ctx.name))));
         return `<li class="sl-line"><span class="sl-index">${index + 1}</span><div class="sl-body"><span class="sl-sentence" data-sl-always="1">${parts.join(' ')} <span class="sl-muted">(always)</span></span></div><span class="sl-actions">${remove}</span></li>`;
       }
+      const card = SL.readStatusCard ? SL.readStatusCard(cardEffect(at)) : null;
+      if (card) return `<li class="sl-line is-card"><span class="sl-index">${index + 1}</span><div class="sl-body">${slCard(cardEffect(at), card, at, ctx, { index })}</div><span class="sl-actions">${remove}</span></li>`;
       return `<li class="sl-line is-special"><span class="sl-index">${index + 1}</span><div class="sl-body"><div class="sl-special">${slSpecial({ ...spec, type: 'apply_status' }, at, humanId(spec.statusId) || 'Starting status')}</div></div><span class="sl-actions">${remove}</span></li>`;
     }).join('');
     const passive = working.passive || {};
@@ -1307,6 +1515,15 @@
   }
   form.addEventListener('input', event => {
     const target = event.target;
+    if (target.dataset.slCard !== undefined) { cardInput(target); return; }
+    if (target.dataset.slCardAdd !== undefined) {
+      const id = target.value;
+      target.value = '';
+      const at = JSON.parse(target.dataset.slCardAdd);
+      const effect = cardEffect(at);
+      if (id && effect && SL.addCardPart(effect, id, cardContext(at), slStartValues(id, at[0] === 'skills' ? at[1] : -1) || undefined)) rerenderForm();
+      return;
+    }
     if (target.dataset.slDelay || target.dataset.slInvisible || target.dataset.slCond !== undefined) return;
     if (target.dataset.slTrigger) { if (target.type === 'number') { slTriggerInput(target); refreshStatus(); } return; }
     if (target.dataset.sl) { slInput(target); return; }
@@ -1361,10 +1578,10 @@
     if (target.dataset.slIf) {
       const at = JSON.parse(target.dataset.slIf);
       const effect = getAt(working, at);
-      const found = SL.readEffect(effect);
+      const condition = lineCondition(effect);
       const statuses = slContext(working.skills[at[1]]).statuses;
-      SL.setCondition(effect, target.value, found && found.condition && found.condition.health !== undefined ? found.condition.health : 50,
-        (found && found.condition && found.condition.status) || ((statuses.find(entry => entry.quest) || statuses[0] || {}).id || ''));
+      SL.setCondition(effect, target.value, condition && condition.health !== undefined ? condition.health : 50,
+        (condition && condition.status) || ((statuses.find(entry => entry.quest) || statuses[0] || {}).id || ''));
       rerenderForm();
       return;
     }
@@ -1391,8 +1608,8 @@
     }
     if (target.dataset.slIfStatus) {
       const effect = getAt(working, JSON.parse(target.dataset.slIfStatus));
-      const found = SL.readEffect(effect);
-      if (found && found.condition) SL.setCondition(effect, found.condition.id, 0, target.value);
+      const condition = lineCondition(effect);
+      if (condition) SL.setCondition(effect, condition.id, 0, target.value);
       rerenderForm();
       return;
     }
@@ -1409,8 +1626,8 @@
     }
     if (target.dataset.slIfHealth) {
       const effect = getAt(working, JSON.parse(target.dataset.slIfHealth));
-      const found = SL.readEffect(effect);
-      if (found && found.condition && target.value !== '') SL.setCondition(effect, found.condition.id, target.value);
+      const condition = lineCondition(effect);
+      if (condition && target.value !== '') SL.setCondition(effect, condition.id, target.value);
       refreshStatus();
       return;
     }
@@ -1531,6 +1748,20 @@
         questChange(questSwapValues([...swaps, { from: from.id, to: to ? to.id : newAlternateSkill(from.id) }]));
       } else if (act === 'remove-swap' && quest) questChange(questSwapValues(questSwapList(quest).filter((swap, i) => i !== index)));
       else if (act === 'remove' && confirm('Remove the quest and its rewards?')) delete working.passive.awakening;
+      rerenderForm();
+      return;
+    }
+    const cardRemove = event.target.closest('[data-sl-card-remove]');
+    if (cardRemove) {
+      const effect = cardEffect(JSON.parse(cardRemove.dataset.slCardRemove));
+      if (effect && SL.removeCardPart(effect, Number(cardRemove.dataset.part))) rerenderForm();
+      return;
+    }
+    const settingRemove = event.target.closest('[data-sl-setting-remove]');
+    if (settingRemove) {
+      const path = JSON.parse(settingRemove.dataset.slSettingRemove);
+      const parent = getAt(working, path.slice(0, -1));
+      if (parent && typeof parent === 'object') delete parent[path[path.length - 1]];
       rerenderForm();
       return;
     }
