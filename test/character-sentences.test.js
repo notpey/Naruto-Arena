@@ -17,7 +17,10 @@ test('opening a live character as sentences never changes it', () => {
         if (!found) return;
         read += 1;
         const copy = JSON.parse(JSON.stringify(effect));
-        S.BY_ID[found.sentence].write(copy, found.values, found.values, S.contextFor(character, skill));
+        // A delayed line ("The following turn: ...") is a status wrapping the line; the editor
+        // writes it through writeLine, which edits the wrapped line.
+        if (found.delayed) S.writeLine(copy, found.values, found.values, S.contextFor(character, skill));
+        else S.BY_ID[found.sentence].write(copy, found.values, found.values, S.contextFor(character, skill));
         assert.ok(same(copy, effect), `${character.characterId} ${skill.name}: ${found.sentence} changed on a no-op edit`);
     })));
     assert.ok(read >= 100, `most everyday effects read as sentences (${read})`);
@@ -91,8 +94,14 @@ test('a simple quest round-trips, and the live quests stay special and untouched
     assert.deepEqual(S.readQuest(characters.find((entry) => entry.characterId === 'tayuya').passive.awakening),
         { goal: 'stuns', skills: 5, heal: 0, reduction: 0, boost: 5, partialStuns: false,
             swapFrom: 'tayuya-demonic-flute-genjutsu', swapTo: 'tayuya-demonic-flute-phantom-sound-chains', portrait: 'https://i.imgur.com/SgFP1rm.png' });
+    // Every other live quest either stays special, or (built with the editor's quest card) opens as
+    // a simple quest and saves back exactly as it was.
     roster.filter((entry) => entry.passive && entry.passive.awakening && entry.characterId !== 'tayuya').forEach((entry) => {
-        assert.equal(S.readQuest(entry.passive.awakening), null, `${entry.characterId}'s quest uses more than the simple quest offers`);
+        const read = S.readQuest(entry.passive.awakening);
+        if (!read) return;
+        const copy = JSON.parse(JSON.stringify(entry.passive));
+        S.writeQuest(copy, read, read, S.contextFor(entry, { name: entry.passive.name }));
+        assert.ok(same(copy, entry.passive), `${entry.characterId}'s quest changed when saved without edits`);
     });
 });
 

@@ -2,21 +2,19 @@ module.exports = {
     "id": "hoshigaki-kisame",
     "characterId": "hoshigaki-kisame",
     "name": "Hoshigaki Kisame",
-    "facePicture": "https://i.imgur.com/tij8Nxm.png",
-    "characterdeescription": "Formerly one of the Seven Swordsmen of the Mist Village, Kisame is an S-Rank missing ninja that is now a member of Akatsuki, having been partnered with Uchiha Itachi. Using his powerful, and ominous sword, mixed with his powerful water based ninjutsu, Kisame can disable enemies in every manner of way.",
-    "requiredMissionId": "s-rank-criminal-kisame",
+    "facePicture": "https://i.imgur.com/M8xGMby.png",
+    "characterdeescription": "Formerly one of the Seven Swordsmen of the Mist Village, Kisame is an S-Rank missing nin. He is Itachi's partner and a member of a mysterious organization.",
     "skills": [
         {
             "id": "hoshigaki-kisame-samehada-slash",
             "name": "Samehada Slash",
-            "skillimage": "https://i.imgur.com/Knwkie7.png",
-            "skilldescription": "Hoshigaki Kisame deals 20 damage to one enemy and stuns their energy, mental, and strategic skills for 1 turn.",
+            "skillimage": "https://i.imgur.com/kyyyNkG.png",
+            "skilldescription": "Kisame hits an enemy with Samehada, dealing 10 physical damage to them.",
             "energy": [
                 "Taijutsu"
             ],
             "target": "single-enemy",
-            "damage": 0,
-            "cooldown": 1,
+            "cooldown": 0,
             "classes": [
                 "Physical",
                 "Instant"
@@ -24,24 +22,41 @@ module.exports = {
             "effects": [
                 {
                     "type": "damage",
-                    "amount": 20,
+                    "amount": 10,
                     "scope": "target"
                 },
                 {
+                    "type": "remove_random_chakra",
+                    "amount": 1,
+                    "scope": "target",
+                    "condition": {
+                        "scope": "target",
+                        "statusId": "hoshigaki_kisame_samehada_slash_damageovertime"
+                    }
+                },
+                {
+                    "type": "remove_random_chakra",
+                    "amount": 1,
+                    "scope": "target",
+                    "condition": {
+                        "scope": "target",
+                        "statusId": "hoshigaki_kisame_samehada_shred_damageovertime_2"
+                    }
+                },
+                {
                     "type": "apply_status",
-                    "statusId": "hoshigaki_kisame_samehada_slash_stun",
-                    "duration": 1,
+                    "statusId": "hoshigaki_kisame_samehada_slash_damageovertime",
+                    "duration": 2,
                     "scope": "target",
                     "metadata": {
                         "harmful": true,
                         "turnDurationAnchor": "source_turn",
-                        "cannotUseSkillClasses": [
-                            "energy",
-                            "mental",
-                            "strategic",
-                            "ninjutsu"
-                        ],
-                        "tooltipText": "This character's energy, mental, and strategic skills are stunned."
+                        "turnEndTrigger": "source_turn",
+                        "tooltipText": "This character takes 5 affliction damage each turn.",
+                        "turnEndDamage": 5,
+                        "afflictionDamage": true,
+                        "triggerOnApply": true,
+                        "endsWhenHealed": true
                     }
                 }
             ]
@@ -49,34 +64,109 @@ module.exports = {
         {
             "id": "hoshigaki-kisame-samehada-shred",
             "name": "Samehada Shred",
-            "skillimage": "https://i.imgur.com/PC7su7O.png",
-            "skilldescription": "Hoshigaki Kisame deals 15 damage to one enemy for 2 turns, stealing 1 random non-bloodline energy from them each turn.",
+            "skillimage": "https://i.imgur.com/7ZVF8bP.png",
+            "skilldescription": "Kisame hits an enemy with Samehada twice, dealing 10 physical damage each time.",
             "energy": [
                 "Taijutsu",
                 "Ninjutsu"
             ],
             "target": "single-enemy",
-            "damage": 0,
             "cooldown": 2,
             "classes": [
                 "Physical",
-                "Action"
+                "Instant"
             ],
             "effects": [
                 {
+                    "type": "damage",
+                    "amount": 10,
+                    "scope": "target"
+                },
+                {
+                    "type": "remove_random_chakra",
+                    "amount": 1,
+                    "scope": "target",
+                    "condition": {
+                        "scope": "target",
+                        "statusId": "hoshigaki_kisame_samehada_slash_damageovertime"
+                    }
+                },
+                {
                     "type": "apply_status",
-                    "statusId": "hoshigaki_kisame_samehada_shred_dot",
+                    "statusId": "hoshigaki_kisame_samehada_shred_damageovertime",
                     "duration": 2,
                     "scope": "target",
                     "metadata": {
                         "harmful": true,
-                        "turnEndDamage": 15,
-                        "turnEndDrainNonBloodlineToSource": 1,
-                        "turnEndTrigger": "source_turn",
                         "turnDurationAnchor": "source_turn",
+                        "turnEndTrigger": "source_turn",
+                        "tooltipText": "This character takes 5 affliction damage each turn.",
                         "ongoingClass": "action",
+                        "turnEndDamage": 5,
+                        "afflictionDamage": true,
                         "triggerOnApply": true,
-                        "tooltipText": "This character takes 15 damage each turn and loses 1 random non-bloodline chakra to Hoshigaki Kisame from Samehada Shred."
+                        "endsWhenHealed": true
+                    }
+                },
+                {
+                    "type": "damage",
+                    "amount": 10,
+                    "scope": "target"
+                },
+                {
+                    "type": "remove_random_chakra",
+                    "amount": 1,
+                    "scope": "target",
+                    "condition": {
+                        "scope": "target",
+                        "statusId": "hoshigaki_kisame_samehada_shred_damageovertime"
+                    }
+                },
+                {
+                    "type": "apply_status",
+                    "statusId": "hoshigaki_kisame_samehada_shred_damageovertime_2",
+                    "duration": 2,
+                    "scope": "target",
+                    "metadata": {
+                        "harmful": true,
+                        "turnDurationAnchor": "source_turn",
+                        "turnEndTrigger": "source_turn",
+                        "tooltipText": "This character takes 5 affliction damage each turn.",
+                        "ongoingClass": "action",
+                        "turnEndDamage": 5,
+                        "afflictionDamage": true,
+                        "triggerOnApply": true,
+                        "endsWhenHealed": true
+                    }
+                }
+            ]
+        },
+        {
+            "id": "hoshigaki-kisame-samehada-guard",
+            "name": "Samehada Guard",
+            "skillimage": "https://www.animehistory.org/uploads/screencaps/naruto-episode-084-roar_-chidori_-brother-vs-brother_/cap_19-54_b3bd.jpg",
+            "skilldescription": "Kisame gains 20 damage reduction for 1 turn, invisible to the enemy. Enemies who use a physical skill on him this turn will be hit by Samehada Slash.",
+            "energy": [
+                "Random"
+            ],
+            "target": "self",
+            "cooldown": 2,
+            "classes": [
+                "Strategic",
+                "Instant"
+            ],
+            "effects": [
+                {
+                    "type": "apply_status",
+                    "statusId": "hoshigaki_kisame_samehada_guard_reduction",
+                    "duration": 1,
+                    "scope": "self",
+                    "metadata": {
+                        "helpful": true,
+                        "tooltipText": "This character has 20 damage reduction.",
+                        "damageReductionFlat": 20,
+                        "invisible": true,
+                        "hideTooltipFromEnemy": true
                     }
                 }
             ]
@@ -84,52 +174,12 @@ module.exports = {
         {
             "id": "hoshigaki-kisame-water-shark-projectile",
             "name": "Water Shark Projectile",
-            "skillimage": "https://i.imgur.com/Cvpp0VQ.png",
-            "skilldescription": "Hoshigaki Kisame deals 20 damage to one enemy and stuns their physical, affliction, and strategic skills for 1 turn.",
-            "energy": [
-                "Ninjutsu"
-            ],
-            "target": "single-enemy",
-            "damage": 0,
-            "cooldown": 1,
-            "classes": [
-                "Ninjutsu",
-                "Instant"
-            ],
-            "effects": [
-                {
-                    "type": "damage",
-                    "amount": 20,
-                    "scope": "target"
-                },
-                {
-                    "type": "apply_status",
-                    "statusId": "hoshigaki_kisame_water_shark_projectile_stun",
-                    "duration": 1,
-                    "scope": "target",
-                    "metadata": {
-                        "harmful": true,
-                        "turnDurationAnchor": "source_turn",
-                        "cannotUseSkillClasses": [
-                            "physical",
-                            "affliction",
-                            "strategic"
-                        ],
-                        "tooltipText": "This character's physical, affliction, and strategic skills are stunned."
-                    }
-                }
-            ]
-        },
-        {
-            "id": "hoshigaki-kisame-samehada-scale-block",
-            "name": "Samehada Scale Block",
-            "skillimage": "https://i.imgur.com/mSXuepK.png",
-            "skilldescription": "Hoshigaki Kisame becomes invulnerable for 1 turn.",
+            "skillimage": "https://i.imgur.com/5Y5yd7c.png",
+            "skilldescription": "Kisame becomes invulnerable for 1 turn.",
             "energy": [
                 "Random"
             ],
             "target": "self",
-            "damage": 0,
             "cooldown": 4,
             "classes": [
                 "Strategic",
@@ -138,7 +188,7 @@ module.exports = {
             "effects": [
                 {
                     "type": "apply_status",
-                    "statusId": "hoshigaki_kisame_samehada_scale_block",
+                    "statusId": "hoshigaki_kisame_water_shark_projectile_invulnerable",
                     "duration": 1,
                     "scope": "self",
                     "metadata": {
@@ -149,5 +199,10 @@ module.exports = {
                 }
             ]
         }
-    ]
+    ],
+    "passive": {
+        "name": "Samehada's True Form",
+        "icon": "https://www.animehistory.org/uploads/screencaps/naruto-episode-081-return-of-the-morning-mist/cap_17-55_a5fb.jpg",
+        "description": "Hitting an enemy with Samehada causes them to take 5 bleed damage each turn for 2 turns. Consecutive Samehada hits while the enemy is affected by this bleed effect will remove 1 chakra from that enemy."
+    }
 };

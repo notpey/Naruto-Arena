@@ -60,6 +60,8 @@ const STATUS_SETTINGS = {
     keepAfterSourceDeath: S('lifetime', 'bool', 'Lasts after the user dies', "A mark placed by a passive normally ends when the passive's owner dies. This keeps it."),
     cannotBeCleansed: S('lifetime', 'bool', 'Cannot be removed by cleanses'),
     cannotBeRemoved: S('lifetime', 'bool', 'Cannot be removed at all', 'Not even by effects that remove it by name.', { advanced: true }),
+    endsWhenHealed: S('lifetime', 'bool', 'Ends when its holder is healed', 'Any heal on the holder ends it, even one that does not remove afflictions (a bleed).'),
+    activeOnlyWhileOwnerHasDestructibleDefense: S('lifetime', 'bool', 'Works only while its holder has destructible defense', 'Its effects (healing each turn, bonuses...) only work while its holder has destructible defense from any status.'),
     controlIgnoresOwnerInvulnerability: S('lifetime', 'bool', 'Control ignores invulnerability', 'A Control status keeps going even if its target becomes invulnerable.'),
     endsOnAnySourceStun: S('lifetime', 'bool', 'Ends if the user is stunned at all', 'Ends even on partial stuns.', { advanced: true }),
     expireEffectsOnEarlyEnd: S('lifetime', 'bool', 'Run end effects if broken early', 'If a Control status is broken early, its "when it ends" effects still run.', { advanced: true }),
@@ -85,6 +87,7 @@ const STATUS_SETTINGS = {
 
     // ------------------------------------------------------------- protection
     invulnerable: S('protection', 'bool', 'Invulnerable', 'Cannot be targeted by enemy skills. Affliction damage still lands on resolution.'),
+    invulnerableToAllButSkillIds: S('protection', 'skillIds', 'Only these skills can reach it', 'Other characters cannot target or reach the holder with any other skill, even skills that ignore invulnerability.'),
     invulnerableToSkillClasses: S('protection', 'classes', 'Invulnerable to these classes'),
     invulnerableToHelpfulSkills: S('protection', 'bool', 'Cannot receive helpful skills', 'Allies cannot target the owner with helpful skills.'),
     invulnerableToNonStrategicSkills: S('protection', 'bool', 'Invulnerable to all but Strategic skills'),
@@ -266,6 +269,7 @@ const STATUS_SETTINGS = {
     // ------------------------------------------------------------- when targeted
     onEnemySkillTargetedDamageToSourceAmount: S('targeted', 'int', 'Damage enemies who target the owner', 'Each enemy that targets the owner with a skill takes this much damage.'),
     onEnemySkillTargetedDamageToSourceSkillClasses: S('targeted', 'classes', 'That damage counts as'),
+    onEnemySkillTargetedDamageToSourceIgnoreDamageReduction: S('targeted', 'bool', 'That damage pierces', 'The damage ignores damage reduction.'),
     onEnemySkillTargetedApplyStatusToSource: S('targeted', 'status', 'Status on enemies who target the owner'),
     onEnemySkillTargetedHarmfulOnly: S('targeted', 'bool', 'Only on harmful skills'),
     onEnemySkillTargetedSkillClassesAny: S('targeted', 'classes', 'Only on these classes'),

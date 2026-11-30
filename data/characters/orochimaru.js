@@ -99,7 +99,8 @@ module.exports = {
                             "amount": 1
                         },
                         "triggerOnApply": true,
-                        "tooltipText": "This character's team gains 1 random chakra each turn."
+                        "tooltipText": "This character's team gains 1 random chakra each turn.",
+                        "removeOnSourceDeath": true
                     }
                 },
                 {

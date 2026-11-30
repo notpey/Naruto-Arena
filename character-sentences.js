@@ -76,6 +76,12 @@
     { id: 'physical,strategic', label: 'Physical and Strategic' },
     { id: 'non-strategic', label: 'non-Strategic' },
   ];
+  // The stun kind a list of classes is, in any order ("chakra, physical" is Physical and Chakra).
+  const stunKindId = list => {
+    const wanted = (Array.isArray(list) ? list : []).map(entry => String(entry).toLowerCase()).sort().join(',');
+    const kind = STUN_KINDS.find(entry => entry.id.split(',').sort().join(',') === wanted);
+    return kind ? kind.id : null;
+  };
   const CHAKRA = [
     { id: 'random', label: 'random' },
     { id: 'taijutsu', label: 'Taijutsu' },
@@ -89,7 +95,11 @@
     'turnDurationAnchor', 'hideTooltipFromEnemy', 'hideTooltipFromUnitOwner', 'invisible', 'cannotBeCleansed',
     'permanent', 'removeOnSourceDeath', 'ongoingClass', 'triggerOnApply', 'turnEndTrigger', 'fromPassive', 'hideTooltip',
     // How long it lasts ("ends if the user dies", "ends when another status ends") and how it is protected.
-    'endsWithCasterStatusId', 'endsWithOwnerStatusId', 'cannotBeRemoved', 'cannotBeIgnored', 'exactSelfDamage'];
+    'endsWithCasterStatusId', 'endsWithOwnerStatusId', 'cannotBeRemoved', 'cannotBeIgnored', 'exactSelfDamage',
+    // "Adds up when used again" and "only on one enemy at a time".
+    'mergeNumericAddKeys', 'uniqueEnemyMarkFromSource', 'endsWhenHealed', 'activeOnlyWhileOwnerHasDestructibleDefense',
+    // "While this lasts, when something happens": the status's own Character Rules.
+    'rules'];
   // Skill classes a line can pick (Mental is the same class as Strategic).
   const CLASS_CHOICES = [
     { id: 'Physical', label: 'Physical' },
@@ -97,6 +107,46 @@
     { id: 'Strategic', label: 'Strategic' },
     { id: 'Affliction', label: 'Affliction' },
   ];
+  // Which skills an invulnerability works against: all, one class, or all but Strategic.
+  const INVULNERABLE_TO = [
+    { id: '', label: '(to all skills)' },
+    { id: 'Physical', label: 'to Physical skills' },
+    { id: 'Chakra', label: 'to Chakra skills' },
+    { id: 'Strategic', label: 'to Strategic skills' },
+    { id: 'Affliction', label: 'to Affliction skills' },
+    { id: 'non-strategic', label: 'to all but Strategic skills' },
+  ];
+  const invulnerableToLabel = id => (INVULNERABLE_TO.find(entry => entry.id === (id || '')) || INVULNERABLE_TO[0]).label;
+  // Which of someone's skills cost more: all of them, harmful ones, or one class.
+  const COST_MORE_WHICH = [
+    { id: '', label: '(all)' },
+    { id: 'harmful', label: 'harmful' },
+    { id: 'Physical', label: 'Physical' },
+    { id: 'Chakra', label: 'Chakra' },
+    { id: 'Strategic', label: 'Strategic' },
+  ];
+  const costMoreLabel = id => (COST_MORE_WHICH.find(entry => entry.id === id) || { label: id }).label;
+  // Which enemy skills set off "hurt enemies who use skills on them", and what the damage is.
+  const RETALIATE_BY = [
+    { id: '', label: 'skill' },
+    { id: 'harmful', label: 'harmful skill' },
+    { id: 'Physical', label: 'Physical skill' },
+    { id: 'Chakra', label: 'Chakra skill' },
+    { id: 'Strategic', label: 'Strategic skill' },
+  ];
+  const RETALIATE_HIT = [
+    { id: '', label: 'damage' },
+    { id: 'piercing', label: 'piercing damage' },
+    { id: 'physical', label: 'physical damage' },
+    { id: 'piercing-physical', label: 'piercing physical damage' },
+    { id: 'chakra', label: 'chakra damage' },
+    { id: 'piercing-chakra', label: 'piercing chakra damage' },
+  ];
+  const retaliateWhat = by => {
+    const label = (RETALIATE_BY.find(entry => entry.id === (by || '')) || RETALIATE_BY[0]).label;
+    return `${/^[AEIOU]/.test(label) ? 'an' : 'a'} ${label}`;
+  };
+  const retaliateHit = hit => (RETALIATE_HIT.find(entry => entry.id === (hit || '')) || RETALIATE_HIT[0]).label;
   const MORE_LESS = [
     { id: 'more', label: 'more' },
     { id: 'less', label: 'less' },
@@ -377,8 +427,8 @@
         if (m.cannotUseSkills === true && !m.cannotUseSkillClasses) return { skills: 'all' };
         if (m.cannotUseNonStrategicSkills === true && !m.cannotUseSkills && !m.cannotUseSkillClasses) return { skills: 'non-strategic' };
         if (Array.isArray(m.cannotUseSkillClasses) && !m.cannotUseSkills) {
-          const id = m.cannotUseSkillClasses.map(entry => String(entry).toLowerCase()).sort().join(',');
-          return STUN_KINDS.some(kind => kind.id === id) ? { skills: id } : null;
+          const id = stunKindId(m.cannotUseSkillClasses);
+          return id ? { skills: id } : null;
         }
         return null;
       },
@@ -404,17 +454,30 @@
     statusSentence({
       id: 'costMore', group: 'Control', label: 'Skills cost more',
       fields: [
+        { key: 'which', label: 'Which skills', kind: 'choice', options: COST_MORE_WHICH, default: '' },
         { key: 'who', label: 'Who', kind: 'who', default: 'target', exclude: ['all-allies'] },
         { key: 'amount', label: 'Extra random chakra', kind: 'number', min: 1, max: 5, default: 1 },
         { key: 'turns', label: 'Turns', kind: 'turns', default: 1 },
       ],
-      parts: ['Make the skills of', 'who', 'cost', 'amount', 'more random chakra', 'turns'],
-      keys: ['randomCostIncrease'],
+      parts: ['Make the', 'which', 'skills of', 'who', 'cost', 'amount', 'more random chakra', 'turns'],
+      keys: ['randomCostIncrease', 'randomCostIncreaseForSkillClasses', 'randomCostIncreaseForHarmfulSkills'],
       harmful: () => true,
-      toSettings: v => ({ randomCostIncrease: Number(v.amount) || 1 }),
-      fromSettings: m => (m.randomCostIncrease > 0 ? { amount: m.randomCostIncrease } : null),
-      tooltip: v => `This character's skills cost ${v.amount} additional random chakra.`,
-      describe: (v, ctx) => `${cap(whoText(v.who, ctx))}'s skills cost ${v.amount} more random chakra ${turnsText(v.turns)}.`,
+      toSettings: v => (!v.which ? { randomCostIncrease: Number(v.amount) || 1 }
+        : v.which === 'harmful' ? { randomCostIncreaseForHarmfulSkills: Number(v.amount) || 1 }
+          : { randomCostIncreaseForSkillClasses: { [v.which]: Number(v.amount) || 1 } }),
+      fromSettings(m) {
+        const keys = ['randomCostIncrease', 'randomCostIncreaseForSkillClasses', 'randomCostIncreaseForHarmfulSkills'].filter(key => m[key] !== undefined);
+        if (keys.length !== 1) return null;
+        if (m.randomCostIncrease > 0) return { which: '', amount: m.randomCostIncrease };
+        if (m.randomCostIncreaseForHarmfulSkills > 0) return { which: 'harmful', amount: m.randomCostIncreaseForHarmfulSkills };
+        const map = m.randomCostIncreaseForSkillClasses;
+        const entries = map && typeof map === 'object' && !Array.isArray(map) ? Object.entries(map) : [];
+        if (entries.length !== 1 || !(Number(entries[0][1]) > 0)) return null;
+        const found = COST_MORE_WHICH.find(entry => entry.id && entry.id === entries[0][0]);
+        return found ? { which: found.id, amount: Number(entries[0][1]) } : null;
+      },
+      tooltip: v => `This character's ${v.which ? `${costMoreLabel(v.which)} ` : ''}skills cost ${v.amount} additional random chakra.`,
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))}'${many(v.who) ? '' : 's'} ${v.which ? `${costMoreLabel(v.which)} ` : ''}skills cost ${v.amount} more random chakra ${turnsText(v.turns)}.`,
     }),
     statusSentence({
       id: 'costLess', group: 'Chakra', label: 'Skills cost less',
@@ -457,15 +520,28 @@
       id: 'invulnerable', group: 'Protection', label: 'Invulnerable',
       fields: [
         { key: 'who', label: 'Who', kind: 'who', default: 'self', exclude: ['all-enemy'] },
+        { key: 'against', label: 'Against', kind: 'choice', options: INVULNERABLE_TO, default: '' },
         { key: 'turns', label: 'Turns', kind: 'turns', default: 1 },
       ],
-      parts: ['Make', 'who', 'invulnerable', 'turns'],
-      keys: ['invulnerable'],
+      parts: ['Make', 'who', 'invulnerable', 'against', 'turns'],
+      keys: ['invulnerable', 'invulnerableToSkillClasses', 'invulnerableToNonStrategicSkills'],
       harmful: () => false,
-      toSettings: () => ({ invulnerable: true }),
-      fromSettings: m => (m.invulnerable === true ? {} : null),
-      tooltip: () => 'This character is invulnerable.',
-      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} become${many(v.who) ? '' : 's'} invulnerable ${turnsText(v.turns)}.`,
+      toSettings: v => (!v.against ? { invulnerable: true }
+        : v.against === 'non-strategic' ? { invulnerableToNonStrategicSkills: true }
+          : { invulnerableToSkillClasses: [v.against] }),
+      fromSettings(m) {
+        const keys = ['invulnerable', 'invulnerableToSkillClasses', 'invulnerableToNonStrategicSkills'].filter(key => m[key] !== undefined);
+        if (keys.length !== 1) return null;
+        if (m.invulnerable === true) return { against: '' };
+        if (m.invulnerableToNonStrategicSkills === true) return { against: 'non-strategic' };
+        const list = m.invulnerableToSkillClasses;
+        if (!Array.isArray(list) || list.length !== 1) return null;
+        const found = CLASS_CHOICES.find(entry => entry.id === String(list[0]) || entry.id.toLowerCase() === String(list[0]));
+        return found ? { against: found.id } : null;
+      },
+      tooltip: v => (!v.against ? 'This character is invulnerable.'
+        : `This character is invulnerable ${invulnerableToLabel(v.against)}.`),
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} become${many(v.who) ? '' : 's'} invulnerable${v.against ? ` ${invulnerableToLabel(v.against)}` : ''} ${turnsText(v.turns)}.`,
     }),
     statusSentence({
       id: 'reduction', group: 'Protection', label: 'Damage reduction',
@@ -510,6 +586,92 @@
       tooltip: v => `This character has ${v.amount} affliction defense: it absorbs affliction damage.`,
       describe: (v, ctx) => `${cap(whoText(v.who, ctx))} gain${many(v.who) ? '' : 's'} ${v.amount} points of affliction defense ${turnsText(v.turns)}.`,
     }),
+    statusSentence({
+      id: 'retaliate', group: 'Protection', label: 'Hurt enemies who use skills on them',
+      fields: [
+        { key: 'by', label: 'Skills', kind: 'choice', options: RETALIATE_BY, default: 'harmful' },
+        { key: 'who', label: 'Who', kind: 'who', default: 'self', exclude: ['all-enemy'] },
+        { key: 'amount', label: 'Damage', kind: 'number', min: 1, max: 999, default: 5 },
+        { key: 'hit', label: 'Damage kind', kind: 'choice', options: RETALIATE_HIT, default: '' },
+        { key: 'turns', label: 'Turns', kind: 'turns', default: 1 },
+      ],
+      parts: ['Enemies who use a', 'by', 'on', 'who', 'take', 'amount', 'hit', 'turns'],
+      keys: ['onEnemySkillTargetedDamageToSourceAmount', 'onEnemySkillTargetedDamageToSourceIgnoreDamageReduction',
+        'onEnemySkillTargetedDamageToSourceSkillClasses', 'onEnemySkillTargetedHarmfulOnly', 'onEnemySkillTargetedSkillClassesAny'],
+      harmful: () => false,
+      toSettings(v) {
+        const settings = { onEnemySkillTargetedDamageToSourceAmount: Number(v.amount) || 1 };
+        if (String(v.hit || '').includes('piercing')) settings.onEnemySkillTargetedDamageToSourceIgnoreDamageReduction = true;
+        const counts = String(v.hit || '').replace('piercing', '').replace('-', '');
+        if (counts) settings.onEnemySkillTargetedDamageToSourceSkillClasses = [cap(counts)];
+        if (v.by === 'harmful') settings.onEnemySkillTargetedHarmfulOnly = true;
+        else if (v.by) settings.onEnemySkillTargetedSkillClassesAny = [v.by];
+        return settings;
+      },
+      fromSettings(m) {
+        if (!(Number(m.onEnemySkillTargetedDamageToSourceAmount) > 0)) return null;
+        const counts = m.onEnemySkillTargetedDamageToSourceSkillClasses;
+        let hitClass = '';
+        if (counts !== undefined) {
+          if (!Array.isArray(counts) || counts.length !== 1 || !['physical', 'chakra'].includes(String(counts[0]).toLowerCase())) return null;
+          if (!['Physical', 'Chakra'].includes(String(counts[0]))) return null;
+          hitClass = String(counts[0]).toLowerCase();
+        }
+        const pierce = m.onEnemySkillTargetedDamageToSourceIgnoreDamageReduction;
+        if (pierce !== undefined && pierce !== true) return null;
+        const hit = pierce ? (hitClass ? `piercing-${hitClass}` : 'piercing') : hitClass;
+        const harmful = m.onEnemySkillTargetedHarmfulOnly;
+        const classes = m.onEnemySkillTargetedSkillClassesAny;
+        if (harmful !== undefined && harmful !== true) return null;
+        let by = harmful ? 'harmful' : '';
+        if (classes !== undefined) {
+          if (harmful || !Array.isArray(classes) || classes.length !== 1) return null;
+          const found = RETALIATE_BY.find(entry => entry.id && entry.id === String(classes[0]));
+          if (!found) return null;
+          by = found.id;
+        }
+        return { by, amount: Number(m.onEnemySkillTargetedDamageToSourceAmount), hit };
+      },
+      tooltip: v => `Enemies who use ${retaliateWhat(v.by)} on this character take ${v.amount} ${retaliateHit(v.hit)}.`,
+      describe: (v, ctx) => `${cap(turnsText(v.turns))}, enemies who use ${retaliateWhat(v.by)} on ${whoText(v.who, ctx)} take ${v.amount} ${retaliateHit(v.hit)}.`,
+    }),
+    {
+      id: 'marker', group: 'Signature mechanics', label: 'A status other lines can check',
+      fields: [
+        { key: 'who', label: 'Who', kind: 'who', default: 'target' },
+        { key: 'kind', label: 'Kind', kind: 'choice', options: [{ id: 'harmful', label: 'harmful' }, { id: 'helpful', label: 'helpful' }], default: 'harmful' },
+        { key: 'turns', label: 'Turns', kind: 'turns', default: 1 },
+      ],
+      parts: ['Put a', 'kind', 'status on', 'who', 'turns'],
+      status: true,
+      create(values, ctx) {
+        const harmful = values.kind !== 'helpful';
+        const metadata = { [harmful ? 'harmful' : 'helpful']: true };
+        if (harmful && values.who !== 'self') metadata.turnDurationAnchor = 'source_turn';
+        metadata.tooltipText = this.tooltip(values, ctx);
+        return { type: 'apply_status', statusId: ctx.newStatusId('status'), duration: Math.max(1, Number(values.turns) || 1), scope: values.who, metadata };
+      },
+      read(effect) {
+        if (!statusShapeOk(effect) || !WHO_IDS.includes(effect.scope || 'target')) return null;
+        const metadata = effect.metadata || {};
+        if (Object.keys(metadata).some(key => !KEEP.includes(key))) return null;
+        if (Boolean(metadata.harmful) === Boolean(metadata.helpful)) return null;
+        return { who: effect.scope || 'target', kind: metadata.harmful ? 'harmful' : 'helpful', turns: Number(effect.duration) || 1 };
+      },
+      write(effect, values, previous, ctx) {
+        effect.scope = values.who;
+        effect.duration = Math.max(1, Number(values.turns) || 1);
+        const metadata = effect.metadata || (effect.metadata = {});
+        if (values.kind !== previous.kind) {
+          delete metadata.harmful;
+          delete metadata.helpful;
+          metadata[values.kind === 'helpful' ? 'helpful' : 'harmful'] = true;
+        }
+        if (!metadata.tooltipTextTemplate && (!metadata.tooltipText || metadata.tooltipText === this.tooltip(previous, ctx))) metadata.tooltipText = this.tooltip(values, ctx);
+      },
+      tooltip: (v, ctx) => `This character is affected by ${(ctx && ctx.skillLabel) || 'a skill'}.`,
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} ${many(v.who) ? 'are' : 'is'} affected by ${(ctx && ctx.skillLabel) || 'this skill'} ${turnsText(v.turns)}.`,
+    },
     statusSentence({
       id: 'cannotDie', group: 'Protection', label: "Can't die",
       fields: [
@@ -914,8 +1076,13 @@
       },
       write(effect, v) {
         const fresh = this.create(v);
+        // An "only if" check on the line stays; only the chakra itself is rebuilt.
+        const condition = effect.condition;
+        const scope = effect.scope;
         Object.keys(effect).forEach(key => { delete effect[key]; });
         Object.assign(effect, fresh);
+        if (scope !== undefined) effect.scope = scope; else delete effect.scope;
+        if (condition !== undefined) effect.condition = condition;
       },
       describe: v => `The target's team loses ${v.amount} ${v.chakra === 'random' ? 'random' : cap(v.chakra)} chakra.`,
     },
@@ -989,7 +1156,7 @@
   const COUNTER_KEYS = ['triggerOnEnemyHarmfulSkill', 'counterCancelsSkill', 'counterDamage', 'counterStatusId',
     'counterStatusDuration', 'counterStatusMetadata', 'counterDamageAttributedToStatusSource',
     'triggerOnEnemyHarmfulSkillClassesAny', 'triggerOnEnemyHarmfulNonStrategic', 'trapReappliesSelf',
-    'counterDamageIgnoresReduction', 'counterDamageSkillClasses'];
+    'counterDamageIgnoresReduction', 'counterDamageSkillClasses', 'counterEffectsToAttacker'];
   // Which enemy skills set a counter or trap off.
   const SET_OFF_BY = [
     { id: '', label: 'skill' },
@@ -1036,8 +1203,7 @@
     if (m.cannotUseSkills === true && !m.cannotUseSkillClasses) return 'all';
     if (m.cannotUseNonStrategicSkills === true && !m.cannotUseSkills && !m.cannotUseSkillClasses) return 'non-strategic';
     if (Array.isArray(m.cannotUseSkillClasses) && !m.cannotUseSkills) {
-      const id = m.cannotUseSkillClasses.map(entry => String(entry).toLowerCase()).sort().join(',');
-      return STUN_KINDS.some(kind => kind.id === id) ? id : null;
+      return stunKindId(m.cannotUseSkillClasses);
     }
     return null;
   };
@@ -1098,11 +1264,28 @@
     const metadata = { ...fresh.metadata };
     if (keep.counterStatusId && metadata.counterStatusId) metadata.counterStatusId = keep.counterStatusId;
     KEEP.forEach(key => { if (keep[key] !== undefined && key !== 'tooltipText') metadata[key] = keep[key]; });
+    if (Array.isArray(keep.counterEffectsToAttacker)) metadata.counterEffectsToAttacker = keep.counterEffectsToAttacker;
     if (keep.tooltipText && keep.tooltipText !== sentence.tooltip(previous, ctx)) metadata.tooltipText = keep.tooltipText;
     if (JSON.stringify(values) === JSON.stringify(previous)) return; // nothing changed: leave the saved effect alone
     effect.metadata = metadata;
   }
 
+  const TRIGGER_ONLY = [
+    {
+      id: 'resetCooldown', group: 'Skill modifiers', label: "Reset a skill's cooldown", triggerOnly: true,
+      fields: [{ key: 'skills', label: 'Skills', kind: 'skills', default: [] }],
+      parts: ['Reset the cooldown of', 'skills'],
+      create: values => ({ type: 'clear_cooldown', skillIds: Array.isArray(values.skills) ? values.skills.slice() : [], scope: 'self' }),
+      read(effect) {
+        if (!effect || effect.type !== 'clear_cooldown' || effect.condition) return null;
+        if (Object.keys(effect).some(key => !['type', 'skillIds', 'scope'].includes(key))) return null;
+        if ((effect.scope || 'self') !== 'self' || !Array.isArray(effect.skillIds)) return null;
+        return { skills: effect.skillIds.slice() };
+      },
+      write(effect, values) { effect.skillIds = Array.isArray(values.skills) ? values.skills.slice() : []; },
+      describe: (v, ctx) => `The cooldown of ${skillList(v.skills, ctx)} is reset.`,
+    },
+  ];
   const SIGNATURE = [
     {
       id: 'counter', group: 'Signature mechanics', label: 'Counter', cardKeys: COUNTER_KEYS,
@@ -1355,7 +1538,7 @@
     return String(key || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/^./, ch => ch.toUpperCase());
   }
 
-  SENTENCES.push(...SIGNATURE);
+  SENTENCES.push(...SIGNATURE, ...TRIGGER_ONLY);
 
   // ------------------------------------------------------------- quests
   // A simple quest: after using N skills, the character awakens and gains rewards. Shapes copy
@@ -1558,7 +1741,9 @@
         const values = sentence.read(plain);
         if (values) return { sentence: sentence.id, values, condition };
       }
-      return null;
+      // A line that waits and has a check: the check is made when the skill is used.
+      const delayed = readDelayed(plain);
+      return delayed ? { ...delayed, condition } : null;
     }
     for (const sentence of SENTENCES) {
       const values = sentence.read(effect);
@@ -1642,6 +1827,20 @@
   function delayTooltip(sentence, values, ctx, turns) {
     return `${cap(delayText(turns))}: ${sentence.describe(values, ctx)}`;
   }
+  // A waiting damage line uses the user's damage bonuses when it lands (sourceDamageBonuses); the
+  // line itself reads and writes without that switch, which rides along.
+  const BONUS_KEY = 'sourceDamageBonuses';
+  function withoutBonusSwitch(inner) {
+    if (!inner || !inner.metadata || inner.metadata[BONUS_KEY] !== true) return inner;
+    const { [BONUS_KEY]: _on, ...metadata } = inner.metadata;
+    const next = { ...inner, metadata };
+    if (!Object.keys(metadata).length) delete next.metadata;
+    return next;
+  }
+  function withBonusSwitch(inner) {
+    if (!inner || inner.type !== 'damage') return inner;
+    return { ...inner, metadata: { ...(inner.metadata || {}), [BONUS_KEY]: true } };
+  }
   function readDelayed(effect) {
     if (!effect || effect.type !== 'apply_status' || effect.condition) return null;
     if (Object.keys(effect).some(key => !['type', 'statusId', 'duration', 'scope', 'metadata', 'fresh'].includes(key))) return null;
@@ -1650,7 +1849,7 @@
     if (Object.keys(metadata).some(key => key !== 'onExpireEffects' && !KEEP.includes(key))) return null;
     const inner = metadata.onExpireEffects[0];
     if (!inner || typeof inner !== 'object' || !TRIGGERED_TYPES.includes(inner.type)) return null;
-    const view = { ...inner, scope: effect.scope || 'target' };
+    const view = { ...withoutBonusSwitch(inner), scope: effect.scope || 'target' };
     for (const sentence of SENTENCES) {
       if (sentence.noDelay || sentence.group === 'Signature mechanics') continue;
       const values = sentence.read(view);
@@ -1666,13 +1865,14 @@
     if (!found.delayed) { sentence.write(effect, values, previous, ctx); return; }
     const metadata = effect.metadata;
     const saved = metadata.onExpireEffects[0];
-    const view = { ...saved, scope: effect.scope || 'target' };
+    const bonuses = Boolean(saved && saved.metadata && saved.metadata[BONUS_KEY] === true);
+    const view = { ...withoutBonusSwitch(saved), scope: effect.scope || 'target' };
     sentence.write(view, values, previous, ctx);
     effect.scope = view.scope || effect.scope;
     const inner = { ...view };
     // A status's effects land on the status's owner; keep a saved "target" as it was.
     if (saved.scope !== undefined) inner.scope = saved.scope; else delete inner.scope;
-    metadata.onExpireEffects = [inner];
+    metadata.onExpireEffects = [bonuses ? withBonusSwitch(inner) : inner];
     if (!metadata.tooltipTextTemplate && (!metadata.tooltipText || metadata.tooltipText === delayTooltip(sentence, previous || found.values, ctx, effect.duration))) {
       metadata.tooltipText = delayTooltip(sentence, values, ctx, effect.duration);
     }
@@ -1681,14 +1881,16 @@
   function setDelay(effects, index, delay, ctx) {
     const effect = effects[index];
     const found = readEffect(effect);
-    if (!found || found.condition) return false;
+    if (!found) return false;
     const sentence = BY_ID[found.sentence];
     const turns = Math.max(0, Math.min(5, Math.round(Number(delay) || 0)));
     if (found.delayed) {
       const metadata = effect.metadata;
       if (turns === 0) {
-        const inner = { ...metadata.onExpireEffects[0], scope: effect.scope || 'target' };
+        const inner = { ...withoutBonusSwitch(metadata.onExpireEffects[0]), scope: effect.scope || 'target' };
         if (inner.type === 'gain_chakra') delete inner.scope;
+        // The check goes back onto the line itself.
+        if (effect.condition) inner.condition = effect.condition;
         effects[index] = inner;
         return true;
       }
@@ -1701,12 +1903,15 @@
     const scope = effect.scope || (effect.type === 'gain_chakra' ? 'self' : 'target');
     const inner = { ...effect };
     delete inner.scope;
+    // A check is made when the skill is used, so it sits on the waiting status, not on the line.
+    const condition = inner.condition;
+    delete inner.condition;
     const harmful = isHarmfulLine(effect);
     const metadata = { [harmful ? 'harmful' : 'helpful']: true };
     if (harmful && scope !== 'self') metadata.turnDurationAnchor = 'source_turn';
     metadata.tooltipText = delayTooltip(sentence, found.values, ctx, turns);
-    metadata.onExpireEffects = [inner];
-    effects[index] = { type: 'apply_status', statusId: ctx.newStatusId('later'), duration: turns, scope, metadata };
+    metadata.onExpireEffects = [withBonusSwitch(inner)];
+    effects[index] = { type: 'apply_status', statusId: ctx.newStatusId('later'), duration: turns, scope, metadata, ...(condition ? { condition } : {}) };
     return true;
   }
 
@@ -1723,7 +1928,7 @@
     { id: 'damaged', label: '{name} takes damage', when: { event: 'damaged' } },
     { id: 'undamagedTurn', label: "{name}'s team ends a turn in which {name} took no damage", when: { event: 'undamagedTurn' } },
     { id: 'healthBelow', label: "{name}'s health drops below", when: { event: 'healthBelow', who: 'owner' }, below: true },
-    { id: 'ownerKills', label: '{name} defeats an enemy', when: { event: 'ownerKills', relation: 'enemy' } },
+    { id: 'ownerKills', label: '{name} defeats an enemy with', when: { event: 'ownerKills', relation: 'enemy' }, skill: true },
     { id: 'ownerStuns', label: '{name} stuns an enemy', when: { event: 'ownerStuns' } },
     { id: 'allyDies', label: 'an ally of {name} dies', when: { event: 'unitDies', who: 'ally' } },
     { id: 'enemyDies', label: 'an enemy dies', when: { event: 'unitDies', who: 'enemy' } },
@@ -1750,9 +1955,10 @@
     { id: 'allies', label: '{name} and allies', scope: 'all-allies' },
     { id: 'otherAllies', label: "{name}'s allies (not {name})", scope: 'all-other-allies' },
   ];
-  const TRIGGER_EXTRA_SENTENCES = ['portrait', 'transform', 'removeStatus'];
+  // Traps and marks too: "each turn, put a trap on a random enemy" (Kidomaru's spiders).
+  const TRIGGER_EXTRA_SENTENCES = ['portrait', 'transform', 'removeStatus', 'resetCooldown', 'marker', 'trap', 'mark'];
   // Effect types a trigger line can run: everything a status can run, plus removing a status.
-  const TRIGGER_TYPES = TRIGGERED_TYPES.concat(['remove_status']);
+  const TRIGGER_TYPES = TRIGGERED_TYPES.concat(['remove_status', 'clear_cooldown']);
   function canTrigger(sentenceId) {
     return TRIGGER_EXTRA_SENTENCES.includes(sentenceId) || canDelay(sentenceId);
   }
@@ -1806,6 +2012,7 @@
     const target = TRIGGER_TARGETS.find(entry => entry.id === on);
     if (!target || !TRIGGER_TYPES.includes(effect.type)) return null;
     const view = effect.type === 'gain_chakra' ? effect : { ...effect, scope: target.scope };
+    if (effect.type === 'clear_cooldown' && on !== 'owner') return null;
     for (const sentence of SENTENCES) {
       if (!canTrigger(sentence.id)) continue;
       const values = sentence.read(view);
@@ -1895,11 +2102,21 @@
   }
   // The name lines use for a character: the given name ("Uzumaki Naruto" -> "Naruto"), without a
   // version mark ("Hatake Kakashi (S)" -> "Kakashi") or a title ("Gaara of the Desert" -> "Gaara").
+  // Titles that come after the name ("Sandaime Hokage" is Sandaime, not Hokage).
+  const TITLES = ['hokage', 'kazekage', 'mizukage', 'raikage', 'tsuchikage', 'sannin'];
   function shortName(full) {
-    const plain = String(full || '').replace(/\([^)]*\)/g, ' ').split(/\s+of\s+/i)[0].trim();
-    const words = plain.split(/\s+/).filter(Boolean);
+    const text = String(full || '');
+    // A pair or group ("Zōri & Waraji", "Demon Brothers") keeps its whole name.
+    if (/&|\band\b|\b(brothers|siblings|twins)\b/i.test(text)) return text.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim() || 'This character';
+    const plain = text.replace(/\([^)]*\)/g, ' ')
+      // Levels and versions are not names: "Cursed Seal Sasuke Lv. 2" is Sasuke.
+      .replace(/\b(lv|lvl|level)\.?\s*\d+\b/gi, ' ').replace(/\bv\d+\b/gi, ' ').replace(/\bbody double\b/gi, ' ')
+      .split(/\s+of\s+/i)[0].trim();
+    const words = plain.split(/\s+/).filter(word => word && !/^\d+$/.test(word));
     if (!words.length) return 'This character';
-    return /\bof\b/i.test(String(full)) ? words[0] : words[words.length - 1];
+    if (/\bof\b/i.test(text)) return words[0];
+    while (words.length > 1 && TITLES.includes(words[words.length - 1].toLowerCase())) words.pop();
+    return words[words.length - 1];
   }
   // A context for one character: its name, and fresh status names that don't clash.
   function contextFor(character, skill) {
@@ -1952,6 +2169,8 @@
     visitStatuses(character && character.startStatuses, 'starting status');
     return {
       name,
+      // The skill the line belongs to, for a plain status's tooltip ("affected by Sand Binding").
+      skillLabel: (skill && skill.name) || '',
       characterId: (character && character.characterId) || '',
       skills,
       stacks,
@@ -2068,18 +2287,44 @@
     const fresh = sentence.create({ ...defaults(sentenceId), ...(values || {}), turns: card.turns, ...(sentence.fixedWho ? {} : { who: card.who }) },
       { ...ctx, newStatusId: () => effect.statusId });
     const metadata = effect.metadata;
+    const wasAuto = autoCardTooltip(effect, ctx);
     Object.entries(fresh.metadata || {}).forEach(([key, value]) => {
       if (!KEEP.includes(key) || (CARD_ADD_TIMING.includes(key) && metadata[key] === undefined)) metadata[key] = value;
     });
+    if (wasAuto) metadata.tooltipText = cardTooltip(effect, ctx);
     return true;
   }
   // Takes one part out of a card, or one remaining setting (by its key).
-  function removeCardPart(effect, partIndex) {
+  function removeCardPart(effect, partIndex, ctx) {
     const card = readStatusCard(effect);
     const part = card && card.parts[partIndex];
     if (!part) return false;
+    const wasAuto = ctx ? autoCardTooltip(effect, ctx) : false;
     part.keys.forEach(key => { delete effect.metadata[key]; });
+    if (wasAuto) {
+      const next = cardTooltip(effect, ctx);
+      if (next) effect.metadata.tooltipText = next;
+    }
     return true;
+  }
+  // The tooltip the card's parts write together: each part's own tooltip, in order.
+  function cardTooltip(effect, ctx) {
+    const card = readStatusCard(effect);
+    if (!card) return '';
+    return card.parts.map(part => {
+      const sentence = BY_ID[part.sentence];
+      return typeof sentence.tooltip === 'function'
+        ? sentence.tooltip({ ...part.values, turns: card.turns, ...(sentence.fixedWho ? {} : { who: card.who }) }, ctx) : '';
+    }).filter(Boolean).join(' ');
+  }
+  // True when the status's tooltip is the one its parts wrote (nobody has reworded it), so adding
+  // or removing a part may rewrite it. Hand-written tooltips and live-number templates stay as they are.
+  function autoCardTooltip(effect, ctx) {
+    const metadata = effect && effect.metadata;
+    if (!metadata || metadata.tooltipTextTemplate || !ctx) return false;
+    const card = readStatusCard(effect);
+    if (!card || card.settings.length || card.extras.length) return false;
+    return !metadata.tooltipText || metadata.tooltipText === cardTooltip(effect, ctx);
   }
   // The card in words, for a description: each part it knows, in order.
   function describeCard(effect, ctx) {
@@ -2115,10 +2360,123 @@
               : `if they have ${id.endsWith('atMost') ? `${found.condition.health} health or less` : `more than ${found.condition.health} health`}`;
           return `${text.replace(/\.$/, '')} ${test}.`;
         }
+        if (found.delayed) return `${cap(conditionText(found.condition, ctx))}, ${delayText(found.values.delay)}, ${rest}`;
         return `${cap(conditionText(found.condition, ctx))}, ${rest}`;
       }
+      if (['counter', 'trap'].includes(found.sentence) && !found.delayed) return text + describeFollowUps(effect, ctx);
       return found.delayed ? `${cap(delayText(found.values.delay))}, ${rest}` : text;
     }).filter(Boolean).join(' ');
+  }
+
+  // ------------------------------------------------------------- what happens to whoever sets it off
+  // A counter or trap can do more to the enemy who sets it off than damage and a stun: freeze their
+  // cooldowns, put a bleed on them, mark them for a later skill. Each is a line, kept in the
+  // counter's "effects on whoever set it off", and lands on that enemy.
+  const FOLLOW_KEY = 'counterEffectsToAttacker';
+  const isCounterLine = effect => {
+    const found = readEffect(effect);
+    return Boolean(found && !found.delayed && ['counter', 'trap'].includes(found.sentence));
+  };
+  // Lines that can land on the enemy who set it off.
+  function canFollowUp(sentenceId) {
+    const sentence = BY_ID[sentenceId];
+    if (!sentence || !canDelay(sentenceId) || sentence.fixedWho) return false;
+    const who = sentence.fields.find(field => field.kind === 'who');
+    if (!who || excludedWho(who).includes('target')) return false;
+    // Only harm: damage, or a harmful status (a bleed, a stun, frozen cooldowns...).
+    const sample = sentence.create({ ...defaults(sentenceId), who: 'target' }, { name: '', skills: [], stacks: [], statuses: [],
+      skillName: id => id, stackName: id => id, statusName: id => id, newStatusId: id => id });
+    return sample.type === 'damage' || (sample.type === 'apply_status' && Boolean(sample.metadata && sample.metadata.harmful));
+  }
+  // The follow-ups as lines: [{ sentence, values }], or null for one no line reads.
+  function readFollowUps(effect) {
+    const list = effect && effect.metadata && Array.isArray(effect.metadata[FOLLOW_KEY]) ? effect.metadata[FOLLOW_KEY] : [];
+    return list.map(entry => {
+      const found = entry && readEffect({ ...entry, scope: 'target' });
+      return found && !found.delayed && !found.condition && canFollowUp(found.sentence) ? { sentence: found.sentence, values: found.values } : null;
+    });
+  }
+  function addFollowUp(effect, sentenceId, ctx, values) {
+    if (!isCounterLine(effect) || !canFollowUp(sentenceId)) return false;
+    const fresh = BY_ID[sentenceId].create({ ...defaults(sentenceId), ...(values || {}), who: 'target' }, ctx);
+    const { scope, ...entry } = fresh;
+    const metadata = effect.metadata;
+    (metadata[FOLLOW_KEY] = Array.isArray(metadata[FOLLOW_KEY]) ? metadata[FOLLOW_KEY] : []).push(entry);
+    return true;
+  }
+  function writeFollowUp(effect, index, change, ctx) {
+    const list = effect && effect.metadata && effect.metadata[FOLLOW_KEY];
+    const found = readFollowUps(effect)[index];
+    if (!found) return false;
+    const view = { ...list[index], scope: 'target' };
+    const values = { ...found.values, ...change, who: 'target' };
+    BY_ID[found.sentence].write(view, values, found.values, ctx);
+    const saved = list[index];
+    const next = { ...view };
+    if (saved.scope === undefined) delete next.scope;
+    list[index] = next;
+    return true;
+  }
+  function removeFollowUp(effect, index) {
+    const list = effect && effect.metadata && effect.metadata[FOLLOW_KEY];
+    if (!Array.isArray(list) || !list[index]) return false;
+    list.splice(index, 1);
+    if (!list.length) delete effect.metadata[FOLLOW_KEY];
+    return true;
+  }
+  // "Whoever sets it off also: their cooldowns are frozen for 1 turn."
+  function describeFollowUps(effect, ctx) {
+    const lines = readFollowUps(effect).filter(Boolean).map(found => BY_ID[found.sentence].describe(found.values, ctx)
+      .replace(/^The target's /, 'Their ').replace(/^The target /, 'They ').replace(/the target/g, 'them'));
+    return lines.length ? ` Whoever sets it off also: ${lines.map(line => line.charAt(0).toLowerCase() + line.slice(1).replace(/\.$/, '')).join('; ')}.` : '';
+  }
+
+  // ------------------------------------------------------------- status options
+  // Switches for how a status behaves, shown on its line or card. Each is one engine setting
+  // (the numbers it adds up are the status's own).
+  const STATUS_OPTIONS = [
+    { id: 'cleanse', label: "Can't be removed by effects that remove statuses", key: 'cannotBeCleansed' },
+    { id: 'remove', label: "Can't be removed at all, not even by name", key: 'cannotBeRemoved' },
+    { id: 'ignore', label: "Can't be ignored (effects that ignore harmful statuses still feel it)", key: 'cannotBeIgnored', harmfulOnly: true },
+    { id: 'stack', label: 'Adds up when used again (its numbers add to the ones already there)', key: 'mergeNumericAddKeys', numbers: true },
+    { id: 'single', label: 'Only on one enemy at a time (using it on a new enemy ends it on the old one)', key: 'uniqueEnemyMarkFromSource', enemyOnly: true },
+    { id: 'healed', label: 'Ends when its holder is healed (a bleed)', key: 'endsWhenHealed', harmfulOnly: true },
+    { id: 'shielded', label: 'Works only while its holder has destructible defense', key: 'activeOnlyWhileOwnerHasDestructibleDefense' },
+  ];
+  // The numbers a status carries that could add up: its own settings, not presentation or timing.
+  function statusNumbers(effect) {
+    const metadata = (effect && effect.metadata) || {};
+    return Object.keys(metadata).filter(key => !KEEP.includes(key) && typeof metadata[key] === 'number' && metadata[key] > 0);
+  }
+  // The options that make sense for this status, each with whether it is on.
+  function statusOptions(effect, onEnemy) {
+    if (!effect || effect.type !== 'apply_status') return [];
+    const metadata = effect.metadata || {};
+    return STATUS_OPTIONS.filter(option => {
+      if (option.harmfulOnly && !metadata.harmful) return false;
+      if (option.enemyOnly && !(metadata.harmful && onEnemy)) return false;
+      if (option.numbers && !statusNumbers(effect).length && !Array.isArray(metadata.mergeNumericAddKeys)) return false;
+      return true;
+    }).map(option => ({ id: option.id, label: option.label,
+      on: option.numbers ? Array.isArray(metadata[option.key]) && metadata[option.key].length > 0 : metadata[option.key] === true }));
+  }
+  function setStatusOption(effect, id, on) {
+    const option = STATUS_OPTIONS.find(entry => entry.id === id);
+    if (!option || !effect || effect.type !== 'apply_status') return false;
+    const metadata = effect.metadata || (effect.metadata = {});
+    if (!on) { delete metadata[option.key]; return true; }
+    if (option.numbers) {
+      const keys = statusNumbers(effect);
+      if (!keys.length) return false;
+      metadata[option.key] = keys;
+      // The tooltip shows the running total: "deals 5 additional damage" becomes a live number.
+      if (!metadata.tooltipTextTemplate && typeof metadata.tooltipText === 'string') {
+        let template = metadata.tooltipText;
+        keys.forEach(key => { template = template.replace(new RegExp(`\\b${metadata[key]}\\b`), `{${key}}`); });
+        if (template !== metadata.tooltipText) metadata.tooltipTextTemplate = template;
+      }
+    } else metadata[option.key] = true;
+    return true;
   }
 
   // ------------------------------------------------------------- ongoing class
@@ -2155,6 +2513,7 @@
   return { SENTENCES, BY_ID, WHO, DELAYS, CONDITIONS, readEffect, readCondition, setCondition, writeLine, setDelay, canDelay, isInvisible, setInvisible, excludedWho,
     TRIGGER_EVENTS, TRIGGER_TARGETS, canTrigger, triggerTargets, readTrigger, createTrigger, writeTrigger,
     defaults, contextFor, describeSkill, stackKey, stackLabel, readQuest, writeQuest, QUEST_EVENTS, QUEST_GOALS, CLASS_CHOICES,
-    syncOngoingClass, ongoingClassProblems, refreshTemplatedTooltips,
+    syncOngoingClass, ongoingClassProblems, refreshTemplatedTooltips, statusOptions, setStatusOption, landsOnEnemy,
+    canFollowUp, readFollowUps, addFollowUp, writeFollowUp, removeFollowUp, describeFollowUps,
     readStatusCard, writeCardPart, cardAddable, addCardPart, removeCardPart, describeCard, renderTemplate, PRESENTATION_KEYS: KEEP };
 });

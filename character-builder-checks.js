@@ -283,7 +283,10 @@
                 checkStatusSettings(effect.metadata, `${label} › ${effect.statusId || 'status'}`, { onEffect: true, statusId: effect.statusId });
                 return;
             }
-            if (effect.metadata && effect.metadata.exactSelfDamage && (effect.scope || 'target') !== 'self') {
+            // An effect run by a status ("the following turn: Kimimaro takes 30 damage") lands on
+            // whoever has the status, which may be the user, so only a recipient written on it counts.
+            const landsOnHolder = context && context.triggered && effect.scope === undefined;
+            if (effect.metadata && effect.metadata.exactSelfDamage && !landsOnHolder && (effect.scope || 'target') !== 'self') {
                 add('warning', label, '"Self-damage is exactly its amount" only changes damage the user deals to themself, and this damage lands on someone else.');
             }
             const allowed = Array.isArray(definition.settings) ? definition.settings : [];
@@ -357,7 +360,10 @@
                         const key = [...names].sort().join('|');
                         if (!reported.has(key)) {
                             reported.add(key);
-                            add('warning', start.where, `${names.map((name) => `"${name}"`).join(' and ')} swap into each other. If those swaps are in force together, the skill turns back into itself, so nothing changes.`);
+                            const back = names.length === 2
+                                ? ` To turn "${names[1]}" back into "${names[0]}", replace its "becomes" line with "Remove a status": the status that turned "${names[0]}" into "${names[1]}", from the user.`
+                                : '';
+                            add('warning', start.where, `${names.map((name) => `"${name}"`).join(' and ')} swap into each other. If those swaps are in force together, the skill slot gets stuck.${back}`);
                         }
                         continue;
                     }

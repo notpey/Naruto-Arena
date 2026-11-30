@@ -27,7 +27,7 @@ const EFFECT_TYPES = {
         settings: ['afflictionDamage', 'ignoreDamageReduction', 'ignoreDestructibleDefense', 'skillClasses',
             'bonusPerStatusMetadata', 'executeBelowHpThreshold', 'splitAmountEvenlyAmongRecipients', 'minimumHp', 'exactSelfDamage',
             'cannotBeEvaded', 'damageSourceControlledStatusId', 'bonusFromStatusMetadataKey', 'randomScopeGroupKey',
-            'alsoTargetMarkedStatusId', 'damageType'],
+            'alsoTargetMarkedStatusId', 'damageType', 'sourceDamageBonuses'],
     },
     health_steal_damage: {
         label: 'Steal health', group: 'Damage', triggered: true,
@@ -286,6 +286,7 @@ const EFFECT_SETTINGS = {
     executeBelowHpThreshold: { kind: 'int', label: 'Kill if left at or below', description: 'If this hit leaves the target at or below this much health, they die.' },
     splitAmountEvenlyAmongRecipients: { kind: 'bool', label: 'Split damage between everyone hit', description: 'The base damage is divided evenly among the recipients; bonuses then apply to each hit.' },
     exactSelfDamage: { kind: 'bool', label: 'Self-damage is exactly its amount', description: "Damage the user deals to themself is exactly this amount: the user's own damage bonuses don't raise it, and their damage reduction and destructible defense don't stop it." },
+    sourceDamageBonuses: { kind: 'bool', label: "Uses the user's damage bonuses", description: "Inside a status's effects (a line that happens later): the user's damage bonuses and penalties apply when it lands, as if the skill dealt it then." },
     minimumHp: { kind: 'int', label: "Can't reduce health below", description: 'This damage never takes the recipient below this much health. Useful for self-damage.' },
     cannotBeEvaded: { kind: 'bool', label: 'Cannot be evaded', advanced: true, anyEffect: true },
     damageSourceControlledStatusId: { kind: 'statusId', label: 'Dealt by the controlled enemy', advanced: true, description: 'The damage is dealt by the enemy this user controls with the named status, instead of by the user. Skipped if no enemy is controlled.' },

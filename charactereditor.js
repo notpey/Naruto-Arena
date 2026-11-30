@@ -588,17 +588,64 @@
     const moves = `${j > 0 ? `<button type="button" class="cb-link" data-sl-move="${pathAttr(at)}" data-dir="-1" aria-label="Move line ${j + 1} up">Up</button>` : ''}${j < count - 1 ? `<button type="button" class="cb-link" data-sl-move="${pathAttr(at)}" data-dir="1" aria-label="Move line ${j + 1} down">Down</button>` : ''}`;
     const remove = `<button type="button" class="cb-link cb-danger" data-sl-remove="${pathAttr(at)}" aria-label="Remove line ${j + 1}">Remove</button>`;
     const delay = found && found.values.delay ? found.values.delay : 0;
-    const when = found && !found.condition && (delay || SL.canDelay(found.sentence))
+    const when = found && (delay || SL.canDelay(found.sentence))
       ? `<select class="sl-select sl-delay" data-sl-delay="${pathAttr(at)}" aria-label="When line ${j + 1} happens">${SL.DELAYS.map(option => `<option value="${option.id}"${Number(option.id) === delay ? ' selected' : ''}>${escapeHtml(option.label)}</option>`).join('')}${delay > 3 ? `<option value="${delay}" selected>In ${delay} turns:</option>` : ''}</select> `
       : '';
     const card = !found && SL.readStatusCard ? SL.readStatusCard(effect) : null;
-    const body = found ? `<span class="sl-sentence">${when}${slSentence(SL.BY_ID[found.sentence], found.values, at, ctx)}</span>${slIf(found, at, j, ctx)}${slLifetime(effect, at, ctx)}`
+    // A plain status line can grow into a card: "+ Add to this status" puts a second part on the same status.
+    const growable = found && !delay && SL.BY_ID[found.sentence].status && effect.type === 'apply_status' ? SL.cardAddable(effect) : [];
+    const grow = growable.length ? `<div class="sl-tools sl-grow"><select class="sl-add" data-sl-card-add="${pathAttr(at)}" aria-label="Add to this status"><option value="">+ Add to this status</option>${growable.map(sentence => `<option value="${escapeHtml(sentence.id)}">${escapeHtml(sentence.label)}</option>`).join('')}</select></div>` : '';
+    const follow = found && !delay && ['counter', 'trap'].includes(found.sentence) ? slFollowUps(effect, at, ctx) : '';
+    const body = found ? `<span class="sl-sentence">${when}${slSentence(SL.BY_ID[found.sentence], found.values, at, ctx)}</span>${follow}${slIf(found, at, j, ctx)}${slLifetime(effect, at, ctx)}${delay ? '' : statusRules(effect, at)}${grow}`
       : card ? slCard(effect, card, at, ctx, { index: j })
         : `<div class="sl-special">${slSpecial(effect, at)}</div>`;
     const invisible = effect && effect.type === 'apply_status'
       ? `<label class="sl-check sl-invisible" title="Hide this effect from the other team (See invisible skills still shows it)."><input type="checkbox" data-sl-invisible="${pathAttr(at)}" ${SL.isInvisible(effect) ? 'checked' : ''}>Invisible</label>`
       : '';
     return `<li class="sl-line${found ? '' : card ? ' is-card' : ' is-special'}"><span class="sl-index">${j + 1}</span><div class="sl-body">${body}</div><span class="sl-actions">${invisible}${moves}${remove}</span></li>`;
+  }
+  // ---------- what happens to whoever sets off a counter or trap ----------
+  // Extra lines that land on the enemy who set it off: "Freeze their cooldowns for 1 turn".
+  function slFollowUps(effect, at, ctx) {
+    const found = SL.readFollowUps(effect);
+    const items = found.map((entry, k) => {
+      const remove = `<button type="button" class="cb-link cb-danger" data-sl-follow-remove="${pathAttr(at)}" data-follow="${k}" aria-label="Remove">Remove</button>`;
+      if (!entry) return `<li class="sl-card-line"><span class="sl-sentence sl-muted">A special effect (open Show details to see it).</span>${remove}</li>`;
+      const sentence = SL.BY_ID[entry.sentence];
+      const fields = Object.fromEntries(sentence.fields.map(field => [field.key, field]));
+      const blanks = slBlankParts(sentence);
+      const html = sentence.parts.map((part, index) => {
+        const field = blanks[index] ? fields[part] : null;
+        const piece = field && field.kind === 'who' ? '<span>them</span>'
+          : field ? slBlank(field, entry.values[part], at, ctx).replace(/data-sl="/g, `data-follow="${k}" data-sl-follow="`)
+            : `<span>${escapeHtml(part.replace(/\{name\}/g, ctx.name))}</span>`;
+        return index > 0 && !field && /^[,.:;)]/.test(part) ? piece : ` ${piece}`;
+      }).join('').trim()
+        // "Freeze the cooldowns of them" reads "Freeze their cooldowns".
+        .replace(/<span>([^<]*?)the ([^<]*?) of<\/span> <span>them<\/span>/, '<span>$1their $2</span>')
+        .replace(/<span>skills of<\/span> <span>them<\/span>/, '<span>of their skills</span>');
+      return `<li class="sl-card-line"><span class="sl-sentence">${html}</span>${remove}</li>`;
+    }).join('');
+    const choices = SL.SENTENCES.filter(sentence => SL.canFollowUp(sentence.id));
+    const add = `<select class="sl-add" data-sl-follow-add="${pathAttr(at)}" aria-label="Add what happens to them"><option value="">+ Add what happens to them</option>${choices.map(sentence => `<option value="${escapeHtml(sentence.id)}">${escapeHtml(sentence.label)}</option>`).join('')}</select>`;
+    return `<div class="sl-follow"><span class="sl-muted">Whoever sets it off also:</span>${items ? `<ol class="sl-card-lines">${items}</ol>` : ''}<div class="sl-tools">${add}</div></div>`;
+  }
+  function followInput(target) {
+    const at = JSON.parse(target.dataset.slFollow);
+    const effect = getAt(working, at);
+    const k = Number(target.dataset.follow);
+    const entry = effect && SL.readFollowUps(effect)[k];
+    if (!entry) return;
+    const field = SL.BY_ID[entry.sentence].fields.find(item => item.key === target.dataset.slField);
+    if (!field) return;
+    let value = target.value;
+    if (field.kind === 'skills' || field.kind === 'slots') value = slMultiValue(field, entry.values[field.key], target);
+    if (field.kind === 'number' || field.kind === 'turns') {
+      if (value === '') return;
+      value = Math.max(field.min ?? (field.kind === 'turns' ? 1 : 0), Math.min(field.max ?? 999, Math.round(Number(value) || 0)));
+    }
+    SL.writeFollowUp(effect, k, { [field.key]: value }, slContext(working.skills[at[1]]));
+    if (target.tagName === 'SELECT' || target.type === 'checkbox') rerenderForm(); else refreshStatus();
   }
   // ---------- status cards ----------
   // A status that does several things: who has it and for how long on top, then a sentence for each
@@ -755,7 +802,7 @@
       <div class="sl-card-head"><span class="sl-tag">Status</span><strong>${escapeHtml(cardTitle(effect.statusId, ctx))}</strong><span class="sl-card-on">on ${who} ${turns}</span>${kind}</div>
       ${condition ? `<div class="sl-card-cond">${condition}</div>` : ''}
       <ol class="sl-card-lines">${parts}${settings}${empty}</ol>
-      <div class="sl-card-foot">${tip}${always ? '' : slLifetime(effect, at, ctx)}<div class="sl-tools">${add}${details}</div></div>
+      <div class="sl-card-foot">${tip}${always ? '' : slLifetime(effect, at, ctx)}${always ? '' : statusRules(effect, at)}<div class="sl-tools">${add}${details}</div></div>
     </div>`;
   }
   // A blank on a card changed: its header (who, turns) or one blank of one part.
@@ -821,18 +868,26 @@
     const parent = meta.endsWithCasterStatusId || '';
     const others = (ctx.statuses || []).filter(entry => entry.id !== effect.statusId);
     const list = parent && !others.some(entry => entry.id === parent) ? [{ id: parent, label: `${humanId(parent)} (not made by this character)` }, ...others] : others;
-    const summary = [meta.removeOnSourceDeath ? `if ${ctx.name} dies` : '', parent ? `when ${ctx.statusName(parent)} ends` : ''].filter(Boolean).join(', or ');
-    return `<details class="sl-life"><summary>Ends early${summary ? `: ${escapeHtml(summary)}` : ''}</summary>
+    const summary = [meta.removeOnSourceDeath ? `ends if ${ctx.name} dies` : '', parent ? `ends when ${ctx.statusName(parent)} ends` : ''];
+    // How it behaves: can't be removed, adds up when used again, one enemy at a time...
+    const onEnemy = at[0] === 'skills' ? SL.landsOnEnemy(effect, working.skills[at[1]]) : false;
+    const options = SL.statusOptions(effect, onEnemy);
+    const short = { cleanse: "can't be cleansed", remove: "can't be removed", ignore: "can't be ignored", stack: 'adds up', single: 'one enemy at a time', healed: 'ends when healed', shielded: 'only while shielded' };
+    options.filter(option => option.on).forEach(option => summary.push(short[option.id]));
+    const said = summary.filter(Boolean).join(', ');
+    const switches = options.map(option => `<label class="sl-check"><input type="checkbox" data-sl-life="${pathAttr(at)}" data-life="option" data-option="${option.id}"${option.on ? ' checked' : ''}>${escapeHtml(option.label)}</label>`).join('');
+    return `<details class="sl-life"><summary>Options${said ? `: ${escapeHtml(said)}` : ''}</summary>
+      ${switches}
       <label class="sl-check"><input type="checkbox" data-sl-life="${pathAttr(at)}" data-life="death"${meta.removeOnSourceDeath ? ' checked' : ''}>Ends if ${escapeHtml(ctx.name)} dies</label>
       <label class="sl-extra-num">Ends when this ends on ${escapeHtml(ctx.name)}: <select class="sl-select" data-sl-life="${pathAttr(at)}" data-life="parent" aria-label="Ends with">
         <option value="">(nothing else)</option>${list.map(entry => `<option value="${escapeHtml(entry.id)}"${entry.id === parent ? ' selected' : ''}>${escapeHtml(entry.label)}</option>`).join('')}</select></label>
       <p class="sl-note">Pick a destructible defense to end this when the defense is destroyed. The other status must be on ${escapeHtml(ctx.name)}.</p>
     </details>`;
   }
-  function slAddPicker(attrs, filter) {
+  function slAddPicker(attrs, filter, label = '+ Add a line') {
     const groups = {};
-    SL.SENTENCES.filter(filter || (() => true)).forEach(sentence => { (groups[sentence.group] = groups[sentence.group] || []).push(sentence); });
-    return `<select class="sl-add" ${attrs} aria-label="Add a line"><option value="">+ Add a line</option>${Object.entries(groups).map(([group, list]) =>
+    SL.SENTENCES.filter(filter || (sentence => !sentence.triggerOnly)).forEach(sentence => { (groups[sentence.group] = groups[sentence.group] || []).push(sentence); });
+    return `<select class="sl-add" ${attrs} aria-label="${escapeHtml(label.replace(/^\+ /, ''))}"><option value="">${escapeHtml(label)}</option>${Object.entries(groups).map(([group, list]) =>
       `<optgroup label="${escapeHtml(group)}">${list.map(sentence => `<option value="${escapeHtml(sentence.id)}">${escapeHtml(sentence.label)}</option>`).join('')}</optgroup>`).join('')}</select>`;
   }
   function sentenceSection(skill, i) {
@@ -975,22 +1030,45 @@
     const passive = working.passive || {};
     const rules = Array.isArray(passive.rules) ? passive.rules : [];
     const ctx = slContext({ name: passive.name || 'passive' });
+    const lines = triggerLines(rules, ['passive', 'rules'], ctx);
+    return `<section class="sl-section"><h3>When something happens</h3>
+      ${lines ? `<ol class="sl-lines">${lines}</ol>` : '<p class="sl-empty">Nothing yet. Add what the passive does when something happens: at low health, when hit, on a kill, when the match starts…</p>'}
+      <div class="sl-tools">${slAddPicker('data-sl-add-trigger="1"', sentence => SL.canTrigger(sentence.id))}</div>
+    </section>`;
+  }
+  // Who a rule's lines call "{name}": the character for a passive or a status on themself, "the
+  // holder" for a status on someone else (an ally's shield, an enemy's mark).
+  function ruleContext(at) {
+    if (at[0] !== 'skills') return slContext({ name: (working.passive && working.passive.name) || 'passive' });
+    const skill = working.skills[at[1]] || {};
+    const status = getAt(working, at.slice(0, 4)) || {};
+    const ctx = slContext(skill);
+    return (status.scope || 'target') === 'self' ? ctx : { ...ctx, name: 'the holder' };
+  }
+  // "While it lasts, when something happens": a status's own trigger lines.
+  function statusRules(effect, at) {
+    if (!effect || effect.type !== 'apply_status' || at[0] !== 'skills') return '';
+    const rules = effect.metadata && Array.isArray(effect.metadata.rules) ? effect.metadata.rules : [];
+    const base = at.concat(['metadata', 'rules']);
+    const lines = triggerLines(rules, base, ruleContext(base.concat([0])));
+    return `<details class="sl-life sl-when"${rules.length ? ' open' : ''}><summary>While it lasts, when something happens${rules.length ? ` (${rules.length})` : ''}</summary>
+      ${lines ? `<ol class="sl-lines">${lines}</ol>` : '<p class="sl-note">For example: when the holder is hit by a Physical skill, make them invulnerable for 1 turn. Or: each turn, put a trap on a random enemy.</p>'}
+      <div class="sl-tools">${slAddPicker(`data-sl-add-trigger="${pathAttr(base)}"`, sentence => SL.canTrigger(sentence.id), '+ Add what happens')}</div>
+    </details>`;
+  }
+  function triggerLines(rules, base, ctx) {
     const V = window.CharacterRulesVocab;
-    const lines = rules.map((rule, r) => {
-      const at = ['passive', 'rules', r];
+    return rules.map((rule, r) => {
+      const at = base.concat([r]);
       const remove = `<button type="button" class="cb-link cb-danger" data-sl-remove="${pathAttr(at)}" aria-label="Remove trigger ${r + 1}">Remove</button>`;
       const found = SL.readTrigger(rule);
       if (!found) {
-        const text = V ? V.describeRule(rule, { statusName: humanId, skillName: ctx.skillName, isPassive: true }) : 'A rule.';
+        const text = V ? V.describeRule(rule, { statusName: humanId, skillName: ctx.skillName, isPassive: base[0] === 'passive' }) : 'A rule.';
         return `<li class="sl-line is-special"><span class="sl-index">${r + 1}</span><div class="sl-body"><div class="sl-special"><div class="sl-special-head"><span class="sl-tag">Rule</span></div><p class="sl-special-text">${escapeHtml(text)}</p><p class="sl-note">This one has checks or several actions. Edit it in the Rules tab.</p></div></div><span class="sl-actions">${remove}</span></li>`;
       }
       const once = `<label class="sl-check sl-invisible" title="Only the first time it happens in a match."><input type="checkbox" data-sl-trigger="${pathAttr(at)}" data-trigger-key="once" ${found.once ? 'checked' : ''}>Only once</label>`;
       return `<li class="sl-line"><span class="sl-index">${r + 1}</span><div class="sl-body"><span class="sl-sentence">${slTriggerSentence(found, at, ctx)}</span></div><span class="sl-actions">${once}${remove}</span></li>`;
     }).join('');
-    return `<section class="sl-section"><h3>When something happens</h3>
-      ${lines ? `<ol class="sl-lines">${lines}</ol>` : '<p class="sl-empty">Nothing yet. Add what the passive does when something happens: at low health, when hit, on a kill, when the match starts…</p>'}
-      <div class="sl-tools">${slAddPicker('data-sl-add-trigger="1"', sentence => SL.canTrigger(sentence.id))}</div>
-    </section>`;
   }
   function slTriggerSentence(found, at, ctx) {
     const attr = `data-sl-trigger="${pathAttr(at)}"`;
@@ -1030,7 +1108,7 @@
     const found = rule && SL.readTrigger(rule);
     if (!found) return;
     const key = target.dataset.triggerKey || target.dataset.slField;
-    const ctx = slContext({ name: (working.passive && working.passive.name) || 'passive' });
+    const ctx = ruleContext(at);
     let value = target.type === 'checkbox' ? target.checked : target.value;
     const field = SL.BY_ID[found.sentence].fields.find(entry => entry.key === key);
     if (field && (field.kind === 'skills' || field.kind === 'slots')) value = slMultiValue(field, found.values[key], target);
@@ -1516,6 +1594,15 @@
   form.addEventListener('input', event => {
     const target = event.target;
     if (target.dataset.slCard !== undefined) { cardInput(target); return; }
+    if (target.dataset.slFollow !== undefined) { followInput(target); return; }
+    if (target.dataset.slFollowAdd !== undefined) {
+      const id = target.value;
+      target.value = '';
+      const at = JSON.parse(target.dataset.slFollowAdd);
+      const effect = getAt(working, at);
+      if (id && effect && SL.addFollowUp(effect, id, slContext(working.skills[at[1]]), slStartValues(id, at[1]) || undefined)) rerenderForm();
+      return;
+    }
     if (target.dataset.slCardAdd !== undefined) {
       const id = target.value;
       target.value = '';
@@ -1617,7 +1704,9 @@
       const effect = getAt(working, JSON.parse(target.dataset.slLife));
       if (!effect || effect.type !== 'apply_status') return;
       const metadata = effect.metadata || (effect.metadata = {});
-      if (target.dataset.life === 'death') {
+      if (target.dataset.life === 'option') {
+        SL.setStatusOption(effect, target.dataset.option, target.checked);
+      } else if (target.dataset.life === 'death') {
         if (target.checked) metadata.removeOnSourceDeath = true; else delete metadata.removeOnSourceDeath;
       } else if (target.value) metadata.endsWithCasterStatusId = target.value;
       else delete metadata.endsWithCasterStatusId;
@@ -1661,7 +1750,7 @@
     if (target.dataset.slAddTrigger !== undefined) {
       const id = target.value;
       target.value = '';
-      if (id) slAddTrigger(id);
+      if (id) slAddTrigger(id, target.dataset.slAddTrigger === '1' ? undefined : JSON.parse(target.dataset.slAddTrigger));
       return;
     }
     if (target.dataset.slAdd !== undefined || target.dataset.slAddAlways !== undefined) {
@@ -1751,10 +1840,17 @@
       rerenderForm();
       return;
     }
+    const followRemove = event.target.closest('[data-sl-follow-remove]');
+    if (followRemove) {
+      const effect = getAt(working, JSON.parse(followRemove.dataset.slFollowRemove));
+      if (effect && SL.removeFollowUp(effect, Number(followRemove.dataset.follow))) rerenderForm();
+      return;
+    }
     const cardRemove = event.target.closest('[data-sl-card-remove]');
     if (cardRemove) {
       const effect = cardEffect(JSON.parse(cardRemove.dataset.slCardRemove));
-      if (effect && SL.removeCardPart(effect, Number(cardRemove.dataset.part))) rerenderForm();
+      const removeAt = JSON.parse(cardRemove.dataset.slCardRemove);
+      if (effect && SL.removeCardPart(effect, Number(cardRemove.dataset.part), cardContext(removeAt))) rerenderForm();
       return;
     }
     const settingRemove = event.target.closest('[data-sl-setting-remove]');
@@ -1888,14 +1984,19 @@
     rerenderForm();
   }
   // A new "when something happens" line on the passive.
-  function slAddTrigger(id) {
-    if (!working.passive) return;
-    const values = slStartValues(id, -1);
+  // A new "when" line on the passive, or on a status (base: the path of its rules list).
+  function slAddTrigger(id, base = ['passive', 'rules']) {
+    const owner = getAt(working, base.slice(0, -1));
+    if (!owner || typeof owner !== 'object') return;
+    const onStatus = base[0] === 'skills';
+    const values = slStartValues(id, onStatus ? base[1] : -1);
     if (!values) return;
     const helpful = ['self', 'all-allies', undefined].includes(values.who);
-    const ctx = slContext({ name: working.passive.name || 'passive' });
-    const rule = SL.createTrigger(helpful ? 'healthBelow' : 'enemySkillOnOwner', id, values, ctx);
-    (working.passive.rules = Array.isArray(working.passive.rules) ? working.passive.rules : []).push(rule);
+    const ctx = ruleContext(base.concat([0]));
+    // A status's lines start on what usually matters while it lasts: being hit, or each turn.
+    const event = onStatus ? (helpful ? 'damaged' : 'turnEnds') : (helpful ? 'healthBelow' : 'enemySkillOnOwner');
+    const rule = SL.createTrigger(event, id, values, ctx);
+    (owner.rules = Array.isArray(owner.rules) ? owner.rules : []).push(rule);
     rerenderForm();
   }
   function slClick(button) {
@@ -1924,6 +2025,8 @@
       list.splice(index, 1);
       if (at[0] === 'startStatuses' && !list.length) delete working.startStatuses;
       if (at[0] === 'passive' && at[1] === 'rules' && !list.length) delete working.passive.rules;
+      // A status's own "when" lines: an empty list goes away with the last one.
+      if (at[at.length - 2] === 'rules' && at[at.length - 3] === 'metadata' && !list.length) delete getAt(working, at.slice(0, -2)).rules;
     } else {
       const to = index + Number(button.dataset.dir);
       if (to < 0 || to >= list.length) return;

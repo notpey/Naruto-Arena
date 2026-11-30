@@ -51,6 +51,14 @@ const ACTIVE_ROSTER_IDS = [
     'kid-gaara',
     'orochimaru',
     'jiraiya-2',
+    'cursed-seal-sasuke',
+    'kimimaro',
+    'sandaime-hokage',
+    'jirobo',
+    'kidomaru',
+    'hoshigaki-kisame',
+    'shodai-hokage',
+    'cursed-seal-sasuke-lvl-2-v2',
 ];
 
 const ACTIVE_ROSTER_SET = new Set(ACTIVE_ROSTER_IDS);

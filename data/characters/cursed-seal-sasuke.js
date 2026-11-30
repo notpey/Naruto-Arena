@@ -2,189 +2,250 @@ module.exports = {
     "id": "cursed-seal-sasuke",
     "characterId": "cursed-seal-sasuke",
     "name": "Cursed Seal Sasuke",
-    "facePicture": "https://i.imgur.com/h62tBoY.png",
-    "characterdeescription": "Having gotten used to the Cursed Seal, Sasuke is able to draw Orochimaru's vile chakra through it, becoming a twisted hideous version of himself, but also getting stronger and faster. With the Cursed Seal, Sasuke's powers have exponentially increased, allowing him to pierce or trap enemies with his dark chakra.",
-    "requiredMissionId": "descent-into-darkness",
+    "facePicture": "https://i.imgur.com/qBrFz3y.png",
+    "characterdeescription": "Abandoning Konohagakure in pursuit of the power necessary to defeat his brother, Sasuke willingly embraces Orochimaru's Cursed Seal of Heaven. During his confrontation with Naruto at the Valley of the End, Sasuke awakens the full potential of his Sharingan and undergoes a monstrous transformation. Determined to sever the bonds of his past, Sasuke is willing to sacrifice everything for the strength to fulfill his ambitions.",
     "skills": [
         {
-            "id": "cursed-seal-sasuke-corrupt-chidori",
-            "name": "Corrupt Chidori",
-            "skillimage": "https://i.imgur.com/JuEWNgD.png",
-            "skilldescription": "Cursed Seal Sasuke deals 45 damage to one enemy, reducing their non-affliction damage by 20 for 2 turns.",
+            "id": "cursed-seal-sasuke-concussive-blow",
+            "name": "Concussive Blow",
+            "skillimage": "https://i.imgur.com/DE7kETq.png",
+            "skilldescription": "Sasuke strikes one enemy, dealing 20 damage and reducing the active cooldown of 'Void Sharingan' by 1 turn. This skill deals an additional 5 damage each time it is used; this effect stacks.",
             "energy": [
-                "Ninjutsu",
-                "Ninjutsu"
+                "Taijutsu"
             ],
             "target": "single-enemy",
-            "damage": 0,
-            "cooldown": 1,
+            "cooldown": 0,
             "classes": [
-                "Ninjutsu",
+                "Physical",
                 "Instant"
             ],
             "effects": [
                 {
                     "type": "damage",
-                    "amount": 45,
-                    "scope": "target"
+                    "amount": 20,
+                    "scope": "target",
+                    "metadata": {
+                        "bonusPerStatusMetadata": {
+                            "statusId": "cursed_seal_sasuke_concussive_blow_stacks",
+                            "metadataKey": "concussiveBlow",
+                            "multiplier": 5,
+                            "scope": "self"
+                        }
+                    }
                 },
                 {
                     "type": "apply_status",
-                    "statusId": "cursed_seal_sasuke_corrupt_chidori_debuff",
-                    "duration": 2,
-                    "scope": "target",
+                    "statusId": "cursed_seal_sasuke_concussive_blow_stacks",
+                    "duration": 99,
+                    "scope": "self",
                     "metadata": {
-                        "harmful": true,
-                        "nonAfflictionDamageDebuffFlat": 20,
-                        "tooltipText": "This character deals 20 less non-affliction damage."
+                        "helpful": true,
+                        "cannotBeCleansed": true,
+                        "stackMetadataKey": "concussiveBlow",
+                        "stackDelta": 1,
+                        "stackMax": 99,
+                        "tooltipTextTemplate": "Concussive Blow has been used {concussiveBlow} times: it deals 5 additional damage for each."
                     }
-                }
-            ]
-        },
-        {
-            "id": "cursed-seal-sasuke-dark-void",
-            "name": "Dark Void",
-            "skillimage": "https://i.imgur.com/ybMA3WL.png",
-            "skilldescription": "Cursed Seal Sasuke stuns one enemy for 2 turns, makes them invulnerable to harmful skills for 1 turn and invulnerable to helpful skills for 2 turns. When this skill ends, this enemy will take 55 damage. This skill will end if Cursed Seal Sasuke dies.",
-            "energy": [
-                "Ninjutsu",
-                "Ninjutsu",
-                "Random"
-            ],
-            "target": "single-enemy",
-            "damage": 0,
-            "cooldown": 5,
-            "classes": [
-                "Strategic",
-                "Ninjutsu",
-                "Instant"
-            ],
-            "effects": [
+                },
                 {
-                    "type": "apply_status",
-                    "statusId": "cursed_seal_sasuke_dark_void_stun",
-                    "duration": 2,
-                    "scope": "target",
-                    "metadata": {
-                        "harmful": true,
-                        "cannotUseSkills": true,
-                        "invulnerableToHelpfulSkills": true,
-                        "tooltipText": "This character is stunned, invulnerable to helpful skills, and will take 55 damage when this ends.",
-                        "onExpireEffects": [
+                    "type": "modify_cooldowns",
+                    "amount": -1,
+                    "operation": "add",
+                    "skillIds": [
+                        "cursed-seal-sasuke-void-sharingan"
+                    ],
+                    "scope": "self"
+                },
+                {
+                    "type": "modify_cooldowns",
+                    "amount": -1,
+                    "operation": "add",
+                    "skillIds": [
+                        "cursed-seal-sasuke-madness-descent"
+                    ],
+                    "scope": "self",
+                    "condition": {
+                        "scope": "self",
+                        "sourceCurrentHpAtMost": 50
+                    }
+                },
+                {
+                    "type": "modify_cooldowns",
+                    "amount": -1,
+                    "operation": "add",
+                    "skillIds": [
+                        "cursed-seal-sasuke-madness-descent"
+                    ],
+                    "scope": "self",
+                    "condition": {
+                        "all": [
                             {
-                                "type": "damage",
-                                "amount": 55
+                                "scope": "self",
+                                "sourceCurrentHpAtLeast": 51
+                            },
+                            {
+                                "scope": "self",
+                                "statusId": "cursed_seal_sasuke_madness_descent"
                             }
                         ]
                     }
-                },
-                {
-                    "type": "apply_status",
-                    "statusId": "cursed_seal_sasuke_dark_void_invuln_harmful",
-                    "duration": 1,
-                    "scope": "target",
-                    "metadata": {
-                        "harmful": true,
-                        "invulnerableToHarmfulEffects": true,
-                        "tooltipText": "This character is invulnerable to harmful skills.",
-                        "turnDurationAnchor": "source_turn"
-                    }
                 }
             ]
         },
         {
-            "id": "cursed-seal-sasuke-cursed-seal",
-            "name": "Cursed Seal",
-            "skillimage": "https://i.imgur.com/0Fk3SCs.png",
-            "skilldescription": "Cursed Seal Sasuke becomes invulnerable for 1 turn and takes 15 affliction damage that cannot kill him. For 1 turn, 'Corrupt Chidori' will cost 1 random energy instead and 'Dark Void' will cost 2 random energies instead. For 2 turns, Cursed Seal Sasuke will ignore healing effects.",
+            "id": "cursed-seal-sasuke-void-sharingan",
+            "name": "Void Sharingan",
+            "skillimage": "https://i.imgur.com/av2HKah.png",
+            "skilldescription": "Sasuke anticipates the movements of one enemy for 1 turn. The first harmful non-Strategic skill used by that enemy on Sasuke will be countered. If a skill is countered, 'Revenge Chidori' will cost 1 less random chakra during Sasuke's next turn.",
             "energy": [
                 "Bloodline"
             ],
-            "target": "self",
-            "damage": 0,
-            "cooldown": 2,
+            "target": "single-enemy",
+            "cooldown": 3,
             "classes": [
                 "Strategic",
-                "Instant",
-                "Affliction"
+                "Instant"
             ],
             "effects": [
                 {
                     "type": "apply_status",
-                    "statusId": "cursed_seal_sasuke_cursed_seal_floor",
+                    "statusId": "cursed_seal_sasuke_void_sharingan",
                     "duration": 1,
-                    "scope": "self",
-                    "metadata": {
-                        "helpful": true,
-                        "minimumHp": 1,
-                        "tooltipText": "This character cannot be killed."
-                    }
-                },
-                {
-                    "type": "apply_status",
-                    "statusId": "cursed_seal_sasuke_cursed_seal_invuln",
-                    "duration": 1,
-                    "scope": "self",
-                    "metadata": {
-                        "helpful": true,
-                        "invulnerable": true,
-                        "tooltipText": "This character is invulnerable."
-                    }
-                },
-                {
-                    "type": "damage",
-                    "amount": 15,
-                    "scope": "self",
-                    "metadata": {
-                        "afflictionDamage": true
-                    }
-                },
-                {
-                    "type": "apply_status",
-                    "statusId": "cursed_seal_sasuke_cursed_seal_cost",
-                    "duration": 1,
-                    "scope": "self",
-                    "metadata": {
-                        "helpful": true,
-                        "skillCostOverridesBySkillId": {
-                            "cursed-seal-sasuke-corrupt-chidori": {
-                                "energy": [
-                                    "Random"
-                                ]
-                            },
-                            "cursed-seal-sasuke-dark-void": {
-                                "energy": [
-                                    "Random",
-                                    "Random"
-                                ]
-                            }
-                        },
-                        "tooltipText": "Corrupt Chidori costs 1 random chakra and Dark Void costs 2 random chakra."
-                    }
-                },
-                {
-                    "type": "apply_status",
-                    "statusId": "cursed_seal_sasuke_cursed_seal_no_heal",
-                    "duration": 2,
-                    "scope": "self",
+                    "scope": "target",
                     "metadata": {
                         "harmful": true,
-                        "healReceivedMultiplier": 0,
-                        "tooltipText": "This character ignores healing effects."
+                        "hideTooltipFromUnitOwner": true,
+                        "turnDurationAnchor": "source_turn",
+                        "triggerOnEnemyHarmfulSkill": true,
+                        "triggerOnlyOnOwnerSkillUse": true,
+                        "triggerOnEnemyHarmfulNonStrategic": true,
+                        "counterCancelsSkill": true,
+                        "counterApplyStatusToSourceOwner": {
+                            "statusId": "cursed_seal_sasuke_chidori_discount",
+                            "duration": 1,
+                            "metadata": {
+                                "helpful": true,
+                                "randomCostReductionForSkillIds": {
+                                    "cursed-seal-sasuke-revenge-chidori": 1
+                                },
+                                "tooltipText": "Revenge Chidori costs 1 less random chakra."
+                            }
+                        },
+                        "tooltipText": "The first harmful non-Strategic skill this character uses is countered, and Revenge Chidori costs Sasuke 1 less random chakra for 1 turn."
                     }
                 }
             ]
         },
         {
-            "id": "cursed-seal-sasuke-sharingan-evasion",
-            "name": "Sharingan Evasion",
-            "skillimage": "https://i.imgur.com/gz8961h.png",
-            "skilldescription": "Cursed Seal Sasuke becomes invulnerable for 1 turn.",
+            "id": "cursed-seal-sasuke-revenge-chidori",
+            "name": "Revenge Chidori",
+            "skillimage": "https://i.imgur.com/AdSEwK2.png",
+            "skilldescription": "Channeling his chakra into his hand, Sasuke strikes one enemy, dealing 40 damage. This skill deals an additional 5 damage each time it is used; this effect stacks.",
+            "energy": [
+                "Ninjutsu",
+                "Random"
+            ],
+            "target": "single-enemy",
+            "cooldown": 2,
+            "classes": [
+                "Chakra",
+                "Instant"
+            ],
+            "effects": [
+                {
+                    "type": "damage",
+                    "amount": 40,
+                    "scope": "target",
+                    "condition": {
+                        "all": [
+                            {
+                                "scope": "self",
+                                "sourceCurrentHpAtLeast": 51
+                            },
+                            {
+                                "scope": "self",
+                                "missingStatusId": "cursed_seal_sasuke_madness_descent"
+                            }
+                        ]
+                    },
+                    "metadata": {
+                        "bonusPerStatusMetadata": {
+                            "statusId": "cursed_seal_sasuke_revenge_chidori_stacks",
+                            "metadataKey": "revengeChidori",
+                            "multiplier": 5,
+                            "scope": "self"
+                        }
+                    }
+                },
+                {
+                    "type": "damage",
+                    "amount": 40,
+                    "scope": "target",
+                    "condition": {
+                        "scope": "self",
+                        "sourceCurrentHpAtMost": 50
+                    },
+                    "metadata": {
+                        "ignoreDamageReduction": true,
+                        "bonusPerStatusMetadata": {
+                            "statusId": "cursed_seal_sasuke_revenge_chidori_stacks",
+                            "metadataKey": "revengeChidori",
+                            "multiplier": 5,
+                            "scope": "self"
+                        }
+                    }
+                },
+                {
+                    "type": "damage",
+                    "amount": 40,
+                    "scope": "target",
+                    "condition": {
+                        "all": [
+                            {
+                                "scope": "self",
+                                "sourceCurrentHpAtLeast": 51
+                            },
+                            {
+                                "scope": "self",
+                                "statusId": "cursed_seal_sasuke_madness_descent"
+                            }
+                        ]
+                    },
+                    "metadata": {
+                        "ignoreDamageReduction": true,
+                        "bonusPerStatusMetadata": {
+                            "statusId": "cursed_seal_sasuke_revenge_chidori_stacks",
+                            "metadataKey": "revengeChidori",
+                            "multiplier": 5,
+                            "scope": "self"
+                        }
+                    }
+                },
+                {
+                    "type": "apply_status",
+                    "statusId": "cursed_seal_sasuke_revenge_chidori_stacks",
+                    "duration": 99,
+                    "scope": "self",
+                    "metadata": {
+                        "helpful": true,
+                        "cannotBeCleansed": true,
+                        "stackMetadataKey": "revengeChidori",
+                        "stackDelta": 1,
+                        "stackMax": 99,
+                        "tooltipTextTemplate": "Revenge Chidori has been used {revengeChidori} times: it deals 5 additional damage for each."
+                    }
+                }
+            ]
+        },
+        {
+            "id": "cursed-seal-sasuke-madness-descent",
+            "name": "Madness Descent",
+            "skillimage": "https://i.imgur.com/GemU6ju.png",
+            "skilldescription": "Sasuke unleashes the power of his Cursed Seal, becoming invulnerable for 1 turn. During his next 2 turns, 'Cursed Seal Awakening' will be active regardless of his current health.",
             "energy": [
                 "Random"
             ],
             "target": "self",
-            "damage": 0,
             "cooldown": 4,
             "classes": [
                 "Strategic",
@@ -193,7 +254,7 @@ module.exports = {
             "effects": [
                 {
                     "type": "apply_status",
-                    "statusId": "cursed_seal_sasuke_sharingan_evasion",
+                    "statusId": "cursed_seal_sasuke_madness_descent_invulnerable",
                     "duration": 1,
                     "scope": "self",
                     "metadata": {
@@ -201,8 +262,23 @@ module.exports = {
                         "invulnerable": true,
                         "tooltipText": "This character is invulnerable."
                     }
+                },
+                {
+                    "type": "apply_status",
+                    "statusId": "cursed_seal_sasuke_madness_descent",
+                    "duration": 2,
+                    "scope": "self",
+                    "metadata": {
+                        "helpful": true,
+                        "tooltipText": "Cursed Seal Awakening is active: Revenge Chidori deals piercing damage, and Concussive Blow reduces the cooldown of Madness Descent."
+                    }
                 }
             ]
         }
-    ]
+    ],
+    "passive": {
+        "name": "Cursed Seal Awakening",
+        "icon": "https://i.imgur.com/aRk2lgu.png",
+        "description": "While Sasuke has 50 health or less, 'Revenge Chidori' will deal piercing damage instead of normal damage, and 'Concussive Blow' will additionally reduce the active cooldown of 'Madness Descent' by 1 turn."
+    }
 };

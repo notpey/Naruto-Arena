@@ -107,6 +107,11 @@ const rawCharacters = [
     require('./kurama'),
     require('./kid-gaara'),
     require('./jiraiya-2'),
+    require('./sandaime-hokage'),
+    require('./jirobo'),
+    require('./kidomaru'),
+    require('./shodai-hokage'),
+    require('./cursed-seal-sasuke-lvl-2-v2'),
 ];
 
 // Internal roster classification for team passives. This is not a display label.

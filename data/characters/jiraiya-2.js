@@ -52,7 +52,22 @@ module.exports = {
                 "Strategic",
                 "Instant"
             ],
-            "effects": []
+            "effects": [
+                {
+                    "type": "apply_status",
+                    "statusId": "jiraiya_2_summoning_toad_mouth_bind_cantprotect",
+                    "duration": 2,
+                    "scope": "all-enemy",
+                    "metadata": {
+                        "harmful": true,
+                        "turnDurationAnchor": "source_turn",
+                        "cannotReduceDamage": true,
+                        "cannotBecomeInvulnerable": true,
+                        "tooltipText": "This character cannot reduce damage or become invulnerable.",
+                        "removeOnSourceDeath": true
+                    }
+                }
+            ]
         },
         {
             "id": "jiraiya-2-major-summoning-gamabunta",
@@ -81,19 +96,6 @@ module.exports = {
                 },
                 {
                     "type": "apply_status",
-                    "statusId": "jiraiya_2_major_summoning_gamabunta_mark",
-                    "duration": 99,
-                    "scope": "target",
-                    "metadata": {
-                        "harmful": true,
-                        "turnDurationAnchor": "source_turn",
-                        "bonusDamageFromSourceSkillsFlat": 5,
-                        "bonusDamageFromSourceCharacterId": "jiraiya-2",
-                        "tooltipText": "This character takes 5 more damage from Jiraiya's skills."
-                    }
-                },
-                {
-                    "type": "apply_status",
                     "statusId": "jiraiya_2_major_summoning_gamabunta_transform",
                     "duration": 99,
                     "scope": "self",
@@ -103,6 +105,20 @@ module.exports = {
                             "jiraiya-2-major-summoning-gamabunta": "jiraiya-2-toad-oil"
                         },
                         "tooltipText": "Major Summoning: Gamabunta becomes Toad Oil."
+                    }
+                },
+                {
+                    "type": "apply_status",
+                    "statusId": "jiraiya_2_major_summoning_gamabunta_takemore",
+                    "duration": 99,
+                    "scope": "target",
+                    "metadata": {
+                        "harmful": true,
+                        "turnDurationAnchor": "source_turn",
+                        "damageTakenBonusBySkillClass": {
+                            "Affliction": 5
+                        },
+                        "tooltipText": "This character takes 5 additional damage from Affliction skills."
                     }
                 }
             ],

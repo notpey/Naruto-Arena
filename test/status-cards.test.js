@@ -33,9 +33,10 @@ test('cards: Sand Sphere reads as a status with a defense line and its other set
     const card = S.readStatusCard(sandSphere(gaara()));
     assert.equal(card.who, 'self');
     assert.equal(card.turns, 3);
-    assert.deepEqual(card.parts.map((part) => [part.sentence, part.values.amount]), [['defense', 25]]);
-    assert.deepEqual(card.settings, ['scaleFromSourceStatusMetadata', 'onEnemySkillTargetedDamageToSourceAmount',
-        'onEnemySkillTargetedDamageToSourceSkillClasses', 'onOwnerUseSkillTrigger', 'onOwnerUseSkillIdsAny']);
+    // Its retaliation ("enemies who use a skill on Gaara take 15 physical damage") and its defense read as parts.
+    assert.deepEqual(card.parts.map((part) => part.sentence), ['retaliate', 'defense']);
+    assert.equal(card.parts[1].values.amount, 25);
+    assert.deepEqual(card.settings, ['scaleFromSourceStatusMetadata', 'onOwnerUseSkillTrigger', 'onOwnerUseSkillIdsAny']);
     // Every remaining setting has a plain label in the editor's catalog.
     const settings = getBuilderCatalog(live).statusSettings;
     card.settings.forEach((key) => assert.ok(settings[key] && settings[key].label, key));
@@ -76,7 +77,8 @@ test('cards: changing one part changes only that setting, and the battle uses th
     const effect = sandSphere(character);
     const before = clone(effect);
     const skill = character.skills.find((entry) => entry.name === 'Sand Sphere');
-    assert.ok(S.writeCardPart(effect, 0, { amount: 30 }, S.contextFor(character, skill)));
+    const defense = S.readStatusCard(effect).parts.findIndex((part) => part.sentence === 'defense');
+    assert.ok(S.writeCardPart(effect, defense, { amount: 30 }, S.contextFor(character, skill)));
     assert.equal(effect.metadata.destructibleDefensePoints, 30);
     const changed = Object.keys({ ...before.metadata, ...effect.metadata })
         .filter((key) => JSON.stringify(before.metadata[key]) !== JSON.stringify(effect.metadata[key]));
@@ -109,16 +111,37 @@ test('cards: a part can be added and removed, and the description includes the c
 
     assert.ok(S.addCardPart(effect, 'reduction', ctx));
     const card = S.readStatusCard(effect);
-    assert.deepEqual(card.parts.map((part) => part.sentence), ['reduction', 'defense']);
+    assert.deepEqual(card.parts.map((part) => part.sentence), ['reduction', 'retaliate', 'defense']);
     assert.equal(effect.metadata.damageReductionFlat, 10);
-    assert.equal(S.describeCard(effect, ctx), 'Gaara gains 10 damage reduction for 3 turns. Gaara gains 25 points of destructible defense for 3 turns.');
+    assert.equal(S.describeCard(effect, ctx), 'Gaara gains 10 damage reduction for 3 turns. For 3 turns, enemies who use a skill on Gaara take 15 physical damage. ' +
+        'Gaara gains 25 points of destructible defense for 3 turns.');
     assert.match(S.describeSkill(skill, character), /Gaara gains 10 damage reduction for 3 turns\./);
 
     assert.ok(S.removeCardPart(effect, 0));
     assert.equal(effect.metadata.damageReductionFlat, undefined);
-    assert.deepEqual(S.readStatusCard(effect).parts.map((part) => part.sentence), ['defense']);
+    assert.deepEqual(S.readStatusCard(effect).parts.map((part) => part.sentence), ['retaliate', 'defense']);
     const problems = checkCharacter(character, { catalog: getBuilderCatalog(live), roster: live }).filter((issue) => issue.level === 'error');
     assert.deepEqual(problems, []);
+});
+
+test('cards: a plain status line grows into a card, and its own tooltip follows its parts', () => {
+    const character = gaara();
+    const ctx = { ...S.contextFor(character), newStatusId: (id) => `test_${id}` };
+    const effect = S.BY_ID.defense.create({ ...S.defaults('defense'), who: 'self', amount: 20, turns: 2 }, ctx);
+    assert.ok(S.readEffect(effect), 'starts as one plain line');
+    assert.ok(S.addCardPart(effect, 'reduction', ctx));
+    assert.equal(S.readEffect(effect), null, 'now a card');
+    assert.deepEqual(S.readStatusCard(effect).parts.map((part) => part.sentence), ['reduction', 'defense']);
+    assert.match(effect.metadata.tooltipText, /destructible defense/);
+    assert.match(effect.metadata.tooltipText, /reduc/i);
+    assert.ok(S.removeCardPart(effect, 0, ctx));
+    assert.ok(S.readEffect(effect), 'back to one plain line');
+    assert.doesNotMatch(effect.metadata.tooltipText, /reduc/i);
+
+    // A reworded tooltip is never rewritten.
+    effect.metadata.tooltipText = 'Sand armour.';
+    assert.ok(S.addCardPart(effect, 'reduction', ctx));
+    assert.equal(effect.metadata.tooltipText, 'Sand armour.');
 });
 
 test('cards: lines name characters by their given name', () => {
@@ -126,4 +149,8 @@ test('cards: lines name characters by their given name', () => {
     assert.equal(S.contextFor({ name: 'Hatake Kakashi (S)' }).name, 'Kakashi');
     assert.equal(S.contextFor({ name: 'Uzumaki Naruto' }).name, 'Naruto');
     assert.equal(S.contextFor({ name: 'Sasori of the Red Sand' }).name, 'Sasori');
+    assert.equal(S.contextFor({ name: 'Cursed Seal Sasuke Lv. 2' }).name, 'Sasuke');
+    assert.equal(S.contextFor({ name: 'Sandaime Hokage' }).name, 'Sandaime');
+    assert.equal(S.contextFor({ name: 'Kisame Body Double' }).name, 'Kisame');
+    assert.equal(S.contextFor({ name: 'Zōri & Waraji' }).name, 'Zōri & Waraji');
 });

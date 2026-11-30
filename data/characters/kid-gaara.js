@@ -103,6 +103,18 @@ module.exports = {
                     "metadata": {
                         "afflictionDamage": true
                     }
+                },
+                {
+                    "type": "damage",
+                    "amount": 10,
+                    "scope": "target",
+                    "condition": {
+                        "scope": "target",
+                        "statusId": "kid_gaara_controlled_sand_binding_stun"
+                    },
+                    "metadata": {
+                        "afflictionDamage": true
+                    }
                 }
             ],
             "ignoreInvulnerability": true

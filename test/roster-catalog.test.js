@@ -55,6 +55,14 @@ test('arc sorting changes display order without changing canonical roster indice
         ['kid-gaara', 'Kid Gaara'],
         ['orochimaru', 'Orochimaru'],
         ['jiraiya-2', 'Jiraiya'],
+        ['cursed-seal-sasuke', 'Cursed Seal Sasuke'],
+        ['kimimaro', 'Kimimaro'],
+        ['sandaime-hokage', 'Sandaime Hokage'],
+        ['jirobo', 'Jirōbō'],
+        ['kidomaru', 'Kidōmaru'],
+        ['hoshigaki-kisame', 'Hoshigaki Kisame'],
+        ['shodai-hokage', 'Shodai Hokage'],
+        ['cursed-seal-sasuke-lvl-2-v2', 'Cursed Seal Sasuke Lv. 2'],
     ]);
     const roster = ACTIVE_ROSTER_IDS.toReversed().map((characterId) => ({
         characterId,
@@ -76,7 +84,8 @@ test('arc sorting changes display order without changing canonical roster indice
         'dosu-kinuta', 'tsuchi-kin', 'zaku-abumi', 'akimichi-chouji', 'nara-shikamaru', 'tsurugi-misumi', 'shiore-orochimaru', 'baki', 'gekko-hayate', 'mitarashi-anko',
         'young-kakashi', 'uchiha-obito', 'nohara-rin', 'namikaze-minato',
         // Characters without a fixed arc (made in the Character Editor) follow, by name.
-        'jiraiya-2', 'kid-gaara', 'kurama', 'orochimaru', 'pakkun', 'rehabilitated-gaara', 'shizune', 'tayuya', 'tsunade',
+        'cursed-seal-sasuke', 'cursed-seal-sasuke-lvl-2-v2', 'hoshigaki-kisame', 'jiraiya-2', 'jirobo', 'kid-gaara', 'kidomaru', 'kimimaro',
+        'kurama', 'orochimaru', 'pakkun', 'rehabilitated-gaara', 'sandaime-hokage', 'shizune', 'shodai-hokage', 'tayuya', 'tsunade',
     ]);
     assert.deepEqual(catalog.filterRosterIndices(roster, { arc: 'kakashi-gaiden' })
         .map((index) => roster[index].characterId), ['young-kakashi', 'uchiha-obito', 'nohara-rin', 'namikaze-minato']);
@@ -116,7 +125,8 @@ test('roster order preserves team groups as new mission rewards are added', () =
         'hatake-kakashi',
         'demon-brothers', 'haku', 'momochi-zabuza', 'gato', 'zori-and-waraji',
         'sarutobi-hiruzen',
-        'jiraiya-2', 'kid-gaara', 'kurama', 'orochimaru', 'pakkun', 'rehabilitated-gaara', 'shizune', 'tayuya', 'tsunade',
+        'cursed-seal-sasuke', 'cursed-seal-sasuke-lvl-2-v2', 'hoshigaki-kisame', 'jiraiya-2', 'jirobo', 'kid-gaara', 'kidomaru', 'kimimaro',
+        'kurama', 'orochimaru', 'pakkun', 'rehabilitated-gaara', 'sandaime-hokage', 'shizune', 'shodai-hokage', 'tayuya', 'tsunade',
     ]);
     assert.equal(new Set(order).size, ACTIVE_ROSTER_IDS.length, 'every active character has a roster position');
 

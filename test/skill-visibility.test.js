@@ -20,6 +20,8 @@ test('skill previews leave out alternate forms that share a shown skill\'s name'
         'haku': ['Flying Needles of Death', 'Acupuncture'],
         'oboro': ['Exploding Kunais'],
         'pakkun': ['Aggressive Genjutsu Dispel', 'Supersoft Paw'],
+        'cursed-seal-sasuke-lvl-2-v2': ['Corrupted Sharingan', 'Corrupted Sharingan'],
+        'shodai-hokage': ['Tree Wave Destruction'],
     });
 });
 

@@ -630,6 +630,10 @@ const isStatusActiveForMetadata = (status, ownerUnit = null) => {
     if (metadata.activeOnlyWithDestructibleDefense && !(Number(metadata.destructibleDefensePoints) > 0)) {
         return false;
     }
+    // Works only while its holder has any destructible defense, from any status.
+    if (ownerUnit && metadata.activeOnlyWhileOwnerHasDestructibleDefense && !(sumDestructibleDefense(ownerUnit) > 0)) {
+        return false;
+    }
     if (ownerUnit) {
         const currentHp = Math.max(0, Number(ownerUnit?.hp) || 0);
         const hpAtLeast = Number(metadata?.activeWhileOwnerCurrentHpAtLeast);
@@ -920,6 +924,19 @@ const isUnitInvulnerableForSkill = (unit, skillClasses = [], { afflictionDamage 
     return false;
 };
 
+// Sealed off ("Dark Void"): while it has a status with invulnerableToAllButSkillIds, other characters
+// can't target or reach it with any skill except the listed ones, even skills that ignore
+// invulnerability. Its own skills on itself are unaffected.
+const isUnitSealedFromSkill = (unit, skillId, actorUnit = null) => {
+    if (!unit || unit === actorUnit) return false;
+    const statuses = Array.isArray(unit?.state?.statuses) ? unit.state.statuses : [];
+    return statuses.some((status) => {
+        if ((Number(status?.remainingTurns) || 0) <= 0) return false;
+        const allowed = status?.metadata?.invulnerableToAllButSkillIds;
+        return Array.isArray(allowed) && !allowed.includes(skillId);
+    });
+};
+
 // ignoreInvulnerabilityAtStacks: { statusId, metadataKey, value } ignores invulnerability only while
 // the user has at least that many stacks (Kurama's Bijuu Dama at 2+ Calamity of the Nine-Tails).
 const hasSkillInvulnerabilityStacks = (skill, actorUnit) => {
@@ -1164,6 +1181,7 @@ const computeTargetOptions = ({ match, actingUsername, actorSlot, skillIndex, ch
             .map((unit, slot) => ({ unit, slot }))
             .filter(({ unit, slot }) => {
                 if (!aliveFilter(unit)) return false;
+                if (isUnitSealedFromSkill(unit, effectiveSkill?.id || null, actorUnit)) return false;
                 if (
                     enemyTargeting &&
                     isUnitInvulnerableForSkill(unit, skillClasses) &&
@@ -5025,6 +5043,13 @@ const applyHealToUnitCore = (unit, rawAmount, { excludeStatusId = '' } = {}) => 
     const bonus = baseHeal > 0
         ? Math.max(0, totals.healReceivedBonusFlat - excludedBonus) : 0;
     const heal = roundHpAmount((baseHeal + bonus) * Math.max(0, Number(totals.healReceivedMultiplier) || 0));
+    // A bleed ends when its holder is healed, even by a heal that doesn't remove afflictions.
+    if (heal > 0) {
+        (Array.isArray(targetState.statuses) ? targetState.statuses : [])
+            .filter((status) => status?.metadata?.endsWhenHealed === true && (Number(status?.remainingTurns) || 0) > 0)
+            .map((status) => status.id)
+            .forEach((statusId) => consumeStatus(targetState, statusId));
+    }
     const before = Number(unit.hp) || 0;
     const cap = Math.max(0, Number(unit?.hpCap) || DEFAULT_HP);
     unit.hp = Math.min(cap, before + heal);
@@ -6528,7 +6553,8 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
         const opponentUsername = opponentEntry?.username;
         const actorAllies = (match.board?.[actingUsername] || [])
             .map((unit, slot) => ({ username: actingUsername, slot, unit }))
-            .filter((entry) => entry.unit && entry.unit.alive !== false && !isUnitBanished(entry.unit));
+            .filter((entry) => entry.unit && entry.unit.alive !== false && !isUnitBanished(entry.unit))
+            .filter((entry) => !isUnitSealedFromSkill(entry.unit, skill?.id || null, actorUnit));
         const areaGuardSlots = String(skill?.target || '').trim().toLowerCase() === 'all-enemy'
             ? getAreaSkillGuardSlots(match.board?.[opponentUsername] || []) : null;
         const opponentUnits = (match.board?.[opponentUsername] || [])
@@ -6547,6 +6573,7 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                 if (!doesUnitSatisfySkillTargetCondition(
                     entry.unit, skill, actingUsername, actorSlot, actorState
                 )) return false;
+                if (isUnitSealedFromSkill(entry.unit, skill?.id || null, actorUnit)) return false;
                 return (
                     bypassEnemyInvulnerability ||
                     canActorIgnoreTargetInvulnerabilityBySourceMark({
@@ -6599,6 +6626,7 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
             })
             .filter((entry) => {
                 if (!entry?.unit || entry.unit.alive === false) return false;
+                if (isUnitSealedFromSkill(entry.unit, skill?.id || null, actorUnit)) return false;
                 const isEnemyTarget = entry.username !== actingUsername;
                 if (!isEnemyTarget) return true;
                 if (
@@ -6613,6 +6641,7 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                 if (!doesUnitSatisfySkillTargetCondition(
                     entry.unit, skill, actingUsername, actorSlot, actorState
                 )) return false;
+                if (isUnitSealedFromSkill(entry.unit, skill?.id || null, actorUnit)) return false;
                 return (
                     bypassEnemyInvulnerability ||
                     canActorIgnoreTargetInvulnerabilityBySourceMark({
@@ -9739,6 +9768,8 @@ const tickStatusesAtTurnEnd = ({ match, endingUsername }) => {
                         ? status?.sourceUsername === endingUsername
                         : username === endingUsername;
                 if (!shouldTrigger) return;
+                // "Allies who have any destructible defense heal 5 each turn": nothing this turn without it.
+                if (status?.metadata?.activeOnlyWhileOwnerHasDestructibleDefense && !(sumDestructibleDefense(unit) > 0)) return;
                 const growPerTurn = Array.isArray(status?.metadata?.growPerTurn)
                     ? status.metadata.growPerTurn
                     : [];
@@ -10625,6 +10656,15 @@ const tickStatusesAtTurnEnd = ({ match, endingUsername }) => {
             });
             if (pendingExpireStatuses.length > 0) {
                 actorState.statuses.push(...pendingExpireStatuses);
+                // Statuses a status leaves behind when it ends ("the following turn, Kimimaro
+                // becomes invulnerable") were placed on a holding list; now that they are on the
+                // character, they count as becoming invulnerable or freezing cooldowns.
+                pendingExpireStatuses.forEach((placed) => {
+                    const args = { targetState: actorState, statusId: placed?.id, metadata: placed?.metadata,
+                        sourceUsername: placed?.sourceUsername, sourceSlot: placed?.sourceSlot };
+                    noteInvulnerabilityGained(args);
+                    noteCooldownsFrozen(args);
+                });
             }
             refreshDerivedStatusTooltips(actorState);
         });
@@ -11046,10 +11086,23 @@ const applyTriggeredEffectsFromStatus = ({
             const statusMetadataKey = effect?.metadata?.bonusFromStatusMetadataKey;
             const statusBonus = statusMetadataKey
                 ? Math.max(0, Number(status?.metadata?.[statusMetadataKey]) || 0) : 0;
-            const amount = Math.max(0, Number(effect?.amount) || 0) + bonus + statusBonus;
-            if (amount <= 0) return;
+            let amount = Math.max(0, Number(effect?.amount) || 0) + bonus + statusBonus;
             const sourceUsername = status?.sourceUsername || null;
             const sourceSlot = Number.isInteger(status?.sourceSlot) ? status.sourceSlot : null;
+            // A line that waits ("the following turn, deal 30 damage") opts in to the user's damage
+            // bonuses and penalties as they stand when it lands, like the same line used now.
+            if (effect?.metadata?.sourceDamageBonuses === true && match && sourceUsername && Number.isInteger(sourceSlot)) {
+                const bonusUnit = match.board?.[sourceUsername]?.[sourceSlot];
+                if (bonusUnit && bonusUnit.alive !== false) {
+                    const change = resolveEffectDamageAmount({
+                        effect: { type: 'damage', amount: 0, metadata: { afflictionDamage: Boolean(effect?.metadata?.afflictionDamage) } },
+                        actorState: ensureUnitStateShape(bonusUnit), actorUnit: bonusUnit, targetState, targetUnit,
+                        skillClasses: withEffectDamageType(Array.isArray(effect?.metadata?.skillClasses) ? effect.metadata.skillClasses : [], effect),
+                    });
+                    amount = Math.max(0, amount + change);
+                }
+            }
+            if (amount <= 0) return;
             const sourceUnit =
                 isHealthStealDamage &&
                 match &&
