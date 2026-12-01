@@ -63,6 +63,8 @@ test('arc sorting changes display order without changing canonical roster indice
         ['hoshigaki-kisame', 'Hoshigaki Kisame'],
         ['shodai-hokage', 'Shodai Hokage'],
         ['cursed-seal-sasuke-lvl-2-v2', 'Cursed Seal Sasuke Lv. 2'],
+        ['maito-gai', 'Maito Gai'],
+        ['uchiha-itachi', 'Uchiha Itachi'],
     ]);
     const roster = ACTIVE_ROSTER_IDS.toReversed().map((characterId) => ({
         characterId,
@@ -85,7 +87,8 @@ test('arc sorting changes display order without changing canonical roster indice
         'young-kakashi', 'uchiha-obito', 'nohara-rin', 'namikaze-minato',
         // Characters without a fixed arc (made in the Character Editor) follow, by name.
         'cursed-seal-sasuke', 'cursed-seal-sasuke-lvl-2-v2', 'hoshigaki-kisame', 'jiraiya-2', 'jirobo', 'kid-gaara', 'kidomaru', 'kimimaro',
-        'kurama', 'orochimaru', 'pakkun', 'rehabilitated-gaara', 'sandaime-hokage', 'shizune', 'shodai-hokage', 'tayuya', 'tsunade',
+        'kurama', 'maito-gai', 'orochimaru', 'pakkun', 'rehabilitated-gaara', 'sandaime-hokage', 'shizune', 'shodai-hokage', 'tayuya', 'tsunade',
+        'uchiha-itachi',
     ]);
     assert.deepEqual(catalog.filterRosterIndices(roster, { arc: 'kakashi-gaiden' })
         .map((index) => roster[index].characterId), ['young-kakashi', 'uchiha-obito', 'nohara-rin', 'namikaze-minato']);
@@ -126,7 +129,8 @@ test('roster order preserves team groups as new mission rewards are added', () =
         'demon-brothers', 'haku', 'momochi-zabuza', 'gato', 'zori-and-waraji',
         'sarutobi-hiruzen',
         'cursed-seal-sasuke', 'cursed-seal-sasuke-lvl-2-v2', 'hoshigaki-kisame', 'jiraiya-2', 'jirobo', 'kid-gaara', 'kidomaru', 'kimimaro',
-        'kurama', 'orochimaru', 'pakkun', 'rehabilitated-gaara', 'sandaime-hokage', 'shizune', 'shodai-hokage', 'tayuya', 'tsunade',
+        'kurama', 'maito-gai', 'orochimaru', 'pakkun', 'rehabilitated-gaara', 'sandaime-hokage', 'shizune', 'shodai-hokage', 'tayuya', 'tsunade',
+        'uchiha-itachi',
     ]);
     assert.equal(new Set(order).size, ACTIVE_ROSTER_IDS.length, 'every active character has a roster position');
 

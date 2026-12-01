@@ -3526,5 +3526,17 @@
   "https://i.imgur.com/GCECuAB.png": {
     "local": "/assets/characters/GCECuAB.png",
     "sha256": "839eb7c50cdd4ef21d94815c7b88821bae64b660622affc8bf62cd96c690e35a"
+  },
+  "https://i.imgur.com/yryJnLl.png": {
+    "local": "/assets/characters/yryJnLl.png",
+    "sha256": "deb931d3186cc3f51c2ae287351f21fdf92934d60f0e07e812d6987346005e33"
+  },
+  "https://i.imgur.com/q0tWlyx.png": {
+    "local": "/assets/characters/q0tWlyx.png",
+    "sha256": "688a79d3e77a9c64139371c5e47d4422cab02a5fb28c9a18d3de654cdfb012ef"
+  },
+  "https://i.imgur.com/r4yUZlh.png": {
+    "local": "/assets/characters/r4yUZlh.png",
+    "sha256": "91893f53df4015757d9561eb00af85d381868fdaa8ebf4b430f89b7315505985"
   }
 }

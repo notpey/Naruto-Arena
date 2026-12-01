@@ -4,20 +4,18 @@ module.exports = {
     "name": "Maito Gai",
     "facePicture": "https://i.imgur.com/Kimqis6.png",
     "characterdeescription": "The squad leader of Team Gai, and father-like figure to Lee, Gai is a passionate man that's always there for those who need him. In combat, Gai's taijutsu has no equal, being able to open the Eight Gates and pound away at all threats.",
-    "requiredMissionId": "team-9-the-best-taijutsu-team",
     "skills": [
         {
             "id": "maito-gai-leaf-whirlwind",
             "name": "Leaf Whirlwind",
             "skillimage": "https://i.imgur.com/5bcxm2m.png",
-            "skilldescription": "Maito Gai deals 30 damage to one enemy. During 'Sixth Gate Opening', this skill will be improved and deal 60 piercing damage that ignores invulnerability.",
+            "skilldescription": "Gai deals 30 physical damage to one enemy. For 1 turn, the first enemy to use a physical skill on Gai will take 20 physical damage, and refresh this effect. This skill cannot stack.",
             "energy": [
                 "Taijutsu",
                 "Random"
             ],
             "target": "single-enemy",
-            "damage": 0,
-            "cooldown": 0,
+            "cooldown": 1,
             "classes": [
                 "Physical",
                 "Instant"
@@ -27,48 +25,58 @@ module.exports = {
                     "type": "damage",
                     "amount": 30,
                     "scope": "target"
+                },
+                {
+                    "type": "apply_status",
+                    "statusId": "maito_gai_leaf_whirlwind_retaliate",
+                    "duration": 1,
+                    "scope": "self",
+                    "metadata": {
+                        "helpful": true,
+                        "tooltipText": "Enemies who use a Physical skill on this character take 20 damage.",
+                        "onEnemySkillTargetedDamageToSourceAmount": 20,
+                        "onEnemySkillTargetedSkillClassesAny": [
+                            "Physical"
+                        ]
+                    }
                 }
             ]
         },
         {
-            "id": "maito-gai-sixth-gate-opening",
-            "name": "Sixth Gate Opening",
-            "skillimage": "https://i.imgur.com/Lf75g0n.png",
-            "skilldescription": "Maito Gai takes 30 affliction damage. This effect cannot kill Maito Gai. The following 2 turns, 'Leaf Whirlwind' will deal 60 piercing damage that ignores invulnerability. During this time, Maito Gai is invulnerable.",
+            "id": "maito-gai-summon-ningame",
+            "name": "Summon: Ningame",
+            "skillimage": "https://i.imgur.com/yryJnLl.png",
+            "skilldescription": "For 2 turns, an ally's skills will cost 1 less taijutsu chakra. Gai also gains 20 permanent destructible defense.",
             "energy": [
-                "Taijutsu"
+                "Ninjutsu"
             ],
-            "target": "self",
-            "damage": 0,
-            "cooldown": 4,
+            "target": "single-ally",
+            "cooldown": 3,
             "classes": [
                 "Strategic",
-                "Instant",
-                "Affliction"
+                "Instant"
             ],
             "effects": [
                 {
                     "type": "apply_status",
-                    "statusId": "gai_sixth_gate",
+                    "statusId": "maito_gai_summon_ningame_costless",
                     "duration": 2,
-                    "scope": "self",
+                    "scope": "target",
                     "metadata": {
                         "helpful": true,
-                        "invulnerable": true,
-                        "minimumHpFromSelfSkillDamage": 1,
-                        "skillReplacements": {
-                            "maito-gai-leaf-whirlwind": "maito-gai-leaf-whirlwind-empowered",
-                            "maito-gai-counter-punch": "maito-gai-morning-peacock-feint"
-                        },
-                        "tooltipText": "Maito Gai is invulnerable. Leaf Whirlwind is empowered and Counter Punch becomes Morning Peacock Feint."
+                        "tooltipText": "This character's skills cost 1 less Taijutsu chakra.",
+                        "taijutsuCostReduction": 1
                     }
                 },
                 {
-                    "type": "damage",
-                    "amount": 30,
+                    "type": "apply_status",
+                    "statusId": "maito_gai_summon_ningame_defense",
+                    "duration": 99,
                     "scope": "self",
                     "metadata": {
-                        "afflictionDamage": true
+                        "helpful": true,
+                        "destructibleDefensePoints": 20,
+                        "tooltipText": "This character has 20 destructible defense."
                     }
                 }
             ]
@@ -76,39 +84,37 @@ module.exports = {
         {
             "id": "maito-gai-counter-punch",
             "name": "Counter Punch",
-            "skillimage": "https://i.imgur.com/WN5AnD8.png",
-            "skilldescription": "Maito Gai targets one enemy. If this enemy uses a new harmful skill the following turn, they will take 30 damage. This skill is invisible.",
+            "skillimage": "https://i.imgur.com/r4yUZlh.png",
+            "skilldescription": "Gai targets all enemies for 1 turn. Any enemy who uses a physical skill this turn will take 20 physical damage, and refresh this effect on them. This skill cannot stack.",
             "energy": [
                 "Taijutsu"
             ],
-            "target": "single-enemy",
-            "damage": 0,
+            "target": "all-enemy",
             "cooldown": 2,
             "classes": [
                 "Strategic",
-                "Physical",
+                "Physical*",
                 "Instant"
             ],
             "effects": [
                 {
                     "type": "apply_status",
-                    "statusId": "gai_counter_punch_mark",
+                    "statusId": "maito_gai_counter_punch_trap",
                     "duration": 1,
                     "scope": "target",
                     "metadata": {
                         "harmful": true,
                         "hideTooltipFromUnitOwner": true,
-                        "onOwnerUseSkillTrigger": true,
-                        "onOwnerUseSkillHarmfulOnly": true,
-                        "onOwnerUseSkillEffects": [
-                            {
-                                "type": "damage",
-                                "amount": 30,
-                                "scope": "self"
-                            }
+                        "turnDurationAnchor": "source_turn",
+                        "triggerOnEnemyHarmfulSkill": true,
+                        "triggerOnlyOnOwnerSkillUse": true,
+                        "counterDamageAttributedToStatusSource": true,
+                        "counterCancelsSkill": false,
+                        "triggerOnEnemyHarmfulSkillClassesAny": [
+                            "Physical"
                         ],
-                        "tooltipText": "If this character uses a new harmful skill, they will take 30 damage.",
-                        "turnDurationAnchor": "source_turn"
+                        "counterDamage": 20,
+                        "tooltipText": "If this character uses a harmful Physical skill, it still works and they take 20 damage."
                     }
                 }
             ]
@@ -117,12 +123,11 @@ module.exports = {
             "id": "maito-gai-gai-dodge",
             "name": "Gai Dodge",
             "skillimage": "https://i.imgur.com/GtBoCxV.png",
-            "skilldescription": "Maito Gai becomes invulnerable for 1 turn.",
+            "skilldescription": "Gai becomes invulnerable for 1 turn.",
             "energy": [
                 "Random"
             ],
             "target": "self",
-            "damage": 0,
             "cooldown": 4,
             "classes": [
                 "Strategic",
@@ -131,80 +136,21 @@ module.exports = {
             "effects": [
                 {
                     "type": "apply_status",
-                    "statusId": "invulnerable",
+                    "statusId": "maito_gai_gai_dodge_invulnerable",
                     "duration": 1,
                     "scope": "self",
                     "metadata": {
+                        "helpful": true,
                         "invulnerable": true,
                         "tooltipText": "This character is invulnerable."
                     }
                 }
             ]
-        },
-        {
-            "id": "maito-gai-leaf-whirlwind-empowered",
-            "name": "Leaf Whirlwind",
-            "hiddenFromSelectionViewer": true,
-            "skillimage": "deadcharacter.png",
-            "skilldescription": "Maito Gai deals 60 piercing damage to one enemy that ignores invulnerability.",
-            "energy": [
-                "Taijutsu",
-                "Random"
-            ],
-            "target": "single-enemy",
-            "damage": 0,
-            "cooldown": 0,
-            "ignoreInvulnerability": true,
-            "classes": [
-                "Physical",
-                "Instant"
-            ],
-            "effects": [
-                {
-                    "type": "damage",
-                    "amount": 60,
-                    "scope": "target",
-                    "metadata": {
-                        "ignoreDamageReduction": true
-                    }
-                }
-            ]
-        },
-        {
-            "id": "maito-gai-morning-peacock-feint",
-            "name": "Morning Peacock Feint",
-            "hiddenFromSelectionViewer": true,
-            "skillimage": "deadcharacter.png",
-            "skilldescription": "Maito Gai targets himself or one ally. The following turn, the first harmful non-mental skill used on that target will be countered and the attacker will take 30 piercing damage. This skill is invisible.",
-            "energy": [
-                "Taijutsu"
-            ],
-            "target": "self-or-single-ally",
-            "damage": 0,
-            "cooldown": 1,
-            "classes": [
-                "Strategic",
-                "Physical",
-                "Instant"
-            ],
-            "effects": [
-                {
-                    "type": "apply_status",
-                    "statusId": "gai_morning_peacock_feint",
-                    "duration": 1,
-                    "scope": "target",
-                    "metadata": {
-                        "helpful": true,
-                        "hideTooltipFromEnemy": true,
-                        "triggerOnEnemyHarmfulNonMental": true,
-                        "counterCancelsSkill": true,
-                        "counterDamage": 30,
-                        "counterDamageIgnoresReduction": true,
-                        "counterDamageIgnoresDestructibleDefense": true,
-                        "tooltipText": "The first harmful non-mental skill used on this character will be countered and the attacker will take 30 piercing damage."
-                    }
-                }
-            ]
         }
-    ]
+    ],
+    "passive": {
+        "name": "Meaningful Validation",
+        "icon": "https://i.imgur.com/q0tWlyx.png",
+        "description": "Gai's allies deal 5 extra physical damage."
+    }
 };

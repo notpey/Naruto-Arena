@@ -41,8 +41,10 @@ module.exports = {
                     "metadata": {
                         "harmful": true,
                         "turnDurationAnchor": "source_turn",
-                        "randomCostIncrease": 1,
-                        "tooltipText": "This character's skills cost 1 additional random chakra."
+                        "tooltipText": "This character's Physical skills cost 1 additional random chakra.",
+                        "randomCostIncreaseForSkillClasses": {
+                            "Physical": 1
+                        }
                     }
                 },
                 {

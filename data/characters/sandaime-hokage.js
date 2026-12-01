@@ -217,7 +217,7 @@ module.exports = {
                         "cannotBeCleansed": true,
                         "cannotBeRemoved": true,
                         "minimumHp": 1,
-                        "tooltipText": "Enma Assist: the first time a blow would kill this character, they stay at 1 health (below 2) and heal 19, back to 20.",
+                        "tooltipText": "Enma Assist: the first time a blow would kill this character, they heal back to 20.",
                         "rules": [
                             {
                                 "when": {

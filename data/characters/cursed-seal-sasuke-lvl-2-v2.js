@@ -100,7 +100,7 @@ module.exports = {
             "id": "cursed-seal-sasuke-lvl-2-v2-dark-void",
             "name": "Dark Void",
             "skillimage": "https://i.imgur.com/AGwobb4.png",
-            "skilldescription": "Sasuke isolates himself and an enemy in corrupted chakra, making them invulnerable to all other skills (including those that ignore invulnerability) for 2 turns, except for Corrupted Chidori. During this time, the enemy is stunned and Sasuke gains 1 chakra each turn. When this skill ends, the target takes 45 piercing chakra damage.",
+            "skilldescription": "Sasuke isolates himself and an enemy in corrupted chakra, making them invulnerable to all other skills (including those that ignore invulnerability) for 2 turns, except for Corrupted Chidori. During this time, the enemy is stunned and Sasuke gains 1 chakra each turn. On the second turn, the target takes 45 piercing chakra damage.",
             "energy": [
                 "Bloodline",
                 "Bloodline",
@@ -173,7 +173,7 @@ module.exports = {
                 {
                     "type": "apply_status",
                     "statusId": "cursed_seal_sasuke_lvl_2_v2_dark_void_later",
-                    "duration": 2,
+                    "duration": 1,
                     "scope": "target",
                     "metadata": {
                         "harmful": true,
@@ -244,9 +244,7 @@ module.exports = {
             "skillimage": "https://i.imgur.com/dtJ7jYT.png",
             "skilldescription": "Sasuke can use this skill 3 times. First use: his skills cost 1 less random chakra. Second use: Sasuke gains a chakra. Third use: Corrupted Chidori deals 10 more damage and fully stuns the target.",
             "energy": [
-                "Ninjutsu",
-                "Ninjutsu",
-                "Random"
+                "Bloodline"
             ],
             "target": "self",
             "cooldown": 2,
@@ -283,9 +281,7 @@ module.exports = {
             "skillimage": "https://i.imgur.com/dtJ7jYT.png",
             "skilldescription": "Sasuke can use this skill 3 times. First use: his skills cost 1 less random chakra. Second use: Sasuke gains a chakra. Third use: Corrupted Chidori deals 10 more damage and fully stuns the target.",
             "energy": [
-                "Ninjutsu",
-                "Ninjutsu",
-                "Random"
+                "Bloodline"
             ],
             "target": "self",
             "cooldown": 2,

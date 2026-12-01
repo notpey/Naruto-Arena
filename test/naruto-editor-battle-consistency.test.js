@@ -218,6 +218,10 @@ const collectCharacterSkillReferences = () => {
     return { skillIds, referencedSkillIds };
 };
 
+// Tooltips an admin deliberately worded as an outcome rather than the raw numbers.
+// Enma Assist: "heal back to 20" is the result of its 1-health floor plus the 19 heal below 2 health.
+const OUTCOME_WORDED_TOOLTIPS = new Set(['sandaime-hokage:sandaime-hokage-summoning-enma:sandaime_hokage_enma_assist']);
+
 const collectTooltipNumericOmissions = () => {
     const omissions = [];
     const walk = (value, onTooltipEffect, path = '') => {
@@ -265,8 +269,9 @@ const collectTooltipNumericOmissions = () => {
                 const missingNumbers = collectPositiveNumericValues(effect).filter(
                     (value) => !displayedNumbers.has(value)
                 );
-                if (missingNumbers.length > 0) {
-                    omissions.push(`${character.characterId || character.name}:${skill.id}:${effect.statusId || effect.type}`);
+                const key = `${character.characterId || character.name}:${skill.id}:${effect.statusId || effect.type}`;
+                if (missingNumbers.length > 0 && !OUTCOME_WORDED_TOOLTIPS.has(key)) {
+                    omissions.push(key);
                 }
             });
         });

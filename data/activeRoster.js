@@ -59,6 +59,8 @@ const ACTIVE_ROSTER_IDS = [
     'hoshigaki-kisame',
     'shodai-hokage',
     'cursed-seal-sasuke-lvl-2-v2',
+    'maito-gai',
+    'uchiha-itachi',
 ];
 
 const ACTIVE_ROSTER_SET = new Set(ACTIVE_ROSTER_IDS);

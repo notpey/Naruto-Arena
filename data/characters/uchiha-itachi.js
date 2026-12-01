@@ -4,156 +4,105 @@ module.exports = {
     "name": "Uchiha Itachi",
     "facePicture": "https://i.imgur.com/KOjV2Qf.png",
     "characterdeescription": "The only other surviving Uchiha, Itachi is a master of doujutsu, an S-Rank missing nin, and a member of Akatsuki, having been partnered with Hoshigaki Kisame. Despite being powerful, Itachi is slowly going blind, making his abilities weaker, but when Itachi activates his Sharingan he becomes an unstoppable force of pure power.",
-    "requiredMissionId": "s-rank-criminal-itachi",
     "skills": [
         {
-            "id": "uchiha-itachi-mangekyou-sharingan",
-            "name": "Mangekyou Sharingan",
+            "id": "uchiha-itachi-mangekyo-sharingan",
+            "name": "Mangekyo Sharingan",
             "skillimage": "https://i.imgur.com/5jjNw5f.png",
-            "maxUses": 1,
-            "skilldescription": "For the rest of the game, Uchiha Itachi becomes invulnerable to non-strategic skills, enhances 'Amaterasu' and 'Tsukuyomi', increases their cooldowns by 2 turns, and doubles their costs. During this time, Uchiha Itachi will take 15 affliction damage each turn and ignore healing effects and this skill cannot be used again.",
+            "skilldescription": "Itachi activates Counter-Genjutsu. The specific chakra for it will be what he paid as this skill's cost.",
             "energy": [
-                "Bloodline"
+                "Random"
             ],
             "target": "self",
-            "damage": 0,
-            "cooldown": 0,
+            "cooldown": 4,
             "classes": [
                 "Strategic",
-                "Instant",
-                "Affliction"
+                "Instant"
             ],
-            "effects": [
-                {
-                    "type": "apply_status",
-                    "statusId": "uchiha_itachi_mangekyou_sharingan",
-                    "duration": 99,
-                    "scope": "self",
-                    "metadata": {
-                        "helpful": true,
-                        "invulnerableToSkillClasses": [
-                            "physical",
-                            "energy",
-                            "mental",
-                            "affliction"
-                        ],
-                        "skillCostOverridesBySkillId": {
-                            "uchiha-itachi-amaterasu": {
-                                "energy": [
-                                    "Ninjutsu",
-                                    "Ninjutsu"
-                                ]
-                            },
-                            "uchiha-itachi-tsukuyomi": {
-                                "energy": [
-                                    "Genjutsu",
-                                    "Genjutsu"
-                                ]
-                            }
-                        },
-                        "skillCooldownIncreaseBySkillId": {
-                            "uchiha-itachi-amaterasu": 2,
-                            "uchiha-itachi-tsukuyomi": 2
-                        },
-                        "skillTargetOverrides": {
-                            "uchiha-itachi-amaterasu": "all-enemy"
-                        },
-                        "skillDurationBonuses": {
-                            "uchiha-itachi-tsukuyomi": 2
-                        },
-                        "tooltipText": "Uchiha Itachi is invulnerable to non-strategic skills. Amaterasu and Tsukuyomi are enhanced: double cost and +2 cooldowns."
-                    }
-                },
-                {
-                    "type": "apply_status",
-                    "statusId": "uchiha_itachi_mangekyou_sharingan_toll",
-                    "duration": 99,
-                    "scope": "self",
-                    "metadata": {
-                        "harmful": true,
-                        "turnEndDamage": 15,
-                        "afflictionDamage": true,
-                        "healReceivedMultiplier": 0,
-                        "tooltipText": "Uchiha Itachi takes 15 affliction damage each turn and ignores healing effects."
-                    }
-                }
-            ]
+            "effects": []
         },
         {
             "id": "uchiha-itachi-amaterasu",
             "name": "Amaterasu",
             "skillimage": "https://i.imgur.com/XbFWWxp.png",
-            "skilldescription": "Uchiha Itachi deals 15 affliction damage to one enemy, who will take 5 affliction damage each following turn. If used during 'Mangekyou Sharingan', this skill will target all enemies and deal double damage.",
+            "skilldescription": "Itachi deals 15 affliction damage to an enemy permanently. Itachi also takes 5 affliction damage when he uses this skill. This skill will end if used on a new enemy or if Itachi dies.",
             "energy": [
                 "Ninjutsu"
             ],
             "target": "single-enemy",
-            "damage": 0,
-            "cooldown": 1,
+            "cooldown": 0,
             "classes": [
                 "Affliction",
                 "Instant"
             ],
             "effects": [
                 {
-                    "type": "damage",
-                    "amount": 15,
-                    "scope": "target",
-                    "metadata": {
-                        "afflictionDamage": true,
-                        "ignoreDamageReduction": true,
-                        "ignoreDestructibleDefense": true
-                    }
-                },
-                {
                     "type": "apply_status",
-                    "statusId": "uchiha_itachi_amaterasu_dot",
-                    "duration": 3,
+                    "statusId": "uchiha_itachi_amaterasu_damageovertime",
+                    "duration": 99,
                     "scope": "target",
                     "metadata": {
                         "harmful": true,
-                        "turnEndDamage": 5,
-                        "afflictionDamage": true,
-                        "turnEndTrigger": "source_turn",
                         "turnDurationAnchor": "source_turn",
-                        "ongoingClass": "action",
-                        "tooltipText": "This character takes 5 affliction damage each turn from Amaterasu."
+                        "turnEndTrigger": "source_turn",
+                        "tooltipText": "This character takes 15 affliction damage each turn.",
+                        "turnEndDamage": 15,
+                        "afflictionDamage": true,
+                        "triggerOnApply": true,
+                        "removeOnSourceDeath": true,
+                        "uniqueEnemyMarkFromSource": true
+                    }
+                },
+                {
+                    "type": "damage",
+                    "amount": 5,
+                    "scope": "self",
+                    "metadata": {
+                        "afflictionDamage": true,
+                        "exactSelfDamage": true
                     }
                 }
-            ]
+            ],
+            "targetCondition": {
+                "notAffectedByThisSkill": true
+            }
         },
         {
             "id": "uchiha-itachi-tsukuyomi",
             "name": "Tsukuyomi",
             "skillimage": "https://i.imgur.com/EmcZEZB.png",
-            "skilldescription": "Uchiha Itachi deals 20 damage to one enemy and stuns them for 1 turn. If used during 'Mangekyou Sharingan', this skill will last 3 turns.",
+            "skilldescription": "Itachi stuns an enemy for 3 turns. Itachi also takes 5 affliction* damage when he uses this skill",
             "energy": [
+                "Genjutsu",
                 "Genjutsu"
             ],
             "target": "single-enemy",
-            "damage": 0,
-            "cooldown": 1,
+            "cooldown": 5,
             "classes": [
-                "Mental",
-                "Control"
+                "Chakra",
+                "Affliction*",
+                "Instant"
             ],
             "effects": [
                 {
-                    "type": "damage",
-                    "amount": 20,
-                    "scope": "target"
-                },
-                {
                     "type": "apply_status",
                     "statusId": "uchiha_itachi_tsukuyomi_stun",
-                    "duration": 1,
+                    "duration": 3,
                     "scope": "target",
                     "metadata": {
                         "harmful": true,
                         "turnDurationAnchor": "source_turn",
                         "cannotUseSkills": true,
-                        "tooltipText": "This character is stunned by Tsukuyomi.",
-                        "ongoingClass": "control"
+                        "tooltipText": "This character is stunned."
+                    }
+                },
+                {
+                    "type": "damage",
+                    "amount": 5,
+                    "scope": "self",
+                    "metadata": {
+                        "afflictionDamage": true,
+                        "exactSelfDamage": true
                     }
                 }
             ]
@@ -162,12 +111,11 @@ module.exports = {
             "id": "uchiha-itachi-sharingan-insight",
             "name": "Sharingan Insight",
             "skillimage": "https://i.imgur.com/u3zgHCh.png",
-            "skilldescription": "Uchiha Itachi becomes invulnerable for 1 turn.",
+            "skilldescription": "Itachi becomes invulnerable for 1 turn.",
             "energy": [
                 "Random"
             ],
             "target": "self",
-            "damage": 0,
             "cooldown": 4,
             "classes": [
                 "Strategic",
@@ -176,7 +124,7 @@ module.exports = {
             "effects": [
                 {
                     "type": "apply_status",
-                    "statusId": "uchiha_itachi_sharingan_insight",
+                    "statusId": "uchiha_itachi_sharingan_insight_invulnerable",
                     "duration": 1,
                     "scope": "self",
                     "metadata": {
@@ -187,5 +135,10 @@ module.exports = {
                 }
             ]
         }
-    ]
+    ],
+    "passive": {
+        "name": "Counter-Genjutsu",
+        "icon": "https://www.animehistory.org/uploads/screencaps/naruto-episode-081-return-of-the-morning-mist/cap_18-48_b75f.jpg",
+        "description": "When active, the first enemy skill that costs a specific Chakra used on Itachi will be reflected back to its caster. This passive is invisible to the enemy and is permanent, until it renews. If a skill is reflected this skill ends and Itachi takes 5 affliction damage."
+    }
 };

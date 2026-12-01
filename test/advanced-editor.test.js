@@ -105,10 +105,8 @@ test('the new lines save the settings the engine reads', () => {
     assert.equal(S.readEffect(counter).values.setOff, 'Physical');
     const dot = S.BY_ID.damageOverTime.create({ ...S.defaults('damageOverTime'), who: 'self', amount: 20 }, ctx);
     assert.equal(dot.metadata.exactSelfDamage, true, 'damage put on yourself each turn is exact');
-    // Live self-damage (Gai's Sixth Gate) opens as "Take damage yourself", raised by bonuses as before.
-    const gai = live.find((entry) => entry.characterId === 'maito-gai');
-    const gate = gai.skills.find((skill) => skill.id === 'maito-gai-sixth-gate-opening').effects.find((effect) => effect.type === 'damage');
-    assert.deepEqual(S.readEffect(gate).values, { amount: 30, kind: 'affliction', exact: 'boosted', lethal: 'can' });
+    // (Gai's Sixth Gate, the live self-damage example this used to read, was retired when the admins
+    // reworked Gai in the editor; the self-damage lines above still cover the behaviour.)
 });
 
 test('the new success events are trigger lines, and an aura on allies ends with its owner', () => {

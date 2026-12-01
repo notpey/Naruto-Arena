@@ -252,32 +252,6 @@ test('Asuma Sharpen Blades unlocks Flying Swallow and Finishing Blow cycles with
     );
 });
 
-test('Itachi Mangekyou changes Amaterasu targeting to all enemies without a replacement skill', () => {
-    const match = makeMatch([indexById['uchiha-itachi']], [indexById.tenten, indexById['gaara-of-the-desert']]);
-
-    queueSkill(match, 'p1', 0, 0);
-    resolvePendingTurnSkills({ match, actingUsername: 'p1', characters });
-
-    const effectiveAmaterasu = resolveEffectiveSkill({
-        characters,
-        rosterIndex: indexById['uchiha-itachi'],
-        skillIndex: 1,
-        actorState: match.board.p1[0].state,
-    });
-    const targetOptions = computeTargetOptions({
-        match,
-        actingUsername: 'p1',
-        actorSlot: 0,
-        skillIndex: 1,
-        characters,
-    });
-
-    assert.equal(effectiveAmaterasu.id, 'uchiha-itachi-amaterasu');
-    assert.equal(effectiveAmaterasu.target, 'all-enemy');
-    assert.equal(targetOptions.mode, 'all');
-    assert.equal(targetOptions.targets.length, 2);
-});
-
 test('Iruka Sealed Bomb Square marks only the chosen enemy', () => {
     const match = makeMatch([indexById['umino-iruka']], [indexById.tenten, indexById['gaara-of-the-desert']]);
 
@@ -315,32 +289,6 @@ test('Jiroubou Earth Prison drains chakra each source turn while it survives', (
 
     tickStatusesForTurnEnd({ match, endingUsername: 'p1' });
     assert.equal(Object.values(match.chakraPools.p2).reduce((sum, amount) => sum + amount, 0), 38);
-});
-
-test('Gai Morning Peacock Feint protects an ally during Sixth Gate Opening', () => {
-    const match = makeMatch([indexById['maito-gai'], indexById.tenten], [indexById['gaara-of-the-desert']]);
-
-    queueSkill(match, 'p1', 0, 1);
-    resolvePendingTurnSkills({ match, actingUsername: 'p1', characters });
-    assert.equal(
-        resolveEffectiveSkill({
-            characters,
-            rosterIndex: indexById['maito-gai'],
-            skillIndex: 2,
-            actorState: match.board.p1[0].state,
-        }).id,
-        'maito-gai-morning-peacock-feint'
-    );
-
-    queueSkill(match, 'p1', 0, 2, [{ username: 'p1', slot: 1 }]);
-    resolvePendingTurnSkills({ match, actingUsername: 'p1', characters });
-    assert.equal(getStatus(match, 'p1', 1, 'gai_morning_peacock_feint')?.remainingTurns, 1);
-
-    const hpBefore = match.board.p2[0].hp;
-    queueSkill(match, 'p2', 0, 0, [{ username: 'p1', slot: 1 }]);
-    resolvePendingTurnSkills({ match, actingUsername: 'p2', characters });
-    assert.equal(hpBefore - match.board.p2[0].hp, 25);
-    assert.equal(match.board.p1[1].hp, 100);
 });
 
 test('Shikamaru Shadow Imitation and Shadow-Neck Bind target options filter only enemies affected by Meditate', () => {
