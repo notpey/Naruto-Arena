@@ -91,6 +91,22 @@
     paintCachedIdentity();
     const ready = protectedPage ? checkSession(true) : Promise.resolve(null);
     window.ArenaSession = { fetch: request, storage, ready, markStartup };
+    // Presence: once a minute, signed-in players with the tab in view tell the server they are
+    // still here, so the ACP's online list holds people idling in the menu. A plain fetch, so a
+    // signed-out visitor never sees the session dialog because of it.
+    const HEARTBEAT_MS = 60000;
+    const heartbeat = () => {
+        if (document.hidden || !storage.getItem('narutoUser')) return;
+        const label = String(document.title || '').replace(/^Naruto-Arena\s*[—|-]\s*/i, '').trim().slice(0, 80);
+        fetch('/api/activity', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ currentPage: label }),
+        }).catch(() => {});
+    };
+    setInterval(heartbeat, HEARTBEAT_MS);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) heartbeat(); });
     // Mobile browsers suspend tabs. Recheck the cookie when returning to the game.
     if (protectedPage) {
         const recheckSession = () => {

@@ -695,3 +695,85 @@ body.selection-client-page.game-remaster :is(.hub-store, .hub-profile) :is(butto
     .settings-form { grid-template-columns: 1fr; }
     .settings-row { align-items: flex-start; flex-direction: column; }
 }
+
+/* ---------- The Black Market (Blood skins) ---------- */
+/* The tab is the Akatsuki cloud: a red cloud with a slow red glow, set apart from the Ryo tabs. */
+.store-tab.store-tab-black-market {
+    gap: 8px;
+    margin-left: 6px;
+    padding: 0 13px 0 9px;
+    border-color: #5a1f22;
+    background: #1c1012;
+    color: #f0b3ab;
+}
+.store-tab.store-tab-black-market:hover { border-color: #a3363a; background: #2a1215; color: #ffd8d2; }
+.store-tab.store-tab-black-market.active { border-color: #d23a3f; background: #34121a; color: #ffe3de; }
+.store-tab.store-tab-black-market .store-tab-count { background: #4a1a1e; color: #f6c6bf; }
+.black-market-cloud {
+    width: 30px;
+    height: 19px;
+    flex: none;
+    overflow: visible;
+    filter: drop-shadow(0 0 3px rgba(255, 46, 46, .75)) drop-shadow(0 0 7px rgba(214, 20, 28, .5));
+    animation: black-market-glow 2.6s ease-in-out infinite;
+}
+.black-market-cloud-body { fill: #d4141c; stroke: #fff4f2; stroke-width: 2.6; stroke-linejoin: round; }
+.black-market-cloud-swirl { fill: none; stroke: #fff4f2; stroke-width: 2.2; stroke-linecap: round; }
+.black-market-label { letter-spacing: .02em; }
+@keyframes black-market-glow {
+    0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 46, 46, .6)) drop-shadow(0 0 5px rgba(214, 20, 28, .35)); }
+    50% { filter: drop-shadow(0 0 4px rgba(255, 60, 60, .95)) drop-shadow(0 0 11px rgba(214, 20, 28, .7)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .black-market-cloud { animation: none; }
+}
+
+/* While the Black Market is open the shop takes on its colors. */
+body.selection-client-page.game-remaster .hub-store.is-black-market { background: #140d10 !important; }
+.hub-store.is-black-market .store-grid-pane,
+.hub-store.is-black-market .store-detail { border-color: #4a2026; background: #1a1014; }
+.hub-store.is-black-market .store-tile { border-color: #4a2a30; background: #221418; }
+.hub-store.is-black-market .store-tile:hover { border-color: #a3363a; background: #2b171c; }
+.hub-store.is-black-market .store-tile.is-selected { border-color: #e0474c; box-shadow: 0 0 0 1px #e0474c, 0 0 14px rgba(224, 71, 76, .35); }
+.hub-store.is-black-market .store-stage { background: radial-gradient(ellipse at 50% 30%, rgba(212, 20, 28, .24) 0%, transparent 70%), #170d10; }
+.hub-store.is-black-market .store-detail-kicker { color: #f08a84; }
+.hub-store.is-black-market .store-button-primary:not(:disabled) { border-color: #e0474c; background: #b5161d; color: #fff3f1; }
+.hub-store.is-black-market .store-button-primary:not(:disabled):hover { background: #cf1f27; }
+
+.black-market-balance {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin: -6px 0 14px;
+    padding: 10px 14px;
+    border: 1px solid #5a1f22;
+    border-radius: 6px;
+    background: #1f1013;
+}
+.black-market-balance[hidden] { display: none; }
+.black-market-balance-label { color: #f0b3ab; font: 700 11px/1 'Libre Franklin', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.black-market-balance-note { margin-left: auto; color: #cfa9a4; font-size: 11px; line-height: 1.4; }
+
+/* Blood: a placeholder drop until it has its own art. */
+.store-coin.is-blood {
+    width: 12px;
+    height: 15px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+}
+.store-coin.is-blood svg { display: block; width: 100%; height: 100%; fill: #e0262e; filter: drop-shadow(0 0 2px rgba(224, 38, 46, .55)); }
+.store-price.is-blood { color: #ffc9c3; }
+.store-price.is-large .store-coin.is-blood { width: 16px; height: 21px; }
+.store-tile.is-unaffordable .store-price.is-blood { color: #a99393; }
+.store-tile.is-unaffordable .store-coin.is-blood { border: 0; background: none; }
+.store-tile.is-unaffordable .store-coin.is-blood svg { fill: #8a5a5d; filter: none; }
+
+.store-tile-sub { display: block; overflow: hidden; margin-top: 2px; color: #d8a29c; font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.store-stage.is-skin .store-stage-skills { flex-wrap: wrap; justify-content: center; max-width: 300px; }
+.store-stage-skill.is-static { cursor: default; }
+.store-stage-skill.is-static:hover { transform: none; }
+.store-stage-skill.is-reskinned { border-color: #e0474c; box-shadow: 0 0 0 1px rgba(224, 71, 76, .55); }
+body.selection-client-page.game-remaster .hub-store.is-black-market .selection-hub-env-header h1 { color: #f05a55 !important; }
+body.selection-client-page.game-remaster .hub-store.is-black-market .selection-hub-env-header { border-color: #4a2026; }

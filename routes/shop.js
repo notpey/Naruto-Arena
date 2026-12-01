@@ -1,7 +1,8 @@
 const express = require('express');
 const { isOnSale } = require('../services/cosmeticsRules.js');
 
-const COSMETIC_CATEGORIES = ['avatars', 'borders', 'titles'];
+// Titles are no longer sold: admins give them out in Player Accounts.
+const COSMETIC_CATEGORIES = ['avatars', 'borders'];
 
 module.exports = function(context) {
     const router = express.Router();

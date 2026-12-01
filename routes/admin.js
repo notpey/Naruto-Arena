@@ -2,6 +2,9 @@ const express = require('express');
 const { ObjectId } = require('mongodb');
 const { randomUUID, createHash } = require('node:crypto');
 const cosmeticsRules = require('../services/cosmeticsRules.js');
+const { normalizeSupporterTier } = require('../services/supporters.js');
+const TITLE_LIMIT = 40;
+const BLOOD_GRANT_LIMIT = 10000;
 const { validateCharacterPayload } = require('../services/characterValidation.js');
 const { getBuilderCatalog } = require('../data/builder');
 const { checkCharacter } = require('../character-builder-checks.js');
@@ -49,6 +52,8 @@ module.exports = function(context) {
         userToMatch,
         normalizeUserProfile,
         serializeAdminUserDocument,
+        presence,
+        describePlayerActivity,
         assertTeamCanBeUsed,
         removeQueuedEntry,
         buildTrainingDummyMatch,
@@ -702,9 +707,9 @@ module.exports = function(context) {
                         status: 'Live editor',
                     },
                     {
-                        href: 'winrates.html',
-                        title: 'Winrates',
-                        description: 'Audit character performance and reset the winrate sample.',
+                        href: 'statistics.html',
+                        title: 'Statistics',
+                        description: 'Who is online, new accounts, battles, supporters, and character win and pick rates.',
                         status: 'Live report',
                     },
                     {
@@ -1302,6 +1307,7 @@ module.exports = function(context) {
                 blocks,
                 paragraphs,
                 changes,
+                supportersOnly: req.body?.supportersOnly === true,
                 author: req.authUser.username,
                 createdAt: now,
                 updatedAt: now,
@@ -1344,6 +1350,7 @@ module.exports = function(context) {
                 blocks,
                 paragraphs,
                 changes,
+                supportersOnly: req.body?.supportersOnly === true,
                 author: existing.author || req.authUser.username,
                 createdAt: existing.createdAt || new Date(),
                 updatedAt: new Date(),
@@ -1399,6 +1406,8 @@ module.exports = function(context) {
                             username: 1,
                             role: 1,
                             profile: 1,
+                            supporter: 1,
+                            createdAt: 1,
                         },
                         sort: { username: 1 },
                     }
@@ -1412,10 +1421,31 @@ module.exports = function(context) {
                     const wins = Number(profile?.ladder?.wins) || 0;
                     const losses = Number(profile?.ladder?.losses) || 0;
                     const total = wins + losses;
+                    const username = typeof user.username === 'string' ? user.username : '';
+                    const online = Boolean(presence?.isOnline?.(username));
+                    const where = online && typeof describePlayerActivity === 'function' ? describePlayerActivity(username) : null;
+                    const seen = presence?.lastSeen?.(username);
+                    const stored = profile?.activity?.lastOnlineAt ? new Date(profile.activity.lastOnlineAt) : null;
+                    const lastSeen = [seen, stored].filter((date) => date && !Number.isNaN(date.getTime()))
+                        .sort((a, b) => b - a)[0] || null;
                     return {
-                        username: typeof user.username === 'string' ? user.username : '',
+                        username,
                         role: typeof user.role === 'string' ? user.role : 'player',
                         ladderRatio: total > 0 ? ((wins / total) * 100).toFixed(2) + '%' : '0.00%',
+                        supporterTier: typeof user.supporter?.tier === 'string' ? user.supporter.tier : '',
+                        avatarUrl: profile?.avatarUrl || '',
+                        level: Number(profile?.ladder?.level) || 1,
+                        rank: profile?.ladder?.rank || '',
+                        wins,
+                        losses,
+                        ryo: Number(profile?.ryo) || 0,
+                        blood: Number(profile?.blood) || 0,
+                        title: profile?.equippedTitle || '',
+                        clan: profile?.clan?.abbreviation || profile?.clan?.name || '',
+                        createdAt: user.createdAt || null,
+                        lastSeenAt: lastSeen ? lastSeen.toISOString() : null,
+                        online,
+                        where: online ? (where?.label || presence?.list?.().find((entry) => entry.username.toLowerCase() === username.toLowerCase())?.label || 'Online') : '',
                     };
                 }),
             });
@@ -1450,6 +1480,8 @@ module.exports = function(context) {
                 username: user.username,
                 role: user.role || 'player',
                 ladderRatio: total > 0 ? ((wins / total) * 100).toFixed(2) + '%' : '0.00%',
+                blood: profile.blood || 0,
+                bloodLedger: Array.isArray(user.bloodLedger) ? user.bloodLedger.slice(-20).reverse() : [],
                 document: serializeAdminUserDocument(user),
             });
         } catch (error) {
@@ -1504,6 +1536,39 @@ module.exports = function(context) {
                 }
             }
     
+            // Title: free text the admin types; empty shows the player's ladder rank instead.
+            const requestedTitle = typeof document.profile?.equippedTitle === 'string'
+                ? document.profile.equippedTitle.trim().replace(/\s+/g, ' ')
+                : (existingUser.profile?.equippedTitle || '');
+            if (requestedTitle.length > TITLE_LIMIT) {
+                return res.status(400).json({ error: `Titles can be at most ${TITLE_LIMIT} characters.` });
+            }
+            // Supporter tier: '' (not a supporter) or one of the Patreon tiers.
+            const requestedTier = document.supporter && typeof document.supporter === 'object'
+                ? document.supporter.tier
+                : document.supporter;
+            const nextSupporterTier = requestedTier === undefined
+                ? normalizeSupporterTier(existingUser.supporter?.tier)
+                : normalizeSupporterTier(requestedTier);
+            if (requestedTier && !nextSupporterTier) {
+                return res.status(400).json({ error: 'Choose a valid supporter tier.' });
+            }
+            const nextProfile = normalizeUserProfile({
+                ...existingUser,
+                profile: document.profile || existingUser.profile,
+                createdAt: document.createdAt || existingUser.createdAt,
+            });
+            nextProfile.equippedTitle = requestedTitle;
+            // Blood and skins only change through Give Blood and Black Market purchases, which are
+            // single guarded writes; an account document opened earlier can't roll them back.
+            const storedProfile = normalizeUserProfile(existingUser) || {};
+            nextProfile.blood = Math.max(0, Number(storedProfile.blood) || 0);
+            nextProfile.inventory = {
+                ...(nextProfile.inventory || {}),
+                skins: Array.isArray(storedProfile.inventory?.skins) ? storedProfile.inventory.skins : [],
+            };
+            nextProfile.equippedSkins = storedProfile.equippedSkins || {};
+
             const nextUser = {
                 username: nextUsername,
                 usernameLower: nextUsername.toLowerCase(),
@@ -1515,11 +1580,8 @@ module.exports = function(context) {
                 role: nextRole,
                 createdAt: document.createdAt || existingUser.createdAt,
                 savedTeamIndices: Array.isArray(document.savedTeamIndices) ? document.savedTeamIndices : [],
-                profile: normalizeUserProfile({
-                    ...existingUser,
-                    profile: document.profile || existingUser.profile,
-                    createdAt: document.createdAt || existingUser.createdAt,
-                }),
+                supporter: { tier: nextSupporterTier, updatedAt: new Date(), updatedBy: req.authUser.username },
+                profile: nextProfile,
             };
     
             await usersCollection.updateOne(
@@ -1540,6 +1602,55 @@ module.exports = function(context) {
             }
             console.error('Admin user update error:', error);
             return res.status(500).json({ error: 'Unable to update player account.' });
+        }
+    });
+
+    // Give (or take back) Blood, the Black Market currency. One guarded write, logged on the account.
+    router.post('/users/:username/blood', requireSession, async (req, res) => {
+        if (String(req.authUser?.role || '').trim().toLowerCase() !== 'admin') {
+            return res.status(403).json({ error: 'Admin access required.' });
+        }
+        const username = typeof req.params?.username === 'string' ? req.params.username.trim() : '';
+        const amount = Number(req.body?.amount);
+        const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 120) : '';
+        if (!username) return res.status(400).json({ error: 'Username is required.' });
+        if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > BLOOD_GRANT_LIMIT) {
+            return res.status(400).json({ error: `Enter a whole number of Blood from 1 to ${BLOOD_GRANT_LIMIT.toLocaleString('en-US')} (or a negative number to take some back).` });
+        }
+        try {
+            const user = await usersCollection.findOne({ username });
+            if (!user) return res.status(404).json({ error: 'Player not found.' });
+            const balanceGuard = amount < 0 ? { 'profile.blood': { $gte: -amount } } : {};
+            const entry = {
+                at: new Date(),
+                amount,
+                reason: note || (amount > 0 ? 'Given by an admin' : 'Taken back by an admin'),
+                by: req.authUser.username,
+            };
+            const result = await usersCollection.updateOne(
+                { _id: user._id, ...balanceGuard },
+                {
+                    $inc: { 'profile.blood': amount },
+                    $push: { bloodLedger: { $each: [entry], $slice: -50 } },
+                    $set: { updatedAt: new Date() },
+                }
+            );
+            if (result.modifiedCount !== 1) {
+                return res.status(409).json({ error: `${user.username} doesn't have ${-amount} Blood to take back.` });
+            }
+            const updated = await usersCollection.findOne({ _id: user._id });
+            const blood = normalizeUserProfile(updated).blood || 0;
+            return res.json({
+                ok: true,
+                blood,
+                bloodLedger: Array.isArray(updated.bloodLedger) ? updated.bloodLedger.slice(-20).reverse() : [],
+                message: amount > 0
+                    ? `Gave ${amount} Blood to ${user.username}. They now have ${blood}.`
+                    : `Took ${-amount} Blood from ${user.username}. They now have ${blood}.`,
+            });
+        } catch (error) {
+            console.error('Admin blood grant error:', error);
+            return res.status(500).json({ error: "Unable to change that player's Blood." });
         }
     });
 

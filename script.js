@@ -492,7 +492,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             // started with, so skills read the same as the server plays them after a balance change.
             const rosterMatchId = pageName === 'ingame.html'
                 ? new URLSearchParams(window.location.search).get('matchId') : '';
-            const rosterQuery = rosterMatchId ? `?matchId=${encodeURIComponent(rosterMatchId)}` : '';
+            // Team select draws the player's equipped Black Market skins; a battle draws its match's skins.
+            const rosterQuery = rosterMatchId ? `?matchId=${encodeURIComponent(rosterMatchId)}`
+                : pageName === 'selection.html' ? '?skins=1' : '';
             const response = await window.ArenaSession.fetch(`${API_BASE_URL}/api/characters${rosterQuery}`, {
                 credentials: 'include',
                 cache: 'no-store',
@@ -1048,6 +1050,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     const matchIdFromUrl = new URLSearchParams(window.location.search).get('matchId');
 
     if (!slotList) {
+        // The battle roster is shared by both sides and drawn with the viewer's look. A team card
+        // is drawn with its own side's Black Market skin (match player/opponent .skins), which only
+        // differs when both players field the same character.
+        const drawCharacterForSide = (character, sideEntry) => {
+            if (!character) return character;
+            const view = sideEntry?.skins?.[character.characterId] || null;
+            if ((view?.skinId || null) === (character.skin?.id || null)) return character;
+            const base = {
+                ...character,
+                facePicture: character.baseFacePicture || character.facePicture,
+                skin: null,
+                skills: (Array.isArray(character.skills) ? character.skills : []).map((skill) =>
+                    skill && skill.baseSkillimage ? { ...skill, skillimage: skill.baseSkillimage } : skill),
+            };
+            if (!view) return base;
+            const images = view.skillImages || {};
+            return {
+                ...base,
+                facePicture: view.facePicture || base.facePicture,
+                skin: { id: view.skinId, name: view.name },
+                skills: base.skills.map((skill) => (skill && images[skill.id]
+                    ? { ...skill, baseSkillimage: skill.baseSkillimage || skill.skillimage, skillimage: images[skill.id] }
+                    : skill)),
+            };
+        };
+        let latestOpponentEntry = null;
+        let latestPlayerEntry = null;
         const getRosterData = () => {
             if (Array.isArray(pageCharacterRoster) && pageCharacterRoster.length > 0) {
                 return pageCharacterRoster;
@@ -4743,7 +4772,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             const teamIndices = side === 'player' ? currentPlayerTeamIndices : currentOpponentTeamIndices;
             const rosterIndex = teamIndices?.[slot];
             if (!Number.isInteger(rosterIndex)) return null;
-            return getRosterData()?.[rosterIndex] || null;
+            // Each side's skills show with that side's Black Market skin.
+            return drawCharacterForSide(getRosterData()?.[rosterIndex] || null,
+                side === 'player' ? latestPlayerEntry : latestOpponentEntry);
         };
 
         const renderEnemySkillBrowse = () => {
@@ -5058,7 +5089,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 // player's own skills.
                 if (username && username === currentOpponentUsername && Number.isInteger(slot)) {
                     const rosterIndex = currentOpponentTeamIndices?.[slot];
-                    const character = Number.isInteger(rosterIndex) ? getRosterData()?.[rosterIndex] : null;
+                    const character = Number.isInteger(rosterIndex)
+                        ? drawCharacterForSide(getRosterData()?.[rosterIndex], latestOpponentEntry) : null;
                     if (character) startEnemySkillBrowse(character);
                 }
                 return;
@@ -5180,8 +5212,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }
                 }
 
+                latestOpponentEntry = data.opponent || null;
+                latestPlayerEntry = data.player || null;
                 const populateCard = (card, rosterIndex, isPlayer, slotIndex) => {
-                    const character = getRosterData()[rosterIndex];
+                    const character = drawCharacterForSide(getRosterData()[rosterIndex], isPlayer ? data.player : data.opponent);
                     if (!character) {
                         card.style.visibility = 'hidden';
                         return;
@@ -6670,7 +6704,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         slot.classList.toggle('slot-in-team', isSelected);
         slot.draggable = !locked && !isSelected;
         const arc = rosterCatalog?.getArc(character);
-        slot.title = [character.name || 'Character', arc?.label, isSelected ? 'In team — click to preview' : locked ? 'Locked — open to unlock with Ryo' : 'Double click to add to team']
+        slot.title = [character.name || 'Character', arc?.label,
+            character.earlyAccess ? 'Early access: quick and private battles only' : '',
+            isSelected ? 'In team — click to preview' : locked ? 'Locked — open to unlock with Ryo' : 'Double click to add to team']
             .filter(Boolean).join(' · ');
         slot.setAttribute('aria-label', `${character.name || 'Character'}, ${arc?.label || 'arc not assigned'}, ${isSelected ? 'in team' : locked ? 'locked' : 'unlocked'}`);
         const image = document.createElement('img');
@@ -6680,6 +6716,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         image.alt = character.name || `Character ${index + 1}`;
         image.draggable = !locked && !isSelected;
         slot.appendChild(image);
+        if (character.earlyAccess && !isSelected) {
+            const early = document.createElement('span');
+            early.className = 'slot-early-label';
+            early.textContent = 'EARLY';
+            slot.appendChild(early);
+        }
         if (isSelected) {
             const teamLabel = document.createElement('span');
             teamLabel.className = 'slot-team-label';
@@ -7106,6 +7148,36 @@ document.addEventListener('DOMContentLoaded', async () => {
             setRosterRyoBalance(ryo);
             renderRosterPage();
             if (index !== -1 && currentCharacterIndex === index) renderCharacter(roster[index], index);
+        },
+        // A Black Market skin was equipped (view) or taken off (null): redraw that character.
+        applySkin: (characterId, view) => {
+            const index = roster.findIndex((entry) => (entry?.characterId || entry?.id) === characterId);
+            if (index === -1) return;
+            const current = roster[index];
+            const base = {
+                ...current,
+                facePicture: current.baseFacePicture || current.facePicture,
+                skin: null,
+                skills: (Array.isArray(current.skills) ? current.skills : []).map((skill) =>
+                    skill && skill.baseSkillimage ? { ...skill, skillimage: skill.baseSkillimage } : skill),
+            };
+            const images = view?.skillImages || {};
+            roster[index] = !view ? base : {
+                ...base,
+                baseFacePicture: base.facePicture,
+                facePicture: view.facePicture || base.facePicture,
+                skin: { id: view.skinId, name: view.name },
+                skills: base.skills.map((skill) => (skill && images[skill.id]
+                    ? { ...skill, baseSkillimage: skill.baseSkillimage || skill.skillimage, skillimage: images[skill.id] }
+                    : skill)),
+            };
+            renderRosterPage();
+            selectedAssignments.forEach((assignment, slotIndex) => {
+                const slotImage = assignment && assignment.characterIndex === index
+                    ? selectedSlots[slotIndex]?.querySelector('.selected-slot-image') : null;
+                if (slotImage) setImageSrcWithFallback(slotImage, roster[index].facePicture, REMASTER_ASSETS.characterFallback);
+            });
+            if (currentCharacterIndex === index) renderCharacter(roster[index], index);
         },
     };
     document.dispatchEvent(new CustomEvent('arena:roster-ready'));

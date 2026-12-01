@@ -23,7 +23,10 @@ test('cosmetic input validation enforces price, names, and border transparency f
     assert.equal(bad.errors.length, 3);
 
     const jpgBorder = rules.validateCosmeticInput({ category: 'borders', name: 'Frame', rarity: 'rare', price: 10, imageUrl: 'https://i.imgur.com/AbC1234.jpg' });
-    assert.match(jpgBorder.errors.join(' '), /PNG or WebP/);
+    assert.match(jpgBorder.errors.join(' '), /PNG, GIF, or WebP/);
+    const gifBorder = rules.validateCosmeticInput({ category: 'borders', name: 'Flame Frame', rarity: 'epic', price: 10, imageUrl: 'https://i.imgur.com/AbC1234.gif' });
+    assert.deepEqual(gifBorder.errors, []);
+    assert.equal(gifBorder.item.imageUrl, 'https://i.imgur.com/AbC1234.gif');
 
     const legacy = { id: 'border_old', category: 'borders', name: 'Old', rarity: 'rare', price: 5, imageUrl: 'borders/anbu_frame.svg' };
     assert.deepEqual(rules.validateCosmeticInput({ imageUrl: 'borders/anbu_frame.svg', price: 50 }, legacy).errors, []);
@@ -34,6 +37,10 @@ test('image checks require square art and transparent borders', () => {
     assert.match(rules.checkCosmeticImage('avatars', { width: 150, height: 100, format: 'png' }).errors[0], /square/);
     assert.match(rules.checkCosmeticImage('borders', { width: 200, height: 200, format: 'png', hasAlpha: false }).errors[0], /transparent/);
     assert.match(rules.checkCosmeticImage('borders', { width: 64, height: 64, format: 'png', hasAlpha: true }).errors[0], /at least/);
+    // Animated GIF borders are fine as long as they have a transparent center.
+    assert.deepEqual(rules.checkCosmeticImage('borders', { width: 200, height: 200, format: 'gif', hasAlpha: true }).errors, []);
+    assert.match(rules.checkCosmeticImage('borders', { width: 200, height: 200, format: 'gif', hasAlpha: false }).errors[0], /transparent/);
+    assert.match(rules.checkCosmeticImage('borders', { width: 200, height: 200, format: 'jpeg', hasAlpha: null }).errors[0], /PNG, GIF, or WebP/);
 });
 
 function createAdminHarness({ owners = {}, image = { width: 150, height: 150, format: 'png', hasAlpha: true } } = {}) {
@@ -135,16 +142,16 @@ test('owned items cannot be deleted, only retired', async () => {
 test('the shop hides drafts and shows retired items only to owners', async () => {
     const catalog = {
         avatars: [],
-        borders: [],
-        titles: [
-            { id: 't_live', name: 'Live', price: 10, status: 'live' },
-            { id: 't_draft', name: 'Draft', price: 10, status: 'draft' },
-            { id: 't_retired', name: 'Retired', price: 10, status: 'retired' },
-            { id: 't_owned_retired', name: 'Kept', price: 10, status: 'retired' },
-            { id: 't_legacy', name: 'Legacy', price: 10 },
+        borders: [
+            { id: 'b_live', name: 'Live', price: 10, status: 'live', imageUrl: 'https://i.imgur.com/aaaaaaa.png' },
+            { id: 'b_draft', name: 'Draft', price: 10, status: 'draft', imageUrl: 'https://i.imgur.com/bbbbbbb.png' },
+            { id: 'b_retired', name: 'Retired', price: 10, status: 'retired', imageUrl: 'https://i.imgur.com/ccccccc.png' },
+            { id: 'b_owned_retired', name: 'Kept', price: 10, status: 'retired', imageUrl: 'https://i.imgur.com/ddddddd.png' },
+            { id: 'b_legacy', name: 'Legacy', price: 10, imageUrl: 'https://i.imgur.com/eeeeeee.png' },
         ],
+        titles: [{ id: 't_live', name: 'Live Title', price: 10, status: 'live' }],
     };
-    const user = { _id: 'u', username: 'p', profile: { ryo: 100, inventory: { titles: ['t_owned_retired'] } } };
+    const user = { _id: 'u', username: 'p', profile: { ryo: 100, inventory: { borders: ['b_owned_retired'] } } };
     const router = createShopRouter({
         usersCollection: { findOne: async () => user, updateOne: async () => ({ modifiedCount: 1 }) },
         normalizeUserProfile: (doc) => doc.profile,
@@ -159,8 +166,11 @@ test('the shop hides drafts and shows retired items only to owners', async () =>
         return result;
     };
     const listed = await run('get', '/api/shop');
-    assert.deepEqual(listed.body.items.titles.map((item) => item.id), ['t_live', 't_owned_retired', 't_legacy']);
-    assert.equal(listed.body.items.titles[1].retired, true);
-    assert.equal((await run('post', '/api/shop/purchase-cosmetic', { category: 'titles', itemId: 't_draft' })).status, 404);
-    assert.equal((await run('post', '/api/shop/purchase-cosmetic', { category: 'titles', itemId: 't_retired' })).status, 404);
+    assert.deepEqual(listed.body.items.borders.map((item) => item.id), ['b_live', 'b_owned_retired', 'b_legacy']);
+    assert.equal(listed.body.items.borders[1].retired, true);
+    assert.equal((await run('post', '/api/shop/purchase-cosmetic', { category: 'borders', itemId: 'b_draft' })).status, 404);
+    assert.equal((await run('post', '/api/shop/purchase-cosmetic', { category: 'borders', itemId: 'b_retired' })).status, 404);
+    // Titles are given by admins now, so the shop neither lists nor sells them.
+    assert.equal(listed.body.items.titles, undefined);
+    assert.equal((await run('post', '/api/shop/purchase-cosmetic', { category: 'titles', itemId: 't_live' })).status, 400);
 });

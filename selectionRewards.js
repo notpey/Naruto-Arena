@@ -229,10 +229,21 @@
                 wrap.appendChild(node("span", "sr-only", " ryō"));
                 return wrap;
             }
-            function announce(text) {
+            // The claim notice: pinned to the bottom of the board so it shows wherever the player
+            // scrolled, green for a claim that paid and red for one the server refused.
+            var liveTimer = null;
+            function announce(text, tone) {
                 if (!liveEl) return;
+                clearTimeout(liveTimer);
                 liveEl.textContent = "";
-                setTimeout(function() { liveEl.textContent = text; }, 30);
+                liveEl.classList.remove("is-error", "is-success", "is-shown");
+                setTimeout(function() {
+                    liveEl.textContent = text;
+                    if (tone) liveEl.classList.add("is-" + tone);
+                    liveEl.classList.add("is-shown");
+                    // Errors stay longer so there is time to read why.
+                    liveTimer = setTimeout(function() { liveEl.classList.remove("is-shown"); }, tone === "error" ? 7000 : 4000);
+                }, 30);
             }
             function setCanonicalRyo(ryo) {
                 if (typeof ryo !== "number") return;
@@ -278,9 +289,13 @@
                 postJson(url, body).then(function(d) {
                     justClaimed[key] = true;
                     setCanonicalRyo(d.ryo);
-                    announce(successText(d));
+                    announce(successText(d), "success");
                 }).catch(function(err) {
-                    announce(err.message);
+                    // A dropped connection has no server message; say so plainly.
+                    var text = err && err.message && !/failed to fetch|networkerror|load failed/i.test(err.message)
+                        ? err.message
+                        : "Couldn't reach the server. Check your connection and try again.";
+                    announce(text, "error");
                 }).then(function() {
                     busy[key] = false;
                     reload();

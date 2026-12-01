@@ -163,7 +163,8 @@ test('Cosmetics & Inventory System Tests', async (t) => {
         assert.equal(responseStatus, 200);
         assert.equal(responseData.avatarUrl, 'avatars/bulk_2.png', 'Avatar URL should be updated');
 
-        // Now equip title
+        // Titles are given by admins: a player's own request is refused and nothing changes.
+        const titleBefore = sampleUser.profile.equippedTitle;
         const reqTitle = {
             method: 'POST',
             url: '/api/profile/equip',
@@ -171,7 +172,8 @@ test('Cosmetics & Inventory System Tests', async (t) => {
             authUser: { _id: 'user_test_1', username: 'SasukeFan' }
         };
         await route.route.stack[route.route.stack.length - 1].handle(reqTitle, res);
-        assert.equal(sampleUser.profile.equippedTitle, 'The Golden Flash');
+        assert.equal(responseStatus, 403);
+        assert.equal(sampleUser.profile.equippedTitle, titleBefore);
     });
 
     await t.test('Profile Inventory: fetch owned items with hydrated catalog data', async () => {
@@ -196,6 +198,6 @@ test('Cosmetics & Inventory System Tests', async (t) => {
         assert.ok(responseData.avatars.some(a => a.id === 'avatar_bulk_2'), 'Returned avatars should include avatar_bulk_2');
         assert.ok(Array.isArray(responseData.titles), 'Returned titles should be an array');
         assert.ok(responseData.titles.some(t => t.id === 'title_test_flash'), 'Returned titles should include title_test_flash');
-        assert.equal(responseData.equippedTitle, 'The Golden Flash');
+        assert.equal(responseData.equippedTitle, 'title_genin');
     });
 });

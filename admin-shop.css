@@ -249,3 +249,29 @@
   .acp-shop-batch-defaults { grid-template-columns: 1fr 1fr; }
   .acp-shop-row-thumb { width: 56px; }
 }
+
+/* ---------- Black Market skins ---------- */
+.acp-black-market { border-color: rgba(212, 20, 28, 0.28); }
+.acp-black-market .acp-shop-workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 620px); }
+.acp-shop-row.is-selected { background: rgba(212, 20, 28, 0.1); }
+.acp-skin-thumb { width: 52px; }
+.acp-skin-thumb img { width: 44px; height: 44px; object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.16); }
+.acp-skin-form { max-height: 760px; overflow-y: auto; padding-right: 4px; }
+.acp-skin-fixed { color: #fff; font-size: 14px; font-weight: 800; }
+.acp-skin-pictures { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.acp-skin-heading { margin: 6px 0 0; color: #fff; font-size: 14px; font-weight: 900; }
+.acp-skin-note { margin: 0; color: var(--ca-dust); font-size: 12px; line-height: 1.45; }
+.acp-skin-image-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; padding: 10px; border: 1px solid rgba(255, 255, 255, 0.08); background: #10131c; }
+.acp-skin-pair { display: flex; align-items: center; gap: 6px; }
+.acp-skin-arrow { color: var(--ca-dust); font-weight: 900; }
+.acp-skin-figure { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0; }
+.acp-skin-figure img { width: 56px; height: 56px; object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.18); background: #070910; }
+.acp-skin-figure.is-new img { border-color: rgba(224, 71, 76, 0.7); }
+.acp-skin-figure figcaption { color: var(--ca-dust); font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.acp-skin-image-fields { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.acp-shop-check-status.is-success { color: #9ad8b0; }
+.acp-shop-check-status.is-error { color: #ffb0b0; }
+.acp-shop-check-status.is-info { color: var(--ca-parchment); }
+@media (max-width: 1100px) {
+  .acp-black-market .acp-shop-workspace { grid-template-columns: minmax(0, 1fr); }
+}

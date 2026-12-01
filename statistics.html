@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Naruto-Arena — Statistics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="brand.css" />
+  <style>
+    :root {
+      --line: var(--ca-iron);
+      --muted: var(--ca-dust);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--ca-void);
+      color: var(--ca-bone);
+      font-family: var(--font-ui);
+    }
+
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .app {
+      width: min(1500px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 270px;
+
+    }
+
+    .sidebar,
+    .aside {
+      padding: 18px 22px;
+      background: var(--ca-smoke);
+    }
+
+    .sidebar {
+      position: relative;
+      overflow: hidden;
+      border-right: var(--border-smoke);
+      background:
+        linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.9) 100%),
+        var(--sidebar-backdrop, none) center/cover no-repeat,
+        var(--ca-smoke);
+    }
+
+    .sidebar::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(3, 3, 3, 0.2) 0%, rgba(0, 0, 0, 0.68) 45%, rgba(0, 0, 0, 0.9) 100%),
+        radial-gradient(circle at top left, rgba(232, 128, 26, 0.1), transparent 30%);
+      pointer-events: none;
+    }
+
+    .sidebar > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .aside {
+      border-left: var(--border-smoke);
+    }
+
+    .brand {
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+      margin-bottom: 34px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .brand-mark {
+      width: 54px;
+      height: auto;
+      max-height: 42px;
+      display: block;
+      object-fit: contain;
+    }
+
+    .brand-name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-copy {
+      display: grid;
+      gap: 4px;
+      justify-items: center;
+      text-align: center;
+    }
+
+    .brand-tagline {
+      font-size: 11px;
+      line-height: 1.35;
+      color: #8f8f8f;
+    }
+
+    .group {
+      margin-bottom: 28px;
+    }
+
+    .group-title {
+      margin: 0 0 14px;
+      color: #f8f8f8;
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .nav {
+      display: grid;
+      gap: 6px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 8px 0;
+      color: #d7d7d7;
+      font-size: 15px;
+      font-weight: 400;
+      position: relative;
+    }
+
+    .nav-link:hover {
+      color: var(--ca-purple-lit);
+    }
+
+    .nav-link svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      flex: 0 0 auto;
+    }
+
+    .nav-link.active {
+      color: var(--ca-purple-lit);
+      font-weight: 500;
+    }
+
+    .nav-link.active::before {
+      content: "";
+      position: absolute;
+      left: -22px;
+      top: 9px;
+      bottom: 9px;
+      width: 3px;
+      background: var(--ca-purple);
+    }
+
+    .play-now {
+      width: 100%;
+      height: 42px;
+      margin-bottom: 8px;
+      border: 0;
+      clip-path: var(--clip-slash-sm);
+      background: linear-gradient(160deg, var(--ca-purple) 0%, var(--ca-purple-lit) 100%);
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .auth-form {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .auth-description {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .auth-input {
+      width: 100%;
+      height: 38px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 100px;
+      background: rgba(8, 8, 8, 0.7);
+      color: #f3f3f3;
+      padding: 0 12px;
+      font: inherit;
+      outline: none;
+    }
+
+    .auth-input::placeholder {
+      color: #8e8e8e;
+    }
+
+    .auth-input:focus {
+      border-color: var(--ca-purple);
+      box-shadow: var(--glow-purple);
+    }
+
+    .auth-button {
+      width: 100%;
+      height: 40px;
+      border: 0;
+      clip-path: var(--clip-slash-sm);
+      background: linear-gradient(90deg, var(--ca-purple) 0%, var(--ca-purple-lit) 100%);
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .auth-switch {
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--ca-purple-lit);
+      font: inherit;
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .auth-status {
+      min-height: 18px;
+      margin: 0;
+      color: #d2d2d2;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .auth-status[data-state="error"] {
+      color: #ff8f8f;
+    }
+
+    .auth-status[data-state="success"] {
+      color: #9ce2a1;
+    }
+
+    .account-panel[hidden] {
+      display: none;
+    }
+
+    .account-greeting {
+      margin: 0;
+      color: #f6f6f6;
+      font-size: 15px;
+      line-height: 1.45;
+      font-weight: 500;
+    }
+
+    .account-name {
+      color: var(--ca-purple-lit);
+      font-weight: 700;
+    }
+
+    .account-actions {
+      display: grid;
+      gap: 6px;
+      margin-top: 14px;
+    }
+
+    .account-action {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      min-height: 36px;
+      border: 0;
+      background: transparent;
+      color: #d7d7d7;
+      padding: 8px 0;
+      font: inherit;
+      font-size: 15px;
+      text-align: left;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .account-action svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      flex: 0 0 auto;
+    }
+
+    .account-action:hover {
+      color: var(--ca-purple-lit);
+    }
+
+    .account-action.active {
+      color: var(--ca-purple-lit);
+      font-weight: 500;
+    }
+
+    .account-action.active::before {
+      content: "";
+      position: absolute;
+      left: -22px;
+      top: 9px;
+      bottom: 9px;
+      width: 3px;
+      background: var(--ca-purple);
+    }
+
+    .main {
+      padding: 18px 26px 26px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 34px;
+    }
+
+    .tab {
+      font-size: 17px;
+      color: #a7a7a7;
+      position: relative;
+      padding: 4px 0;
+    }
+
+    .tab.active {
+      color: #fff;
+    }
+
+    .tab.active::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -18px;
+      width: 30px;
+      height: 4px;
+      transform: translateX(-50%);
+      border-radius: 999px;
+      background: #fff;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .icon-btn,
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      border: 1px solid #3c3c3c;
+      background: #0e0e0e;
+    }
+
+    .icon-btn svg {
+      width: 17px;
+      height: 17px;
+      stroke: #f5f5f5;
+      fill: none;
+      stroke-width: 1.8;
+    }
+
+    .avatar {
+      background: linear-gradient(90deg, #ffb84d 0%, #ff8c1a 100%);
+      border-color: rgba(255, 82, 82, 0.6);
+      font-size: 14px;
+    }
+
+    .mainsection {
+      padding: 26px 24px;
+      border: var(--border-slash);
+      background: var(--ca-ash);
+    }
+
+    .mainsection-kicker {
+      margin: 0 0 6px;
+      color: var(--ca-bone);
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.05;
+    }
+
+    .mainsection-kicker::before {
+      content: "/ ";
+      color: var(--ca-purple-lit);
+    }
+
+    .mainsection-meta {
+      margin: 0 0 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--ca-dust);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .mainsection-meta .byline {
+      color: var(--ca-parchment);
+      font-weight: 600;
+    }
+
+    .mainsection-body {
+      color: #efefef;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .mainsection-body p {
+      margin: 0 0 14px;
+    }
+
+    .mainsection-points {
+      margin: 0 0 14px;
+      padding-left: 20px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .mainsection-points li::marker {
+      color: #d0d0d0;
+    }
+
+    .mainsection-label {
+      margin: 12px 0 8px;
+      color: var(--ca-purple-lit);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .mainsection-balances {
+      margin: 0;
+      padding-left: 20px;
+      display: grid;
+      gap: 6px;
+      color: #d6d6d6;
+    }
+
+    .mainsection-balances strong {
+      color: #fff;
+    }
+
+    .winrates-status {
+      min-height: 20px;
+      margin: 0 0 16px;
+      color: #d2d2d2;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .winrates-status[data-state="error"] {
+      color: #ff8f8f;
+    }
+
+    .winrates-toolbar {
+      display: flex;
+      justify-content: flex-end;
+      margin: 0 0 16px;
+    }
+
+    .winrates-reset {
+      min-height: 38px;
+      padding: 0 18px;
+      border: 1px solid rgba(225, 24, 54, 0.4);
+      background: var(--ca-red-dim);
+      color: #ff8f8f;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .winrates-reset:hover {
+      background: rgba(225, 24, 54, 0.22);
+      color: var(--ca-red);
+    }
+
+    .winrates-reset:disabled {
+      opacity: 0.65;
+      cursor: default;
+    }
+
+    .winrates-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .winrate-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .winrate-face {
+      width: 75px;
+      height: 75px;
+      object-fit: cover;
+      border: 1px solid #ffffff;
+      background: #111;
+      flex: 0 0 auto;
+    }
+
+    .winrate-content {
+      min-width: 0;
+    }
+
+    .winrate-name {
+      margin: 0 0 8px;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .winrate-stat {
+      margin: 0;
+      color: #d8d8d8;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .slider-dots {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      padding: 18px 0 26px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      background: transparent;
+    }
+
+    .dot.active {
+      background: #fff;
+      border-color: #fff;
+    }
+
+    .section-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 600;
+    }
+
+    .carousel-arrow {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      color: #9c9c9c;
+      font-size: 36px;
+      line-height: 1;
+    }
+
+    .poster-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 24px;
+      margin-bottom: 38px;
+    }
+
+    .poster-card {
+      min-width: 0;
+    }
+
+    .poster-image {
+      height: 228px;
+      border-radius: 10px;
+      background-size: cover;
+      background-position: center;
+      box-shadow: 0 18px 35px rgba(0, 0, 0, 0.35);
+    }
+
+    .poster-caption {
+      margin-top: 12px;
+      font-size: 14px;
+      text-align: center;
+      color: #dedede;
+    }
+
+    .aside-top {
+      padding-bottom: 16px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .ladder,
+    .stats-panel {
+      margin-bottom: 16px;
+      padding: 14px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.015) 100%),
+        rgba(8, 8, 8, 0.9);
+      color: #f0f0f0;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .ladder-title,
+    .stats-title {
+      margin: 0 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ca-parchment);
+    }
+
+    .ladder-list,
+    .stats-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .ladder-row {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 8px 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .ladder-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .ladder-rank {
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 11px;
+      font-weight: 800;
+      color: #b8b8b8;
+      line-height: 1;
+    }
+
+    .ladder-name {
+      margin-bottom: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #f4f4f4;
+    }
+
+    .ladder-name a,
+    .stats-list a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .ladder-name a:hover,
+    .stats-list a:hover {
+      color: var(--ca-purple-lit);
+    }
+
+    .ladder-bar {
+      height: 18px;
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: var(--ca-slate);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ladder-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--ca-purple) 0%, var(--ca-purple-lit) 100%);
+    }
+
+    .ladder-score {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--ca-bone);
+      letter-spacing: 0.03em;
+    }
+
+    .search {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: #1e1e1e;
+      color: #7f7f7f;
+      font-size: 14px;
+    }
+
+    .stats-group + .stats-group {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .stats-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: #d8d8d8;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .stats-list li {
+      padding: 7px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .search svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      flex: 0 0 auto;
+    }
+
+    .aside-title {
+      margin: 0 0 18px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .stack {
+      display: grid;
+      gap: 18px;
+    }
+
+    .stack-item {
+      display: grid;
+      grid-template-columns: 102px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .stack-thumb {
+      width: 102px;
+      height: 148px;
+      border-radius: 10px;
+      background-size: cover;
+      background-position: center;
+      box-shadow: 0 16px 28px rgba(0, 0, 0, 0.3);
+    }
+
+    .stack-name {
+      margin: 2px 0 6px;
+      font-size: 18px;
+      font-weight: 500;
+      line-height: 1.15;
+    }
+
+    .stack-meta {
+      color: #bcbcbc;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .see-more {
+      width: 100%;
+      height: 34px;
+      margin: 18px 0 26px;
+      border: 0;
+      border-radius: 999px;
+      background: #292929;
+      color: #ededed;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    @media (max-width: 1180px) {
+      .app {
+        grid-template-columns: 220px minmax(0, 1fr);
+      }
+
+      .aside {
+        display: none;
+      }
+
+      .poster-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 860px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .nav-link.active::before {
+        left: -12px;
+      }
+
+      .mainsection {
+        padding: 22px 18px;
+      }
+
+      .poster-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .winrates-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .main,
+      .sidebar {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .topbar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .tabs {
+        gap: 22px;
+      }
+
+      .mainsection-kicker {
+        font-size: 24px;
+      }
+    }
+  </style>
+    <link rel="stylesheet" href="account.css?v=1">
+    <link rel="stylesheet" href="admin-pages.css?v=1">
+    <script src="character-images.js?v=1"></script>
+    <script src="account-client.js?v=1"></script>
+</head>
+<body>
+
+  <!-- --- SHINOBI-ARENA SHARED NAV (injected) ------------------- -->
+  <nav class="ca-nav">
+    <div class="ca-nav-inner">
+      <a class="ca-nav-seal" href="index.html" aria-label="Naruto-Arena home">
+        <svg class="ca-seal-svg" viewBox="0 0 40 46" fill="none" aria-hidden="true">
+          <polygon points="20,2 38,12 38,34 20,44 2,34 2,12" stroke="#e8801a" stroke-width="1.5" fill="rgba(232,128,26,0.06)"/>
+          <text x="20" y="29" text-anchor="middle" fill="#e11836" font-size="13" font-weight="900" letter-spacing="-0.5" font-family="system-ui,sans-serif">N·A</text>
+        </svg>
+      </a>
+      <ul class="ca-nav-links" role="list">
+        <li class="ca-nav-item"><a class="ca-nav-link" href="index.html" data-nav="index.html">Home</a></li>
+        <li class="ca-nav-item"><a class="ca-nav-link" href="selection.html" data-nav="selection.html selection-login.html" data-game-window>Start Playing</a></li>
+        <li class="ca-nav-item ca-has-menu">
+          <button class="ca-nav-toggle" type="button" aria-haspopup="true" aria-expanded="false" data-nav="manual.html charactersandskills.html">Game Manual<span class="ca-caret" aria-hidden="true">&#9662;</span></button>
+          <ul class="ca-nav-menu" role="menu" aria-label="Game Manual">
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="manual.html#basics">The Basics</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="charactersandskills.html">Characters &amp; Skills</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="manual.html#ninja-ladder">The Ninja Ladder</a></li>
+          </ul>
+        </li>
+        <li class="ca-nav-item ca-has-menu">
+          <button class="ca-nav-toggle" type="button" aria-haspopup="true" aria-expanded="false" data-nav="leaderboards.html">Ladders<span class="ca-caret" aria-hidden="true">&#9662;</span></button>
+          <ul class="ca-nav-menu" role="menu" aria-label="Ladders">
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="leaderboards.html#road-to-hokage">Road to Hokage</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="leaderboards.html#hall-of-fame">Hall of Fame</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="leaderboards.html#ninja-ladder">Ninja Ladder</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="leaderboards.html#clan-ladder">Clan Ladder</a></li>
+          </ul>
+        </li>
+        <li class="ca-nav-item ca-has-menu">
+          <button class="ca-nav-toggle" type="button" aria-haspopup="true" aria-expanded="false" data-nav="missions.html">Ninja Missions<span class="ca-caret" aria-hidden="true">&#9662;</span></button>
+          <ul class="ca-nav-menu" role="menu" aria-label="Ninja Missions">
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="missions.html">Overview &mdash; All Ranks</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="missions.html?rank=dc">D &amp; C Rank Missions</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="missions.html?rank=b">B Rank Missions</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="missions.html?rank=a">A Rank Missions</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="missions.html?rank=s">S Rank Missions</a></li>
+          </ul>
+        </li>
+      </ul>
+
+      <div class="ca-nav-account" id="ca-nav-account">
+        <button class="ca-nav-play" type="button" id="play-now-button">› PLAY NOW</button>
+        <div class="ca-account-menu-wrap">
+          <button class="ca-account-trigger" type="button" id="ca-account-trigger" aria-haspopup="true" aria-expanded="false">
+            <span id="ca-nav-guest" class="ca-nav-guest">Login / Register</span>
+            <span id="ca-nav-user" class="ca-nav-user" hidden>
+              <span class="ca-nav-avatar" aria-hidden="true"></span>
+              <span class="ca-nav-welcome">Welcome, <strong id="ca-nav-username"></strong></span>
+            </span>
+            <span class="ca-account-caret" aria-hidden="true">?</span>
+          </button>
+          <div class="ca-account-menu" id="ca-account-menu" hidden>
+<section class="group" id="auth-panel">
+        <h2 class="group-title" id="auth-title">Login</h2>
+        <div id="guest-auth-view">
+          <p class="auth-description" id="auth-description">Sign in with your Naruto-Arena account.</p>
+          <form class="auth-form" id="auth-form">
+            <input class="auth-input" type="text" name="username" placeholder="Username" autocomplete="username" required />
+            <input class="auth-input" type="password" name="password" placeholder="Password" autocomplete="current-password" required />
+            <input class="auth-input" type="password" name="confirmPassword" placeholder="Confirm Password" autocomplete="new-password" hidden />
+            <input class="auth-input" type="email" name="email" placeholder="Email" autocomplete="email" hidden />
+            <button class="auth-button" type="submit" id="auth-submit">Login</button>
+            <button class="auth-switch" type="button" id="auth-toggle">Need an account? Register</button>
+            <a class="account-recovery-link" href="recover.html">Forgot password?</a>
+            <p class="auth-status" id="auth-status" aria-live="polite"></p>
+          </form>
+        </div>
+        <div class="account-panel" id="account-panel" hidden>
+          <p class="account-greeting">Welcome back, <span class="account-name" id="account-username">Player</span>!</p>
+          <div class="account-actions">
+            <button class="account-action" type="button" id="view-profile-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.25" /><path d="M5 19c.9-3 3.6-4.5 7-4.5S18.1 16 19 19" /></svg>
+              <span>View Profile</span>
+            </button>
+            <button class="account-action" type="button" id="change-avatar-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v6" /><path d="M9 6h6" /><path d="M5 21c1.2-3.2 4-4.8 7-4.8s5.8 1.6 7 4.8" /></svg>
+              <span>Change Avatar</span>
+            </button>
+            <button class="account-action" type="button" id="clan-panel-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V6l8-3 8 3v12l-8 3z" /><path d="M8 10h8" /><path d="M8 14h5" /></svg>
+              <span>Clan Panel</span>
+            </button>
+            <button class="account-action" type="button" id="change-backgrounds-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 14c2.5-3 5.5-4.5 8-4.5s5.5 1.5 8 4.5" /></svg>
+              <span>Custom Background</span>
+            </button>
+            <button class="account-action" type="button" id="reset-account-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14" /><path d="M8 7V5h8v2" /><path d="M9 11v5" /><path d="M15 11v5" /><path d="M7 7l1 12h8l1-12" /></svg>
+              <span>Reset Account</span>
+            </button>
+            <section class="group" id="admin-panel-section" hidden>
+              <h2 class="group-title">Admin Panel</h2>
+              <nav class="nav">
+                <a class="nav-link" href="admin.html">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z" /><path d="M8 9h8" /><path d="M8 13h5" /></svg>
+                  <span>Control Panel</span>
+                </a>
+                <a class="nav-link active" href="winrates.html">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16" /><path d="M7 14V9" /><path d="M12 14V6" /><path d="M17 14v-3" /></svg>
+                  <span>Winrates</span>
+                </a>
+                <a class="nav-link" href="charactereditor.html">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16" /><path d="M6 16 18 4" /><path d="m14 4 4 4" /><path d="M6 16l-1 4 4-1" /></svg>
+                  <span>Character Editor</span>
+                </a>
+                <a class="nav-link" href="playeraccounts.html">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="2.5" /><circle cx="16.5" cy="9.5" r="2" /><path d="M4.5 18c.8-2.7 3-4 5.5-4s4.7 1.3 5.5 4" /><path d="M14 17c.5-1.7 1.8-2.8 3.8-2.8 1.5 0 2.9.8 3.7 2.3" /></svg>
+                  <span>Player Accounts</span>
+                </a>
+                <a class="nav-link" href="newspost.html">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14" /><path d="M5 11.5h14" /><path d="M5 16.5h9" /><rect x="4" y="4" width="16" height="16" rx="2" /></svg>
+                  <span>News Post</span>
+                </a>
+              </nav>
+            </section>
+            <button class="account-action" type="button" id="logout-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5" /><path d="M15 12H4" /><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /></svg>
+              <span>Log Out</span>
+            </button>
+          </div>
+          <p class="auth-status" id="account-status" aria-live="polite"></p>
+        </div>
+      </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+
+  <main class="ap" id="statistics" aria-labelledby="stats-title">
+    <header class="ap-head">
+      <div>
+        <h1 id="stats-title">Statistics</h1>
+        <p>Who is playing right now, how the community is growing, and how every character performs.</p>
+      </div>
+      <div class="ap-head-actions">
+        <span class="ap-live" data-stats-updated aria-live="polite"></span>
+        <button type="button" class="ap-btn" data-stats-refresh>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          Refresh
+        </button>
+      </div>
+    </header>
+
+    <p class="ap-message is-error" data-stats-error hidden></p>
+
+    <dl class="ap-figures" data-stats-figures aria-label="Key numbers">
+      <div class="ap-figure"><dt>Online now</dt><dd><span class="ap-skel" style="width:60px;height:26px"></span></dd></div>
+      <div class="ap-figure"><dt>Active today</dt><dd><span class="ap-skel" style="width:60px;height:26px"></span></dd></div>
+      <div class="ap-figure"><dt>New accounts this week</dt><dd><span class="ap-skel" style="width:60px;height:26px"></span></dd></div>
+      <div class="ap-figure"><dt>Total accounts</dt><dd><span class="ap-skel" style="width:60px;height:26px"></span></dd></div>
+      <div class="ap-figure"><dt>Battles today</dt><dd><span class="ap-skel" style="width:60px;height:26px"></span></dd></div>
+      <div class="ap-figure"><dt>Supporters</dt><dd><span class="ap-skel" style="width:60px;height:26px"></span></dd></div>
+    </dl>
+
+    <section class="ap-section" aria-labelledby="online-title">
+      <div class="ap-section-head">
+        <div>
+          <h2 id="online-title">Online now</h2>
+          <p data-online-note>Everyone the game has heard from in the last few minutes. Updates every 5 seconds.</p>
+        </div>
+        <div class="ap-seg" role="group" aria-label="Show" data-online-filter>
+          <button type="button" data-filter="all" aria-pressed="true">Everyone<span class="ap-count" data-count="all"></span></button>
+          <button type="button" data-filter="battle" aria-pressed="false">In battle<span class="ap-count" data-count="battle"></span></button>
+          <button type="button" data-filter="searching" aria-pressed="false">Searching<span class="ap-count" data-count="searching"></span></button>
+          <button type="button" data-filter="menu" aria-pressed="false">Game menu<span class="ap-count" data-count="menu"></span></button>
+          <button type="button" data-filter="other" aria-pressed="false">Elsewhere<span class="ap-count" data-count="other"></span></button>
+        </div>
+      </div>
+      <div class="ap-panel" data-online-panel>
+        <div class="ap-empty">Loading who is online...</div>
+      </div>
+    </section>
+
+    <section class="ap-section" aria-labelledby="growth-title">
+      <div class="ap-section-head">
+        <div>
+          <h2 id="growth-title">The last 30 days</h2>
+          <p>Each column is one day (UTC); today is the brighter column. Point at a column for its number.</p>
+        </div>
+      </div>
+      <div class="ap-grid-2">
+        <div class="ap-panel ap-panel-pad">
+          <h3 class="ap-panel-title">New accounts per day</h3>
+          <p class="ap-panel-sub" data-accounts-sub>&nbsp;</p>
+          <div class="ap-chart" data-chart="accounts"></div>
+        </div>
+        <div class="ap-panel ap-panel-pad">
+          <h3 class="ap-panel-title">Battles finished per day</h3>
+          <p class="ap-panel-sub" data-battles-sub>&nbsp;</p>
+          <div class="ap-chart" data-chart="battles"></div>
+        </div>
+        <div class="ap-panel ap-panel-pad">
+          <h3 class="ap-panel-title">Battles by mode</h3>
+          <p class="ap-panel-sub" data-modes-sub>Finished in the last 30 days, Tower included.</p>
+          <div data-modes></div>
+        </div>
+        <div class="ap-panel ap-panel-pad">
+          <h3 class="ap-panel-title">Supporters</h3>
+          <p class="ap-panel-sub" data-supporters-sub>&nbsp;</p>
+          <div data-supporters></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ap-section" aria-labelledby="characters-title">
+      <div class="ap-section-head">
+        <div>
+          <h2 id="characters-title">Characters</h2>
+          <p data-characters-note>How often each character is picked and how often their team wins.</p>
+        </div>
+        <button type="button" class="ap-btn is-danger" data-reset-sample>Start a new sample</button>
+      </div>
+      <div class="ap-toolbar">
+        <div class="ap-seg" role="group" aria-label="Game mode" data-char-mode>
+          <button type="button" data-mode="ladder" aria-pressed="true">Ladder</button>
+          <button type="button" data-mode="quick" aria-pressed="false">Quick</button>
+          <button type="button" data-mode="private" aria-pressed="false">Private</button>
+          <button type="button" data-mode="war" aria-pressed="false">Clan war</button>
+          <button type="button" data-mode="all" aria-pressed="false">All modes</button>
+        </div>
+        <label class="ap-field" style="flex:0 0 200px">
+          <span class="sr-only">Time period</span>
+          <select class="ap-select" data-char-period>
+            <option value="reset">Since the last new sample</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+            <option value="all">All time</option>
+          </select>
+        </label>
+        <label class="ap-check"><input type="checkbox" data-char-bots /> Count games against the Game Bot</label>
+        <span class="ap-spacer"></span>
+        <label class="ap-search">
+          <span class="sr-only">Find a character</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" class="ap-input" placeholder="Find a character" data-char-search autocomplete="off" />
+        </label>
+      </div>
+      <div class="ap-table-wrap ap-char-table">
+        <table class="ap-table" data-char-table>
+          <thead>
+            <tr>
+              <th scope="col" data-sort="name"><button type="button">Character<svg class="ap-sort-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button></th>
+              <th scope="col" class="is-num" data-sort="picks"><button type="button">Picks<svg class="ap-sort-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button></th>
+              <th scope="col" class="is-num ap-hide-phone" data-sort="pickRate"><button type="button">Pick rate<svg class="ap-sort-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button></th>
+              <th scope="col" class="is-num ap-hide-phone" data-sort="wins"><button type="button">Wins<svg class="ap-sort-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button></th>
+              <th scope="col" class="is-num ap-hide-phone" data-sort="losses"><button type="button">Losses<svg class="ap-sort-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button></th>
+              <th scope="col" class="is-num" data-sort="winRate"><button type="button">Win rate<svg class="ap-sort-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button></th>
+            </tr>
+          </thead>
+          <tbody data-char-rows><tr><td colspan="6"><div class="ap-empty">Loading characters...</div></td></tr></tbody>
+        </table>
+      </div>
+      <p class="ap-message" style="margin-top:10px" data-char-message aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script src="./index.js" defer></script>
+  <script src="./nav.js" defer></script>
+  <script src="admin-statistics.js?v=1" defer></script>
+
+
+  <!-- Shinobi-Arena nav account sync (injected): mirrors #account-panel into the nav + dropdown toggle -->
+  <script>
+    (function () {
+      var trigger = document.getElementById('ca-account-trigger');
+      var menu = document.getElementById('ca-account-menu');
+      var navGuest = document.getElementById('ca-nav-guest');
+      var navUser = document.getElementById('ca-nav-user');
+      var navUsername = document.getElementById('ca-nav-username');
+      var accountPanel = document.getElementById('account-panel');
+      var accountUsername = document.getElementById('account-username');
+      function syncNav() {
+        var loggedIn = accountPanel && !accountPanel.hidden;
+        if (navGuest) navGuest.hidden = loggedIn;
+        if (navUser) navUser.hidden = !loggedIn;
+        if (loggedIn && navUsername && accountUsername) {
+          navUsername.textContent = accountUsername.textContent || '';
+        }
+      }
+      if (accountPanel) {
+        new MutationObserver(syncNav).observe(accountPanel, { attributes: true, attributeFilter: ['hidden', 'style'] });
+      }
+      syncNav();
+      function closeMenu() { if (menu) { menu.hidden = true; } if (trigger) trigger.setAttribute('aria-expanded', 'false'); }
+      function openMenu() { if (menu) { menu.hidden = false; } if (trigger) trigger.setAttribute('aria-expanded', 'true'); }
+      if (trigger && menu) {
+        trigger.addEventListener('click', function (e) { e.stopPropagation(); if (menu.hidden) openMenu(); else closeMenu(); });
+        menu.addEventListener('click', function (e) { if (e.target.closest('.account-action')) closeMenu(); });
+        document.addEventListener('click', function (e) {
+          if (!menu.hidden && !menu.contains(e.target) && !trigger.contains(e.target)) closeMenu();
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+      }
+    })();
+  </script>
+
+</body>
+</html>

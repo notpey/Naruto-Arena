@@ -127,7 +127,7 @@
     // ---------- section routing ----------
 
     function showSection(name) {
-        var target = name === "shop" ? "shop" : "operations";
+        var target = sections.some(function (section) { return section.getAttribute("data-acp-section") === name; }) ? name : "operations";
         sections.forEach(function (section) { section.hidden = section.getAttribute("data-acp-section") !== target; });
         sectionLinks.forEach(function (link) {
             if (link.getAttribute("data-acp-section-link") === target) link.setAttribute("aria-current", "page");
@@ -569,7 +569,7 @@
         renderCheck(status, editor);
         wrap.appendChild(status);
         var hint = category === "borders"
-            ? "Square PNG or WebP with a transparent center. It is drawn over the player's avatar at the same size."
+            ? "Square PNG, GIF, or WebP with a transparent center (GIFs can be animated). It is drawn over the player's avatar at the same size."
             : "Square image, at least 100×100. Upload to Imgur, then paste the image link.";
         wrap.appendChild(el("span", "acp-shop-field-foot", hint));
         return wrap;

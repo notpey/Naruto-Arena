@@ -90,10 +90,13 @@ test('buying a cosmetic deducts Ryo once and adds it to the inventory', async ()
 
 test('cosmetic purchases reject unknown items and short balances', async () => {
     const { shop, user } = createHarness({ ryo: 50, inventory: { avatars: [], borders: [], titles: [] } });
+    assert.equal((await call(shop, 'post', '/api/shop/purchase-cosmetic', { category: 'borders', itemId: 'border_b' })).status, 400);
+    assert.equal((await call(shop, 'post', '/api/shop/purchase-cosmetic', { category: 'borders', itemId: 'missing' })).status, 404);
+    assert.equal((await call(shop, 'post', '/api/shop/purchase-cosmetic', { category: 'gacha', itemId: 'border_b' })).status, 400);
+    // Titles are given by admins, so they can't be bought.
     assert.equal((await call(shop, 'post', '/api/shop/purchase-cosmetic', { category: 'titles', itemId: 'title_c' })).status, 400);
-    assert.equal((await call(shop, 'post', '/api/shop/purchase-cosmetic', { category: 'titles', itemId: 'missing' })).status, 404);
-    assert.equal((await call(shop, 'post', '/api/shop/purchase-cosmetic', { category: 'gacha', itemId: 'title_c' })).status, 400);
     assert.equal(user.profile.ryo, 50);
+    assert.deepEqual(user.profile.inventory.borders, []);
     assert.deepEqual(user.profile.inventory.titles, []);
 });
 
@@ -107,10 +110,16 @@ test('equipping requires owned catalog items and supports removal', async () => 
     const border = await call(profile, 'post', '/api/profile/equip', { type: 'border', itemId: 'border_b' });
     assert.equal(border.status, 200);
     assert.equal(border.body.equippedBorder, 'borders/b.svg');
-    const title = await call(profile, 'post', '/api/profile/equip', { type: 'title', itemId: 'title_c' });
-    assert.equal(title.body.equippedTitle, 'The Yellow Flash');
 
     const removed = await call(profile, 'post', '/api/profile/equip', { type: 'border', itemId: '' });
     assert.equal(removed.body.equippedBorder, '');
-    assert.equal(user.profile.equippedTitle, 'The Yellow Flash');
+});
+
+test('players cannot change their own title; admins give titles', async () => {
+    const { profile, user } = createHarness({ ryo: 0, equippedTitle: 'Given By Admin', equippedBorder: '', inventory: { avatars: [], borders: [], titles: ['title_c'] } });
+    const equip = await call(profile, 'post', '/api/profile/equip', { type: 'title', itemId: 'title_c' });
+    assert.equal(equip.status, 403);
+    const remove = await call(profile, 'post', '/api/profile/equip', { type: 'title', itemId: '' });
+    assert.equal(remove.status, 403);
+    assert.equal(user.profile.equippedTitle, 'Given By Admin');
 });

@@ -146,6 +146,7 @@
     .acp-access-select { width: 100%; min-height: 36px; padding: 6px 8px; border: 1px solid rgba(0,0,0,.24); background: #fff; color: var(--ca-ink); font: 700 12px var(--font-ui); cursor: pointer; }
     .acp-access-select[data-mode="allow"] { background: #e0f0e4; }
     .acp-access-select[data-mode="hidden"] { background: #f6dfdc; }
+    .acp-access-select[data-mode="early_access"] { background: #f7e6cf; }
     .acp-access-staff { display: inline-block; color: #244c2f !important; font-size: 12px; font-weight: 700; line-height: 1.4; }
     .acp-access-legend { margin: 12px 0 0; color: var(--ca-parchment); font-size: 13px; line-height: 1.5; }
     .acp-access-swipe-hint { display: none; margin: 0 0 10px; color: var(--ca-parchment); font-size: 13px; }
@@ -183,7 +184,7 @@
     }
   </style>
     <link rel="stylesheet" href="account.css?v=1">
-    <link rel="stylesheet" href="admin-shop.css?v=2">
+    <link rel="stylesheet" href="admin-shop.css?v=3">
     <script src="character-images.js?v=1"></script>
     <script src="border-fit.js?v=7" defer></script>
     <script src="account-client.js?v=1"></script>
@@ -212,6 +213,7 @@
     <nav class="acp-sections" aria-label="Control panel sections">
       <a href="#operations" data-acp-section-link="operations">Operations</a>
       <a href="#shop" data-acp-section-link="shop">Shop <span class="acp-section-badge" data-shop-draft-badge hidden></span></a>
+      <a href="#blackmarket" data-acp-section-link="blackmarket">Black Market</a>
     </nav>
 
     <main class="acp-main" data-acp-section="operations">
@@ -277,7 +279,7 @@
               <thead><tr><th>Character</th><th>Member visibility</th><th>Member unlock</th><th>Staff access</th></tr></thead>
               <tbody id="acp-access-table"></tbody>
             </table>
-            <p class="acp-access-legend">Hidden removes a character from Member rosters, catalogs, purchases, and team selection, even if previously earned. Mission or owned respects mission completion and purchases. Staff access does not change saved Member ownership.</p>
+            <p class="acp-access-legend">Hidden removes a character from Member rosters, catalogs, purchases, and team selection, even if previously earned. Jonin+ early access lets Jonin, Sannin and Kage supporters play the character in quick and private battles (never ladder or wars); everyone else sees it as hidden. Mission or owned respects mission completion and purchases. Staff access does not change saved Member ownership.</p>
             <div class="acp-rank-message acp-access-message" id="acp-access-message" role="status" aria-live="polite"></div>
           </div>
         </section>
@@ -405,7 +407,7 @@
       <header class="acp-shop-head">
         <div>
           <h2 class="acp-panel-title" id="acp-shop-title">Shop Catalog</h2>
-          <p class="acp-panel-copy">Prepare avatars, borders, and titles as drafts, check them on a player card, then publish them to the in-game Shop.</p>
+          <p class="acp-panel-copy">Prepare avatars and borders as drafts, check them on a player card, then publish them to the in-game Shop. Titles are now given to players one at a time in Player Accounts.</p>
         </div>
         <dl class="acp-shop-stats" data-shop-stats></dl>
       </header>
@@ -413,7 +415,6 @@
         <div class="acp-shop-tabs" role="tablist" aria-label="Item type">
           <button type="button" role="tab" data-shop-category="avatars">Avatars <span data-shop-tab-count="avatars"></span></button>
           <button type="button" role="tab" data-shop-category="borders">Borders <span data-shop-tab-count="borders"></span></button>
-          <button type="button" role="tab" data-shop-category="titles">Titles <span data-shop-tab-count="titles"></span></button>
         </div>
         <div class="acp-shop-filters" role="group" aria-label="Status">
           <button type="button" data-shop-status="all">All</button>
@@ -431,6 +432,33 @@
           <div data-shop-list><p class="acp-shop-empty">Loading the catalog...</p></div>
         </section>
         <section class="acp-shop-editor" data-shop-editor aria-label="Item editor"></section>
+      </div>
+    </main>
+
+    <main class="acp-shop acp-black-market" data-acp-section="blackmarket" hidden aria-labelledby="acp-skins-title">
+      <header class="acp-shop-head">
+        <div>
+          <h2 class="acp-panel-title" id="acp-skins-title">The Black Market</h2>
+          <p class="acp-panel-copy">Skins are new pictures for a character that players buy with Blood. They never change how the character plays. Give a skin a new character picture and, if you like, new skill pictures (GIFs can be animated). Skills you leave empty keep their original picture.</p>
+        </div>
+        <dl class="acp-shop-stats" data-skins-stats></dl>
+      </header>
+      <div class="acp-shop-toolbar">
+        <div class="acp-shop-filters" role="group" aria-label="Status">
+          <button type="button" data-skins-status="all" aria-pressed="true">All</button>
+          <button type="button" data-skins-status="live">Live</button>
+          <button type="button" data-skins-status="draft">Drafts</button>
+          <button type="button" data-skins-status="retired">Retired</button>
+        </div>
+        <input type="search" class="acp-shop-search" data-skins-search placeholder="Search skins or characters" aria-label="Search skins" autocomplete="off">
+        <button type="button" class="acp-button" data-skins-new>New skin</button>
+      </div>
+      <p class="acp-shop-error" data-skins-error hidden></p>
+      <div class="acp-shop-workspace">
+        <section class="acp-shop-list" aria-label="Skins">
+          <div data-skins-list><p class="acp-shop-empty">Loading the Black Market...</p></div>
+        </section>
+        <section class="acp-shop-editor" data-skins-editor aria-label="Skin editor"></section>
       </div>
     </main>
   </div>
@@ -537,7 +565,7 @@
           identity.appendChild(wrap);
           row.appendChild(identity);
           var memberPolicy = policies && policies[character.characterId] && policies[character.characterId].player || {};
-          [["visibility", "Member visibility", [["visible", "Visible"], ["hidden", "Hidden"]]],
+          [["visibility", "Member visibility", [["visible", "Visible"], ["early_access", "Jonin+ early access"], ["hidden", "Hidden"]]],
             ["unlock", "Member unlock", [["inherit", "Mission or owned"], ["allow", "Always unlocked"]]]
           ].forEach(function (field) {
             var cell = document.createElement("td");
@@ -905,7 +933,8 @@
       };
     })();
   </script>
-  <script src="admin-shop.js?v=1"></script>
+  <script src="admin-shop.js?v=2"></script>
+  <script src="admin-skins.js?v=2"></script>
   <script src="./nav.js" defer></script>
 </body>
 </html>

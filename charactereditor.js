@@ -213,7 +213,7 @@
     $('revert-character').hidden = !count;
     $('publish-draft').hidden = !isNew;
     $('publish-draft').disabled = busy;
-    const savedState = isNew ? 'draft, not live' : inPatch ? 'in the balance patch, not live yet' : original?.retired ? 'retired' : hiddenFromPlayers(original?.characterId) ? 'saved · staff only' : 'saved and live';
+    const savedState = isNew ? 'draft, not live' : inPatch ? 'in the balance patch, not live yet' : original?.retired ? 'retired' : hiddenFromPlayers(original?.characterId) ? 'saved · staff only' : inEarlyAccess(original?.characterId) ? 'saved · Jonin+ early access' : 'saved and live';
     if (!busy && working) setState(count ? `${count} unsaved change${count === 1 ? '' : 's'}` : `${working.name} · ${savedState}`);
     renderList();
     renderDrafts();
@@ -231,7 +231,7 @@
     const dirtyId = working && !isNew && changes().length ? original.characterId : '';
     list.innerHTML = visible.map(c => `<button type="button" class="draft-item ce-roster-item${working && !isNew && c.characterId === original.characterId ? ' active' : ''}${c.retired ? ' is-retired' : ''}" data-character-id="${escapeHtml(c.characterId)}">
       <img src="${escapeHtml(imageSrc(c.facePicture))}" alt="" loading="lazy">
-      <span><strong>${escapeHtml(c.name)}${c.characterId === dirtyId ? ' <span class="ce-dirty-dot" title="Unsaved changes">●</span>' : ''}</strong><small>${escapeHtml(c.characterId)}${patchEntry(c.characterId) ? ' · in patch' : ''}${c.retired ? ' · retired' : hiddenFromPlayers(c.characterId) ? ' · staff only' : c.requiredMissionId ? ' · mission unlock' : ''}</small></span>
+      <span><strong>${escapeHtml(c.name)}${c.characterId === dirtyId ? ' <span class="ce-dirty-dot" title="Unsaved changes">●</span>' : ''}</strong><small>${escapeHtml(c.characterId)}${patchEntry(c.characterId) ? ' · in patch' : ''}${c.retired ? ' · retired' : hiddenFromPlayers(c.characterId) ? ' · staff only' : inEarlyAccess(c.characterId) ? ' · early access' : c.requiredMissionId ? ' · mission unlock' : ''}</small></span>
     </button>`).join('');
     list.querySelectorAll('img').forEach(img => img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true }));
   }
@@ -1287,6 +1287,9 @@
   function hiddenFromPlayers(characterId) {
     return accessPolicies?.[characterId]?.player?.visibility === 'hidden';
   }
+  function inEarlyAccess(characterId) {
+    return accessPolicies?.[characterId]?.player?.visibility === 'early_access';
+  }
   function statusBanner() {
     if (isNew) return `<p class="ce-status is-draft"><span><strong>Draft.</strong> Not in the game yet: save as often as you like, then Publish to add it to the roster as staff only. Players can't see it until you release it.</span></p>`;
     if (inPatch) {
@@ -1295,6 +1298,7 @@
       return `<p class="ce-status is-patch"><span><strong>In the balance patch.</strong> ${count} change${count === 1 ? '' : 's'} from the live version, waiting to go live with the rest of the patch. Edits here update the patch, not the game.${inPatch.stale ? ` <em>Someone saved ${escapeHtml(live ? live.name : 'this character')} live after it was added. Check History, then press Update patch to keep this version.</em>` : ''}</span><button type="button" class="button secondary" id="remove-from-patch">Take out of patch</button></p>`;
     }
     if (original?.retired) return `<p class="ce-status is-retired"><span><strong>Retired.</strong> Hidden everywhere and can't be picked. Saved teams and match history that use them are untouched.</span><button type="button" class="button secondary" id="restore-character">Bring back</button></p>`;
+    if (accessPolicies && inEarlyAccess(original.characterId)) return `<p class="ce-status is-staff"><span><strong>Jonin+ early access.</strong> Jonin, Sannin and Kage supporters can play this character in quick and private battles. Everyone else can't see them yet.</span><button type="button" class="button secondary" id="release-character">Release to players</button></p>`;
     if (accessPolicies && hiddenFromPlayers(original.characterId)) return `<p class="ce-status is-staff"><span><strong>Staff only.</strong> Players can't see or pick this character yet.</span><button type="button" class="button secondary" id="release-character">Release to players</button></p>`;
     return '';
   }

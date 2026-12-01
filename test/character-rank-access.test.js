@@ -31,14 +31,14 @@ test('Ino is hidden from Members even when owned; all three staff roles can use 
     for (const role of ['admin', 'global_moderator', 'moderator']) {
         assert.deepEqual(evaluateAccess({ policies, characterId: 'yamanaka-ino', role,
             inheritedUnlocked: false }), { visibility: 'visible', unlockMode: 'allow',
-            hidden: false, unlocked: true });
+            hidden: false, unlocked: true, earlyAccess: false });
     }
     assert.deepEqual(evaluateAccess({ policies, characterId: 'yamanaka-ino', role: 'player',
         inheritedUnlocked: true }), { visibility: 'hidden', unlockMode: 'inherit',
-        hidden: true, unlocked: false });
+        hidden: true, unlocked: false, earlyAccess: false });
     assert.deepEqual(evaluateAccess({ policies, characterId: 'ebisu', role: 'player',
         inheritedUnlocked: false }), { visibility: 'visible', unlockMode: 'inherit',
-        hidden: false, unlocked: false });
+        hidden: false, unlocked: false, earlyAccess: false });
 });
 
 test('Member visibility and unlock settings persist independently', async () => {
@@ -52,10 +52,10 @@ test('Member visibility and unlock settings persist independently', async () => 
     assert.deepEqual(await service.getPolicies(), saved);
     assert.deepEqual(evaluateAccess({ policies: saved, characterId: 'ebisu', role: 'player',
         inheritedUnlocked: false }), { visibility: 'hidden', unlockMode: 'allow',
-        hidden: true, unlocked: false });
+        hidden: true, unlocked: false, earlyAccess: false });
     assert.deepEqual(evaluateAccess({ policies: saved, characterId: 'yamanaka-ino', role: 'player',
         inheritedUnlocked: true }), { visibility: 'visible', unlockMode: 'inherit',
-        hidden: false, unlocked: true });
+        hidden: false, unlocked: true, earlyAccess: false });
 });
 
 test('legacy access settings migrate and restore Ino visibility for Moderators', async () => {
@@ -167,4 +167,24 @@ test('direct purchase refuses a rank-hidden character even when the player owns 
     } finally {
         await new Promise(resolve => server.close(resolve));
     }
+});
+
+test('Jonin+ early access: Jonin, Sannin and Kage supporters and staff play it; everyone else sees it hidden', async () => {
+    const { service } = makeService();
+    const saved = await service.savePolicies({ ebisu: { player: { visibility: 'early_access', unlock: 'inherit' } } }, 'Admin');
+    assert.deepEqual(saved, { ebisu: { player: { visibility: 'early_access', unlock: 'inherit' } } });
+    const access = (role, supporterTier) => evaluateAccess({ policies: saved, characterId: 'ebisu', role,
+        supporterTier, inheritedUnlocked: false });
+    for (const tier of ['jonin', 'sannin', 'kage']) {
+        assert.deepEqual(access('player', tier), { visibility: 'early_access', unlockMode: 'allow',
+            hidden: false, unlocked: true, earlyAccess: true }, tier);
+    }
+    for (const tier of ['', 'genin', 'chunin', 'not-a-tier']) {
+        const result = access('player', tier);
+        assert.equal(result.hidden, true, tier || 'no tier');
+        assert.equal(result.unlocked, false, tier || 'no tier');
+        assert.equal(result.earlyAccess, true);
+    }
+    assert.equal(access('moderator', '').unlocked, true);
+    assert.equal(access('moderator', '').earlyAccess, true);
 });

@@ -107,6 +107,7 @@
     var back = make("a", "news-article-back", "Browse all announcements");
     back.href = "#news-archive-heading";
     article.appendChild(back);
+    if (post.supportersOnly) article.appendChild(make("span", "news-supporters-tag", "Supporters only"));
     article.appendChild(make("h1", "news-article-title", post.title || "Untitled announcement"));
     var meta = make("div", "news-article-meta");
     var published = date(post.updatedAt || post.createdAt);
@@ -138,6 +139,7 @@
       if (post.id === selectedId) control.setAttribute("aria-current", "true");
       control.appendChild(make("span", "news-archive-date", date(post.updatedAt || post.createdAt)));
       control.appendChild(make("span", "news-archive-title", post.title || "Untitled announcement"));
+      if (post.supportersOnly) control.appendChild(make("span", "news-supporters-tag", "Supporters only"));
       control.addEventListener("click", function () {
         selectedId = post.id;
         history.replaceState(null, "", "news.html?post=" + encodeURIComponent(selectedId));

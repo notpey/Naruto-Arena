@@ -86,7 +86,7 @@ function validateCosmeticInput(input = {}, existing = null) {
         } else {
             const normalized = normalizeImgurUrl(requested);
             if (normalized.error) errors.push(normalized.error);
-            else if (category === 'borders' && /\.jpg$/.test(normalized.url)) errors.push('Borders need a transparent center, so use a PNG or WebP image (JPG has no transparency).');
+            else if (category === 'borders' && /\.jpg$/.test(normalized.url)) errors.push('Borders need a transparent center, so use a PNG, GIF, or WebP image (JPG has no transparency).');
             item.imageUrl = normalized.url || requested;
         }
     }
@@ -104,8 +104,9 @@ function checkCosmeticImage(category, info) {
         errors.push(`The image must be at least ${MIN_IMAGE_SIZE}×${MIN_IMAGE_SIZE}; this one is ${info.width}×${info.height}.`);
     }
     if (category === 'borders') {
-        if (!['png', 'webp'].includes(info.format)) {
-            errors.push('Borders must be PNG or WebP so the avatar shows through.');
+        // GIF borders may be animated; like PNG and WebP they need a transparent center.
+        if (!['png', 'webp', 'gif'].includes(info.format)) {
+            errors.push('Borders must be PNG, GIF, or WebP so the avatar shows through.');
         } else if (info.hasAlpha === false) {
             errors.push('This border has no transparent pixels, so it would cover the avatar. Export it with a transparent center.');
         }

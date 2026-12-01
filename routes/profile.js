@@ -309,8 +309,12 @@ module.exports = function(context) {
             const cleanType = String(type || '').trim().toLowerCase();
             const cleanItemId = typeof itemId === 'string' ? itemId.trim() : '';
 
-            if (!['avatar', 'title', 'border'].includes(cleanType)) {
-                return res.status(400).json({ error: 'Type must be avatar, title, or border.' });
+            // Titles are given by admins in Player Accounts; players can't change their own.
+            if (cleanType === 'title') {
+                return res.status(403).json({ error: 'Titles are given out by the admins.' });
+            }
+            if (!['avatar', 'border'].includes(cleanType)) {
+                return res.status(400).json({ error: 'Type must be avatar or border.' });
             }
 
             const user = await usersCollection.findOne({ username: req.authUser.username });
@@ -341,23 +345,6 @@ module.exports = function(context) {
                     }
                     profile.avatarUrl = catalogItem.imageUrl;
                     message = `Equipped ${catalogItem.name || 'avatar'}.`;
-                }
-            } else if (cleanType === 'title') {
-                if (!cleanItemId) {
-                    profile.equippedTitle = '';
-                    message = 'Removed your title.';
-                } else {
-                    const customTitle = (inventory.customTitles || []).find(t => (typeof t === 'string' ? t : t?.id || t?.name) === cleanItemId);
-                    if (customTitle) {
-                        profile.equippedTitle = typeof customTitle === 'string' ? customTitle : String(customTitle.name || customTitle.id);
-                    } else {
-                        if (!(inventory.titles || []).includes(cleanItemId)) {
-                            return res.status(403).json({ error: 'You do not own this title.' });
-                        }
-                        const tObj = (cosmeticsCatalog.titles || []).find(t => t.id === cleanItemId);
-                        profile.equippedTitle = tObj ? tObj.name : cleanItemId;
-                    }
-                    message = `Equipped title: ${profile.equippedTitle}.`;
                 }
             } else if (cleanType === 'border') {
                 if (!cleanItemId) {

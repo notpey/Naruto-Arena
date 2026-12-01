@@ -198,6 +198,14 @@
   var playerAccountSave = document.getElementById("player-account-save");
   var playerAccountClose = document.getElementById("player-account-close");
   var playerAccountStatus = document.getElementById("player-account-status");
+  var playerAccountSupporter = document.getElementById("player-account-supporter-select");
+  var playerAccountTitle = document.getElementById("player-account-title-input");
+  var playerAccountBloodBalance = document.getElementById("player-account-blood-balance");
+  var playerAccountBloodAmount = document.getElementById("player-account-blood-amount");
+  var playerAccountBloodNote = document.getElementById("player-account-blood-note");
+  var playerAccountBloodGive = document.getElementById("player-account-blood-give");
+  var playerAccountBloodStatus = document.getElementById("player-account-blood-status");
+  var playerAccountBloodHistory = document.getElementById("player-account-blood-history");
   var selectedAdminAccountUsername = "";
   var adminUserEntries = [];
   var characterEditorGrid = document.getElementById("character-editor-grid");
@@ -250,6 +258,7 @@
   var newsAdminForm = document.getElementById("news-admin-form");
   var newsPostIdInput = document.getElementById("news-post-id");
   var newsTitleInput = document.getElementById("news-title");
+  var newsSupportersOnlyInput = document.getElementById("news-supporters-only");
   var newsContentInput = document.getElementById("news-content");
   var newsChangesInput = document.getElementById("news-changes");
   var newsAdminStatus = document.getElementById("news-admin-status");
@@ -681,6 +690,12 @@
     title.className = "mainsection-kicker";
     title.textContent = post && post.title ? String(post.title) : "Untitled Post";
     article.appendChild(title);
+    if (post && post.supportersOnly) {
+      var supporterTag = document.createElement("span");
+      supporterTag.className = "news-supporters-tag";
+      supporterTag.textContent = "Supporters only";
+      article.appendChild(supporterTag);
+    }
 
     var meta = document.createElement("div");
     meta.className = "news-post-meta";
@@ -986,6 +1001,7 @@
     if (newsTitleInput) {
       newsTitleInput.value = post.title || "";
     }
+    if (newsSupportersOnlyInput) newsSupportersOnlyInput.checked = post.supportersOnly === true;
     if (window.ArenaNewsComposer) window.ArenaNewsComposer.load(post);
     if (newsEditorHeading) newsEditorHeading.textContent = "Edit announcement";
     if (newsSaveButton) newsSaveButton.textContent = "Save changes";
@@ -1075,7 +1091,8 @@
       var meta = document.createElement("span");
       meta.className = "news-post-entry-meta";
       meta.textContent = formatDateTime(post && post.updatedAt ? post.updatedAt : post && post.createdAt) +
-        " | " + (post && post.author ? String(post.author) : "Unknown");
+        " | " + (post && post.author ? String(post.author) : "Unknown") +
+        (post && post.supportersOnly ? " | Supporters only" : "");
       entry.appendChild(meta);
 
       if (post && newsPostIdInput && newsPostIdInput.value === post.id) entry.classList.add("is-selected");
@@ -1315,7 +1332,8 @@
       title: title,
       blocks: blocks,
       paragraphs: buildNewsParagraphsFromBlocks(blocks),
-      changes: changes
+      changes: changes,
+      supportersOnly: Boolean(newsSupportersOnlyInput && newsSupportersOnlyInput.checked)
     };
     var postId = newsPostIdInput && newsPostIdInput.value ? String(newsPostIdInput.value) : "";
     var endpoint = postId ? "/api/admin/news/" + encodeURIComponent(postId) : "/api/admin/news";
@@ -1497,6 +1515,9 @@
       if (playerAccountEditor) {
         playerAccountEditor.value = JSON.stringify(data && data.document ? data.document : {}, null, 2);
       }
+      fillPlayerAccountPerks(data && data.document ? data.document : {});
+      renderPlayerAccountBlood(data && data.blood, data && data.bloodLedger);
+      setPlayerAccountBloodStatus("");
       setPlayerAccountStatus("");
       openPlayerAccountModal();
     } catch (error) {
@@ -1585,6 +1606,86 @@
     }
   }
 
+  // Supporter tier and title sit outside the account document so admins never need to edit JSON.
+  function fillPlayerAccountPerks(accountDocument) {
+    if (playerAccountSupporter) {
+      var tier = accountDocument && accountDocument.supporter ? accountDocument.supporter.tier : "";
+      playerAccountSupporter.value = tier || "";
+    }
+    if (playerAccountTitle) {
+      var profile = accountDocument && accountDocument.profile ? accountDocument.profile : {};
+      playerAccountTitle.value = profile.equippedTitle || "";
+    }
+  }
+
+  function setPlayerAccountBloodStatus(message, state) {
+    if (!playerAccountBloodStatus) return;
+    playerAccountBloodStatus.textContent = message || "";
+    if (state) playerAccountBloodStatus.setAttribute("data-state", state);
+    else playerAccountBloodStatus.removeAttribute("data-state");
+  }
+
+  function renderPlayerAccountBlood(balance, ledger) {
+    setText(playerAccountBloodBalance, String(Math.max(0, Number(balance) || 0)));
+    if (!playerAccountBloodHistory) return;
+    clearChildren(playerAccountBloodHistory);
+    (Array.isArray(ledger) ? ledger : []).forEach(function (entry) {
+      var item = document.createElement("li");
+      var amount = Number(entry && entry.amount) || 0;
+      var change = document.createElement("span");
+      change.className = amount >= 0 ? "is-plus" : "is-minus";
+      change.textContent = (amount > 0 ? "+" : "") + amount;
+      item.appendChild(change);
+      var when = document.createElement("span");
+      when.textContent = formatDateTime(entry && entry.at);
+      item.appendChild(when);
+      var reason = document.createElement("span");
+      reason.textContent = String(entry && entry.reason || "") + (entry && entry.by ? " (" + entry.by + ")" : "");
+      item.appendChild(reason);
+      playerAccountBloodHistory.appendChild(item);
+    });
+  }
+
+  async function giveAdminUserBlood() {
+    if (!selectedAdminAccountUsername || !playerAccountBloodAmount) return;
+    var amount = Number(playerAccountBloodAmount.value);
+    if (!Number.isInteger(amount) || amount === 0) {
+      setPlayerAccountBloodStatus("Enter a whole number of Blood (negative to take some back).", "error");
+      return;
+    }
+    if (playerAccountBloodGive) playerAccountBloodGive.disabled = true;
+    setPlayerAccountBloodStatus(amount > 0 ? "Giving Blood..." : "Taking Blood back...");
+    try {
+      var response = await window.ArenaSession.fetch("/api/admin/users/" + encodeURIComponent(selectedAdminAccountUsername) + "/blood", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ amount: amount, note: playerAccountBloodNote ? playerAccountBloodNote.value : "" })
+      });
+      var data = await response.json().catch(function () { return {}; });
+      if (!response.ok) {
+        setPlayerAccountBloodStatus(data && data.error ? data.error : "Unable to change this player's Blood.", "error");
+        return;
+      }
+      renderPlayerAccountBlood(data.blood, data.bloodLedger);
+      playerAccountBloodAmount.value = "";
+      if (playerAccountBloodNote) playerAccountBloodNote.value = "";
+      // Keep the document view in step; saving the document never changes Blood.
+      try {
+        var current = JSON.parse(playerAccountEditor.value || "{}");
+        if (current && current.profile) {
+          current.profile.blood = data.blood;
+          playerAccountEditor.value = JSON.stringify(current, null, 2);
+        }
+      } catch (error) {}
+      setPlayerAccountBloodStatus(data.message || "Saved.", "success");
+    } catch (error) {
+      setPlayerAccountBloodStatus("Unable to reach the server.", "error");
+    } finally {
+      if (playerAccountBloodGive) playerAccountBloodGive.disabled = false;
+    }
+  }
+
   async function saveAdminUser() {
     if (!playerAccountEditor || !selectedAdminAccountUsername) {
       return;
@@ -1600,6 +1701,13 @@
 
     if (playerAccountRole && playerAccountRole.value) {
       documentValue.role = playerAccountRole.value;
+    }
+    if (playerAccountSupporter) {
+      documentValue.supporter = { tier: playerAccountSupporter.value };
+    }
+    if (playerAccountTitle) {
+      if (!documentValue.profile || typeof documentValue.profile !== "object") documentValue.profile = {};
+      documentValue.profile.equippedTitle = String(playerAccountTitle.value || "").trim();
     }
 
     if (playerAccountSave) {
@@ -1636,6 +1744,7 @@
         playerAccountRole.value =
           data && data.user && data.user.role ? String(data.user.role).trim().toLowerCase() : "player";
       }
+      fillPlayerAccountPerks(data && data.user ? data.user : {});
       var updatedProfile = data && data.user && data.user.profile ? data.user.profile : {};
       var wins = Number(updatedProfile && updatedProfile.ladder && updatedProfile.ladder.wins) || 0;
       var losses = Number(updatedProfile && updatedProfile.ladder && updatedProfile.ladder.losses) || 0;
@@ -4076,6 +4185,12 @@
     });
   }
 
+  if (playerAccountBloodGive) {
+    playerAccountBloodGive.addEventListener("click", function () {
+      giveAdminUserBlood();
+    });
+  }
+
   if (playerAccountSave) {
     playerAccountSave.addEventListener("click", function () {
       saveAdminUser();
@@ -5117,7 +5232,7 @@
   loadMaintenanceMode();
 
   fetchSessionUser().then(function (user) {
-    var isAdminOnlyPage = /(?:admin|winrates|playeraccounts|newspost|charactereditor|editmission)(?:\.html)?$/i.test(window.location.pathname || "");
+    var isAdminOnlyPage = /(?:admin|winrates|statistics|playeraccounts|newspost|charactereditor|editmission)(?:\.html)?$/i.test(window.location.pathname || "");
     var isAdmin = (user && String(user.role || "").trim().toLowerCase() === "admin");
     if (isAdminOnlyPage && !isAdmin) {
       window.location.replace("index.html");

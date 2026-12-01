@@ -9,14 +9,16 @@
     var DEFAULT_AVATAR = "found-remaster.png";
     var AVATAR_MAX_FILE_BYTES = 2 * 1024 * 1024;
     var AVATAR_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
-    var CATEGORIES = ["characters", "avatars", "borders", "titles"];
+    // Titles are given by admins (Player Accounts), so they are no longer a shop category.
+    var CATEGORIES = ["characters", "avatars", "borders", "blackmarket"];
     var CATEGORY_NOUNS = {
         characters: ["character", "characters"],
         avatars: ["avatar", "avatars"],
         borders: ["border", "borders"],
-        titles: ["title", "titles"]
+        titles: ["title", "titles"],
+        blackmarket: ["skin", "skins"]
     };
-    var EQUIP_TYPES = { avatars: "avatar", borders: "border", titles: "title" };
+    var EQUIP_TYPES = { avatars: "avatar", borders: "border" };
 
     var shopGrid = shopPanel.querySelector("[data-shop-grid]");
     var shopDetail = shopPanel.querySelector("[data-shop-detail]");
@@ -26,6 +28,7 @@
     var shopSearch = shopPanel.querySelector("[data-shop-search]");
     var shopFilter = shopPanel.querySelector("[data-shop-filter]");
     var shopTabs = Array.prototype.slice.call(shopPanel.querySelectorAll("[data-shop-category]"));
+    var bloodStrip = shopPanel.querySelector("[data-blood-strip]");
     var profileIdentity = profilePanel.querySelector("[data-profile-identity]");
     var profileBody = profilePanel.querySelector("[data-profile-body]");
     var profileRewards = profilePanel.querySelector("[data-profile-rewards]");
@@ -38,12 +41,15 @@
         user: null,
         shop: null,
         shopRequest: null,
+        market: null,
+        marketRequest: null,
+        marketError: "",
         missionTitles: null,
         loadout: { avatarUrl: "", equippedBorder: "", equippedTitle: "" },
         category: "characters",
         filter: "sale",
         search: "",
-        selected: { characters: "", avatars: "", borders: "", titles: "" },
+        selected: { characters: "", avatars: "", borders: "", blackmarket: "" },
         confirmKey: "",
         busyKey: "",
         shopStatus: { key: "", text: "", tone: "" },
@@ -103,11 +109,37 @@
         return typeof value === "string" && (value.indexOf("/") !== -1 || value.indexOf(".") !== -1);
     }
 
-    function coin(amount, className) {
-        var wrap = el("span", "store-price" + (className ? " " + className : ""));
-        wrap.appendChild(el("span", "store-coin", "R"));
+    // Blood (the Black Market currency) uses a placeholder drop until it has its own art.
+    function bloodDrop() {
+        var drop = el("span", "store-coin is-blood");
+        drop.setAttribute("aria-hidden", "true");
+        drop.innerHTML = '<svg viewBox="0 0 12 16" focusable="false"><path d="M6 1C6 1 1 7.6 1 10.6a5 5 0 0 0 10 0C11 7.6 6 1 6 1Z"/></svg>';
+        return drop;
+    }
+
+    function coin(amount, className, currency) {
+        var blood = currency === "blood";
+        var wrap = el("span", "store-price" + (blood ? " is-blood" : "") + (className ? " " + className : ""));
+        wrap.appendChild(blood ? bloodDrop() : el("span", "store-coin", "R"));
         wrap.appendChild(el("span", "store-price-value", formatNumber(amount)));
+        if (blood) wrap.appendChild(el("span", "sr-only", " Blood"));
         return wrap;
+    }
+
+    function currencyFor(category) {
+        return category === "blackmarket" ? "blood" : "ryo";
+    }
+
+    function currencyName(category) {
+        return category === "blackmarket" ? "Blood" : "Ryo";
+    }
+
+    function getBlood() {
+        return state.market ? Math.max(0, Number(state.market.blood) || 0) : 0;
+    }
+
+    function balanceFor(category) {
+        return category === "blackmarket" ? getBlood() : getRyo();
     }
 
     function playSound(src) {
@@ -259,6 +291,20 @@
         return state.shopRequest;
     }
 
+    function loadMarket(force) {
+        if (state.marketRequest && !force) return state.marketRequest;
+        state.marketError = "";
+        state.marketRequest = fetchJson("/api/black-market").then(function (data) {
+            state.market = data;
+            return data;
+        }).catch(function (error) {
+            state.marketRequest = null;
+            state.marketError = error.message || "The Black Market could not be opened.";
+            throw error;
+        });
+        return state.marketRequest;
+    }
+
     function loadProfile() {
         return fetchJson("/api/me").then(function (data) {
             setUser(data.user);
@@ -292,7 +338,8 @@
                 category: "characters",
                 name: character.name || "Unknown shinobi",
                 description: character.characterdeescription || character.description || "",
-                imageUrl: character.facePicture || "",
+                // The Ryo shop sells the character, so it shows the original art even under a skin.
+                imageUrl: character.baseFacePicture || character.facePicture || "",
                 price: Number.isFinite(price) ? Math.max(0, price) : 1000,
                 owned: character.unlocked !== false,
                 equipped: false,
@@ -303,7 +350,9 @@
                     ? window.ArenaSkillVisibility.previewSkills(character.skills)
                     : (Array.isArray(character.skills) ? character.skills : []).filter(function (skill) {
                         return skill && !skill.omitFromSelectionViewer;
-                    })).slice(0, 4)
+                    })).slice(0, 4).map(function (skill) {
+                        return skill && skill.baseSkillimage ? Object.assign({}, skill, { skillimage: skill.baseSkillimage }) : skill;
+                    })
             };
         });
     }
@@ -315,12 +364,50 @@
         });
     }
 
+    function rosterCharacter(characterId) {
+        if (!window.ArenaRoster) return null;
+        return window.ArenaRoster.getCharacters().find(function (character) {
+            return character && (character.characterId || character.id) === characterId;
+        }) || null;
+    }
+
+    function getMarketItems() {
+        if (!state.market) return null;
+        return (Array.isArray(state.market.skins) ? state.market.skins : []).map(function (skin) {
+            var character = rosterCharacter(skin.characterId);
+            return {
+                key: skin.id,
+                category: "blackmarket",
+                name: skin.name,
+                description: skin.description || "",
+                imageUrl: skin.facePicture || "",
+                baseImageUrl: skin.baseFacePicture || "",
+                price: Math.max(0, Number(skin.price) || 0),
+                owned: Boolean(skin.owned),
+                equipped: Boolean(skin.equipped),
+                retired: Boolean(skin.retired),
+                rarity: "",
+                characterId: skin.characterId,
+                characterName: skin.characterName || "",
+                // Search matches the character's name too.
+                arcLabel: skin.characterName || "",
+                characterUnlocked: !character || character.unlocked !== false,
+                // Alternate skills only show when the skin gives them new art.
+                skills: (Array.isArray(skin.skills) ? skin.skills : []).filter(function (skill) {
+                    return skill && (!skill.alternate || skill.reskinned);
+                })
+            };
+        });
+    }
+
     function getItems(category) {
-        return category === "characters" ? getCharacterItems() : getCosmeticItems(category);
+        if (category === "characters") return getCharacterItems();
+        if (category === "blackmarket") return getMarketItems();
+        return getCosmeticItems(category);
     }
 
     function filterItems(items) {
-        var ryo = getRyo();
+        var ryo = balanceFor(state.category);
         var query = state.search.trim().toLowerCase();
         return items.filter(function (item) {
             if (state.filter === "sale" && item.owned) return false;
@@ -349,7 +436,13 @@
 
     function renderShopSummary() {
         if (!shopSummary) return;
-        var cosmetics = ["avatars", "borders", "titles"].reduce(function (all, category) {
+        if (state.category === "blackmarket") {
+            var skins = getMarketItems() || [];
+            var ownedSkins = skins.filter(function (item) { return item.owned; }).length;
+            shopSummary.textContent = skins.length ? ownedSkins + " of " + skins.length + " skins collected" : "";
+            return;
+        }
+        var cosmetics = ["avatars", "borders"].reduce(function (all, category) {
             return all.concat(getCosmeticItems(category) || []);
         }, []);
         if (!cosmetics.length) {
@@ -360,17 +453,42 @@
         shopSummary.textContent = owned + " of " + cosmetics.length + " cosmetics collected";
     }
 
+    var shopTitle = shopPanel.querySelector(".selection-hub-env-header h1");
+    var shopIntro = shopPanel.querySelector(".selection-hub-env-header > div > p");
+    var SHOP_HEADINGS = {
+        shop: [shopTitle ? shopTitle.textContent : "", shopIntro ? shopIntro.textContent : ""],
+        market: ["The Black Market", "Rare character skins, paid for in Blood. New looks for battle, the same skills."]
+    };
+
+    function renderBloodStrip() {
+        var inMarket = state.category === "blackmarket";
+        shopPanel.classList.toggle("is-black-market", inMarket);
+        var heading = SHOP_HEADINGS[inMarket ? "market" : "shop"];
+        if (shopTitle) shopTitle.textContent = heading[0];
+        if (shopIntro) shopIntro.textContent = heading[1];
+        if (!bloodStrip) return;
+        bloodStrip.hidden = !inMarket;
+        bloodStrip.innerHTML = "";
+        if (!inMarket) return;
+        bloodStrip.appendChild(el("span", "black-market-balance-label", "Your Blood"));
+        bloodStrip.appendChild(coin(getBlood(), "is-large", "blood"));
+        bloodStrip.appendChild(el("span", "black-market-balance-note", "Skins change how a character looks in battle, never how they play."));
+    }
+
     function renderShop() {
         renderShopTabs();
         renderShopSummary();
+        renderBloodStrip();
         shopGrid.innerHTML = "";
         shopDetail.innerHTML = "";
 
         var items = getItems(state.category);
         if (!items) {
-            var waiting = state.category !== "characters" && state.shopError;
+            var loadError = state.category === "blackmarket" ? state.marketError : state.shopError;
+            var waiting = state.category !== "characters" && loadError;
             shopHeading.textContent = "";
-            var loadingNode = el("div", "store-empty", waiting ? state.shopError : "Loading the shop...");
+            var loadingNode = el("div", "store-empty", waiting ? loadError
+                : state.category === "blackmarket" ? "Opening the Black Market..." : "Loading the shop...");
             if (waiting) {
                 loadingNode.appendChild(button("store-button store-button-ghost", "Try again", function () { openShop(); }));
             }
@@ -404,7 +522,9 @@
         var message;
         if (state.search) message = "Nothing matches “" + state.search + "”.";
         else if (state.filter === "sale" && everythingOwned) message = "You own every " + CATEGORY_NOUNS[state.category][0] + " in the shop.";
-        else if (state.filter === "affordable") message = "Nothing here fits your current balance. Win battles and complete missions to earn more Ryo.";
+        else if (state.filter === "affordable") message = state.category === "blackmarket"
+            ? "Nothing here fits your Blood balance yet."
+            : "Nothing here fits your current balance. Win battles and complete missions to earn more Ryo.";
         else if (state.filter === "owned") message = "You don't own any " + CATEGORY_NOUNS[state.category][1] + " yet.";
         else message = "No " + CATEGORY_NOUNS[state.category][1] + " are on sale right now.";
         var empty = el("div", "store-empty", message);
@@ -431,6 +551,15 @@
         if (item.category === "titles") {
             art.classList.add("is-title");
             art.appendChild(el("span", "store-tile-title-text", item.name));
+        } else if (item.category === "blackmarket") {
+            art.classList.add("is-skin");
+            var skinImg = el("img", "store-tile-img");
+            skinImg.alt = "";
+            skinImg.loading = "lazy";
+            skinImg.decoding = "async";
+            skinImg.src = item.imageUrl || item.baseImageUrl || DEFAULT_AVATAR;
+            skinImg.addEventListener("error", function () { skinImg.src = item.baseImageUrl || DEFAULT_AVATAR; });
+            art.appendChild(skinImg);
         } else if (item.category === "borders") {
             art.appendChild(buildAvatar(state.loadout.avatarUrl, item.imageUrl, "is-tile"));
         } else {
@@ -446,7 +575,7 @@
     }
 
     function buildShopTile(item, selected) {
-        var ryo = getRyo();
+        var ryo = balanceFor(item.category);
         var tile = el("button", "store-tile" + (item.rarity ? " rarity-" + item.rarity : ""));
         tile.type = "button";
         tile.setAttribute("data-shop-item", item.key);
@@ -459,14 +588,16 @@
         tile.appendChild(buildTileArt(item));
         var body = el("span", "store-tile-body");
         if (item.category !== "titles") body.appendChild(el("span", "store-tile-name", item.name));
+        if (item.category === "blackmarket" && item.characterName) body.appendChild(el("span", "store-tile-sub", item.characterName));
         var foot = el("span", "store-tile-foot");
         if (item.equipped) foot.appendChild(el("span", "store-tile-state is-equipped", "Equipped"));
         else if (item.owned) foot.appendChild(el("span", "store-tile-state", item.category === "characters" ? "Unlocked" : "Owned"));
-        else foot.appendChild(coin(item.price));
+        else foot.appendChild(coin(item.price, "", currencyFor(item.category)));
         if (item.rarity) foot.appendChild(el("span", "store-rarity-dot", "")).setAttribute("title", capitalize(item.rarity));
         body.appendChild(foot);
         tile.appendChild(body);
-        tile.setAttribute("aria-label", item.name + (item.owned ? ", owned" : ", " + formatNumber(item.price) + " Ryo"));
+        tile.setAttribute("aria-label", item.name + (item.characterName ? " (" + item.characterName + ")" : "") +
+            (item.equipped ? ", equipped" : item.owned ? ", owned" : ", " + formatNumber(item.price) + " " + currencyName(item.category)));
         return tile;
     }
 
@@ -499,6 +630,37 @@
             stage.appendChild(skills);
         }
         stage.appendChild(el("span", "store-stage-label", item.skills.length ? "Select a skill to read it" : "Character"));
+        return stage;
+    }
+
+    // The skin as it looks in battle: its portrait and the skill images (GIFs play here).
+    function buildSkinStage(item) {
+        var stage = el("div", "store-stage is-character is-skin");
+        var portrait = el("img", "store-stage-portrait");
+        portrait.alt = item.name + " portrait";
+        portrait.src = item.imageUrl || item.baseImageUrl || DEFAULT_AVATAR;
+        portrait.addEventListener("error", function () { portrait.src = item.baseImageUrl || DEFAULT_AVATAR; });
+        stage.appendChild(portrait);
+        var skills = item.skills.filter(function (skill) { return skill.image; });
+        if (skills.length) {
+            var row = el("div", "store-stage-skills");
+            skills.forEach(function (skill) {
+                var icon = el("span", "store-stage-skill is-static" + (skill.reskinned ? " is-reskinned" : ""));
+                icon.title = skill.name + (skill.reskinned ? " (new art)" : " (original art)");
+                var img = el("img");
+                img.src = skill.image;
+                img.alt = skill.name || "Skill";
+                img.loading = "lazy";
+                img.addEventListener("error", function () { img.src = skill.baseImage || "skillqqueue-remaster.png?v=2"; });
+                icon.appendChild(img);
+                row.appendChild(icon);
+            });
+            stage.appendChild(row);
+        }
+        var reskinned = item.skills.filter(function (skill) { return skill.reskinned; }).length;
+        stage.appendChild(el("span", "store-stage-label", reskinned
+            ? "New portrait and " + reskinned + " new skill image" + (reskinned === 1 ? "" : "s")
+            : "New portrait"));
         return stage;
     }
 
@@ -587,15 +749,25 @@
             shopWorkspace.setAttribute("data-detail-open", "false");
         });
         shopDetail.appendChild(back);
-        shopDetail.appendChild(item.category === "characters" ? buildCharacterStage(item) : buildCosmeticStage(item));
+        shopDetail.appendChild(item.category === "characters" ? buildCharacterStage(item)
+            : item.category === "blackmarket" ? buildSkinStage(item) : buildCosmeticStage(item));
 
         var info = el("div", "store-detail-info");
         var kicker = item.category === "characters"
             ? (item.arcLabel || "Character")
-            : capitalize(item.rarity) + " " + CATEGORY_NOUNS[item.category][0];
+            : item.category === "blackmarket"
+                ? "Skin · " + (item.characterName || "Character")
+                : capitalize(item.rarity) + " " + CATEGORY_NOUNS[item.category][0];
         info.appendChild(el("span", "store-detail-kicker" + (item.rarity ? " rarity-" + item.rarity : ""), kicker));
         info.appendChild(el("h2", "store-detail-title", item.name));
         if (item.description) info.appendChild(el("p", "store-detail-desc", item.description));
+        if (item.category === "blackmarket") {
+            info.appendChild(el("p", "store-detail-hint", "Cosmetic only: " + (item.characterName || "the character") + " plays exactly the same. Your opponent sees the skin too."));
+            if (!item.characterUnlocked) {
+                info.appendChild(el("p", "store-detail-hint", "You haven't unlocked " + (item.characterName || "this character") + " yet. The skin is yours to keep and shows once you play them."));
+            }
+            if (item.retired && item.owned) info.appendChild(el("p", "store-detail-hint", "No longer sold. You keep it forever."));
+        }
         if (item.category === "characters" && item.skills.length) {
             var skillPanel = el("div", "store-skill-panel");
             skillPanel.id = "store-skill-panel";
@@ -618,27 +790,29 @@
 
     function buildPurchaseBox(item) {
         var box = el("div", "store-buy");
-        var ryo = getRyo();
+        var ryo = balanceFor(item.category);
+        var currency = currencyFor(item.category);
+        var unit = currencyName(item.category);
         var busy = state.busyKey === item.key;
         var status = state.shopStatus.key === item.key ? state.shopStatus : null;
 
         if (!item.owned) {
             var priceRow = el("div", "store-buy-price");
-            priceRow.appendChild(coin(item.price, "is-large"));
+            priceRow.appendChild(coin(item.price, "is-large", currency));
             var short = item.price - ryo;
             priceRow.appendChild(el("span", "store-buy-note" + (short > 0 ? " is-short" : ""),
-                short > 0 ? "You need " + formatNumber(short) + " more Ryo" : "Balance after purchase: " + formatNumber(ryo - item.price)));
+                short > 0 ? "You need " + formatNumber(short) + " more " + unit : "Balance after purchase: " + formatNumber(ryo - item.price) + " " + unit));
             box.appendChild(priceRow);
         }
 
         var actions = el("div", "store-buy-actions");
         if (!item.owned) {
             if (item.price > ryo) {
-                var poor = button("store-button store-button-primary", "Not enough Ryo");
+                var poor = button("store-button store-button-primary", "Not enough " + unit);
                 poor.disabled = true;
                 actions.appendChild(poor);
             } else if (state.confirmKey === item.key) {
-                var confirm = button("store-button store-button-primary is-confirm", busy ? "Purchasing..." : "Confirm · " + formatNumber(item.price) + " Ryo", function () { purchase(item); });
+                var confirm = button("store-button store-button-primary is-confirm", busy ? "Purchasing..." : "Confirm · " + formatNumber(item.price) + " " + unit, function () { purchase(item); });
                 confirm.disabled = busy;
                 actions.appendChild(confirm);
                 var cancel = button("store-button store-button-ghost", "Cancel", function () {
@@ -661,6 +835,19 @@
                 var playTab = document.querySelector('.selection-hub-tabs [data-hub-view="play"]');
                 if (playTab) playTab.click();
             }));
+        } else if (item.category === "blackmarket") {
+            if (item.equipped) {
+                var wornRow = el("span", "store-equipped-row");
+                wornRow.appendChild(el("span", "store-equipped-flag", "Equipped"));
+                var original = button("store-button store-button-ghost", busy ? "Saving..." : "Use original look", function () { equipSkin(item, ""); });
+                original.disabled = busy;
+                wornRow.appendChild(original);
+                actions.appendChild(wornRow);
+            } else {
+                var wear = button("store-button store-button-primary", busy ? "Equipping..." : "Equip on " + (item.characterName || "character"), function () { equipSkin(item, item.key); });
+                wear.disabled = busy;
+                actions.appendChild(wear);
+            }
         } else {
             actions.appendChild(buildEquipButton(item, busy, function () { renderShop(); }));
         }
@@ -694,7 +881,12 @@
         state.busyKey = item.key;
         state.selected[item.category] = item.key;
         renderShop();
-        var request = item.category === "characters"
+        var request = item.category === "blackmarket"
+            ? postJson("/api/black-market/purchase", { skinId: item.key }).then(function (data) {
+                state.market = data;
+                return "Purchased " + item.name + ". Equip it to wear it in battle.";
+            })
+            : item.category === "characters"
             ? postJson("/api/characters/buy-direct", { characterId: item.key }).then(function (data) {
                 if (!Array.isArray(data.unlockedCharacterIds) || data.unlockedCharacterIds.indexOf(item.key) === -1) {
                     throw new Error("Purchase went through, but the roster could not confirm it. Refresh the page.");
@@ -729,6 +921,23 @@
         });
     }
 
+    // Wear a skin (skinId) or go back to the character's original look (empty skinId).
+    function equipSkin(item, skinId) {
+        if (state.busyKey) return;
+        state.busyKey = item.key;
+        renderShop();
+        postJson("/api/black-market/equip", { characterId: item.characterId, skinId: skinId }).then(function (data) {
+            state.market = data;
+            if (window.ArenaRoster && window.ArenaRoster.applySkin) window.ArenaRoster.applySkin(item.characterId, data.equipped || null);
+            state.shopStatus = { key: item.key, text: data.message || "Saved.", tone: "success" };
+        }).catch(function (error) {
+            state.shopStatus = { key: item.key, text: error.message || "That change could not be saved.", tone: "error" };
+        }).then(function () {
+            state.busyKey = "";
+            renderShop();
+        });
+    }
+
     function equip(type, itemId, statusKey, rerender) {
         if (state.busyKey) return;
         state.busyKey = statusKey;
@@ -757,6 +966,9 @@
     function openShop() {
         renderShop();
         loadShop(false).then(renderShop, renderShop);
+        // Blood can be given out at any time, so the Black Market reloads each visit.
+        var rerenderMarket = function () { if (state.view === "shop") renderShop(); };
+        loadMarket(true).then(rerenderMarket, rerenderMarket);
         loadMissionTitles().then(function () { if (state.view === "shop" && state.category === "characters") renderShop(); });
     }
 
@@ -941,7 +1153,7 @@
         var card = section("Locker", "is-wide is-locker");
         var tabs = el("div", "locker-tabs");
         tabs.setAttribute("role", "tablist");
-        ["avatars", "borders", "titles"].forEach(function (category) {
+        ["avatars", "borders"].forEach(function (category) {
             var owned = (getCosmeticItems(category) || []).filter(function (item) { return item.owned; }).length;
             var tab = button("locker-tab" + (state.lockerCategory === category ? " active" : ""), capitalize(category), function () {
                 state.lockerCategory = category;
@@ -994,9 +1206,7 @@
 
         var note = state.lockerCategory === "avatars"
             ? "Larger images are cropped to 100×100 (GIFs stay animated) and replace any earlier custom image."
-            : state.lockerCategory === "borders"
-                ? "Borders frame your avatar on your player card."
-                : "An equipped title replaces your rank under your name in-game.";
+            : "Borders frame your avatar on your player card.";
         card.appendChild(el("p", "profile-muted locker-note", note));
         if (state.lockerStatus.text) card.appendChild(el("p", "store-status is-" + state.lockerStatus.tone, state.lockerStatus.text));
         profileBody.appendChild(card);

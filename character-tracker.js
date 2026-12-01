@@ -141,6 +141,7 @@
           goals: (Array.isArray(mission.goals) ? mission.goals : []).map(goal => formatGoal(goal || {}, names)),
         } : null,
         access: policy?.visibility === 'hidden' ? 'Hidden from players'
+          : policy?.visibility === 'early_access' ? 'Jonin+ early access'
           : policy?.unlock === 'allow' ? 'Unlocked for all players' : '',
       });
     });

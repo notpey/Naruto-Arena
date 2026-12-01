@@ -725,6 +725,21 @@
     pointer-events: none;
 }
 
+/* Jonin+ early access: playable in quick and private battles only. */
+.game-remaster .slot-early-label {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    padding: 1px 3px;
+    border: 1px solid #e0a35c;
+    border-radius: 2px;
+    background: rgba(40, 18, 6, .92);
+    color: #f7c88d;
+    font: 800 7px/1.1 'Libre Franklin', sans-serif;
+    letter-spacing: .06em;
+    pointer-events: none;
+}
+
 /* The preview houses the Ryo transaction without an extra screen. */
 .game-remaster .character-unlock-action[hidden] { display: none; }
 .game-remaster .character-unlock-action { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 11px; margin-top: 6px; }

@@ -610,6 +610,27 @@
     .player-account-role-select option {
       color: #000;
     }
+    .player-account-perks { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 6px; }
+    .player-account-perks .player-account-summary-label { display: block; }
+    .player-account-help { margin: 0 0 14px; color: #9f9f9f; font-size: 12px; line-height: 1.45; }
+    .player-account-blood {
+      margin: 0 0 18px;
+      padding: 12px 14px;
+      border: 1px solid rgba(212, 20, 28, 0.32);
+      border-radius: 12px;
+      background: rgba(212, 20, 28, 0.06);
+    }
+    .player-account-blood-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .player-account-blood-balance { margin: 0; color: #ffc9c3; font-size: 14px; }
+    .player-account-blood-balance .player-account-blood-amount { color: #ffc9c3 !important; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .player-account-blood-form { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; gap: 8px; margin: 8px 0 6px; }
+    .player-account-blood-history { margin: 0; padding: 0; list-style: none; max-height: 150px; overflow-y: auto; font-size: 12px; color: #cfcfcf; }
+    .player-account-blood-history li { display: flex; gap: 10px; padding: 4px 0; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+    .player-account-blood-history .is-plus { color: #9ad8b0; font-weight: 700; min-width: 44px; }
+    .player-account-blood-history .is-minus { color: #ffb0b0; font-weight: 700; min-width: 44px; }
+    @media (max-width: 640px) {
+      .player-account-perks, .player-account-blood-form { grid-template-columns: minmax(0, 1fr); }
+    }
 
     .player-account-editor {
       width: 100%;
@@ -992,10 +1013,11 @@
     }
   </style>
     <link rel="stylesheet" href="account.css?v=1">
+    <link rel="stylesheet" href="admin-pages.css?v=1">
     <script src="character-images.js?v=1"></script>
     <script src="account-client.js?v=1"></script>
 </head>
-<body class="na-legacy-light">
+<body>
   
   <!-- --- SHINOBI-ARENA SHARED NAV (injected) ------------------- -->
   <nav class="ca-nav">
@@ -1091,9 +1113,9 @@
             <section class="group" id="admin-panel-section" hidden>
               <h2 class="group-title">Admin Panel</h2>
               <nav class="nav">
-                <a class="nav-link" href="winrates.html">
+                <a class="nav-link" href="statistics.html">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16" /><path d="M7 14V9" /><path d="M12 14V6" /><path d="M17 14v-3" /></svg>
-                  <span>Winrates</span>
+                  <span>Statistics</span>
                 </a>
                 <a class="nav-link" href="charactereditor.html">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16" /><path d="M6 16 18 4" /><path d="m14 4 4 4" /><path d="M6 16l-1 4 4-1" /></svg>
@@ -1139,55 +1161,65 @@
       <div class="ca-hero-arrow ca-hero-arrow--right" aria-hidden="true">&gt;</div>
     </div>
   </header>
-<div class="app">
-    
-
-    <main class="main">
-
-      <section class="mainsection">
-        <h1 class="mainsection-kicker ca-subpage-title">Player Accounts</h1>
-        <p class="mainsection-meta">&raquo; Admin account editor</p>
-        <p class="player-accounts-status" id="player-accounts-status" aria-live="polite"></p>
-        <input class="player-accounts-search" type="search" id="player-accounts-search" placeholder="Search usernames or roles" />
-        <div class="player-accounts-list" id="player-accounts-list"></div>
-      </section>
-
-    </main>
-
-    <div class="player-account-overlay" id="player-account-overlay">
-      <div class="player-account-modal">
-        <div class="player-account-summary">
-          <div class="player-account-summary-card">
-            <p class="player-account-summary-label">Username</p>
-            <p class="player-account-summary-value" id="player-account-username">-</p>
-          </div>
-          <div class="player-account-summary-card">
-            <p class="player-account-summary-label">Site Rank</p>
-            <select class="player-account-role-select" id="player-account-role-select">
-              <option value="admin">Admin</option>
-              <option value="global_moderator">Global Moderator (Character Creator access)</option>
-              <option value="moderator">Moderator (all characters unlocked, for testing)</option>
-              <option value="player">Member</option>
-            </select>
-          </div>
-          <div class="player-account-summary-card">
-            <p class="player-account-summary-label">Ladder Ratio</p>
-            <p class="player-account-summary-value" id="player-account-ladder-ratio">-</p>
-          </div>
-        </div>
-        <p class="player-account-status" id="player-account-status" aria-live="polite"></p>
-        <textarea class="player-account-editor" id="player-account-editor" spellcheck="false"></textarea>
-        <div class="player-account-actions">
-          <button class="player-account-button secondary" type="button" id="player-account-close">Close</button>
-          <button class="player-account-button primary" type="button" id="player-account-save">Save Changes</button>
-        </div>
+<main class="ap" id="players" aria-labelledby="players-title">
+    <header class="ap-head">
+      <div>
+        <h1 id="players-title">Player Accounts</h1>
+        <p>Find a player, see what they're doing, and change their rank, supporter tier, title, currency or ladder record.</p>
       </div>
+      <div class="ap-head-actions">
+        <a class="ap-backlink" href="statistics.html">Who's online<svg class="ap-link-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+    </header>
+
+    <div class="ap-toolbar">
+      <label class="ap-search">
+        <span class="sr-only">Search players</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" class="ap-input" placeholder="Search by name, clan or title" data-player-search autocomplete="off" />
+      </label>
+      <div class="ap-seg" role="group" aria-label="Show" data-player-filter>
+        <button type="button" data-filter="all" aria-pressed="true">Everyone<span class="ap-count" data-count="all"></span></button>
+        <button type="button" data-filter="online" aria-pressed="false">Online<span class="ap-count" data-count="online"></span></button>
+        <button type="button" data-filter="staff" aria-pressed="false">Staff<span class="ap-count" data-count="staff"></span></button>
+        <button type="button" data-filter="supporters" aria-pressed="false">Supporters<span class="ap-count" data-count="supporters"></span></button>
+      </div>
+      <span class="ap-spacer"></span>
+      <button type="button" class="ap-btn is-quiet" data-player-reload>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+        Reload
+      </button>
     </div>
 
+    <p class="ap-message is-error" data-player-error hidden></p>
 
-  </div>
+    <div class="ap-workspace">
+      <div class="ap-table-wrap">
+        <table class="ap-table" data-player-table>
+          <thead>
+            <tr>
+              <th scope="col" data-sort="username"><button type="button">Player<svg class="ap-sort-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button></th>
+              <th scope="col" class="is-num" data-sort="level"><button type="button">Level<svg class="ap-sort-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button></th>
+              <th scope="col" class="is-num ap-hide-phone" data-sort="ratio"><button type="button">Ladder<svg class="ap-sort-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button></th>
+              <th scope="col" class="is-num" data-sort="ryo"><button type="button">Ryo<svg class="ap-sort-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button></th>
+              <th scope="col" class="is-num ap-hide-phone" data-sort="blood"><button type="button">Blood<svg class="ap-sort-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button></th>
+              <th scope="col" class="ap-hide-phone" data-sort="lastSeen"><button type="button">Last seen<svg class="ap-sort-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button></th>
+            </tr>
+          </thead>
+          <tbody data-player-rows><tr><td colspan="6"><div class="ap-empty">Loading player accounts...</div></td></tr></tbody>
+        </table>
+        <div class="ap-pager" data-player-pager hidden></div>
+      </div>
+
+      <aside class="ap-panel ap-detail" aria-label="Selected player" data-player-detail>
+        <div class="ap-empty"><strong>Pick a player</strong>Their account opens here, ready to edit.</div>
+      </aside>
+    </div>
+  </main>
+
   <script src="./index.js" defer></script>
   <script src="./nav.js" defer></script>
+  <script src="admin-players.js?v=1" defer></script>
 
   
   <!-- Shinobi-Arena nav account sync (injected): mirrors #account-panel into the nav + dropdown toggle -->

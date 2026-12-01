@@ -78,11 +78,20 @@ test('a cosmetic slice grants a random unowned, live item', async () => {
 });
 
 test('owning everything in a slice pays its Ryo fallback instead', async () => {
-    const { user, call } = harness({ profile: { ryo: 10, inventory: { titles: ['title_c'] } }, rolls: [rollFor('title')] });
+    const { user, call } = harness({ profile: { ryo: 10, inventory: { borders: ['border_b'] } }, rolls: [rollFor('border')] });
     const spun = await call('post');
-    assert.deepEqual(spun.body.reward, { kind: 'ryo', ryo: 150, fallback: true, prize: 'titles' });
-    assert.equal(user.profile.ryo, 160);
-    assert.equal(spun.body.ryo, 160);
+    assert.deepEqual(spun.body.reward, { kind: 'ryo', ryo: 200, fallback: true, prize: 'borders' });
+    assert.equal(user.profile.ryo, 210);
+    assert.equal(spun.body.ryo, 210);
+});
+
+test('the wheel no longer hands out titles: the old Title slice pays 150 Ryo', async () => {
+    assert.ok(!WHEEL.some((slice) => slice.kind === 'titles'));
+    const { user, call } = harness({ profile: { ryo: 0, inventory: { titles: [] } }, rolls: [rollFor('ryo-150-bonus')] });
+    const spun = await call('post');
+    assert.deepEqual(spun.body.reward.kind, 'ryo');
+    assert.equal(user.profile.ryo, 150);
+    assert.deepEqual(user.profile.inventory.titles, []);
 });
 
 test('players can only spin once per UTC day', async () => {

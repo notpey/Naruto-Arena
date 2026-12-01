@@ -1,8 +1,12 @@
-﻿const STATE_KEY = 'character_rank_access';
+﻿const { EARLY_ACCESS_TIER, hasSupporterTier } = require('./supporters');
+
+const STATE_KEY = 'character_rank_access';
 const POLICY_VERSION = 2;
 const ROLES = ['admin', 'global_moderator', 'moderator', 'player'];
 const STAFF_ROLES = new Set(['admin', 'global_moderator', 'moderator']);
-const VISIBILITY_MODES = ['visible', 'hidden'];
+// early_access: Jonin+ supporters (and staff) play it in quick and private battles; everyone else
+// sees it as hidden, so bots, the Tower, ladder and wars keep it out exactly like a hidden character.
+const VISIBILITY_MODES = ['visible', 'hidden', 'early_access'];
 const UNLOCK_MODES = ['inherit', 'allow'];
 const INITIAL_POLICIES = {
     'yamanaka-ino': { player: { visibility: 'hidden', unlock: 'inherit' } },
@@ -65,16 +69,21 @@ const normalizePolicies = (input, knownIds, strict = false) => {
     return policies;
 };
 
-const evaluateAccess = ({ policies, characterId, role, inheritedUnlocked }) => {
-    if (STAFF_ROLES.has(normalizeRole(role))) {
-        return { visibility: 'visible', unlockMode: 'allow', hidden: false, unlocked: true };
-    }
+const evaluateAccess = ({ policies, characterId, role, inheritedUnlocked, supporterTier = '' }) => {
     const member = normalizeMemberPolicy(policies?.[characterId]?.player || 'inherit', false) ||
         { visibility: 'visible', unlock: 'inherit' };
-    const hidden = member.visibility === 'hidden';
+    const earlyAccess = member.visibility === 'early_access';
+    if (STAFF_ROLES.has(normalizeRole(role))) {
+        return { visibility: 'visible', unlockMode: 'allow', hidden: false, unlocked: true, earlyAccess };
+    }
+    if (earlyAccess && hasSupporterTier(supporterTier, EARLY_ACCESS_TIER)) {
+        return { visibility: 'early_access', unlockMode: 'allow', hidden: false, unlocked: true, earlyAccess };
+    }
+    const hidden = member.visibility === 'hidden' || earlyAccess;
     return {
         visibility: member.visibility,
         unlockMode: member.unlock,
+        earlyAccess,
         hidden,
         unlocked: !hidden && (member.unlock === 'allow' ||
             (member.unlock === 'inherit' && Boolean(inheritedUnlocked))),

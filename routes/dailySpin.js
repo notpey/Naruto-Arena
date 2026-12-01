@@ -8,7 +8,8 @@ const WHEEL = [
     { id: 'ryo-50', kind: 'ryo', ryo: 50, weight: 20, label: '50 Ryo' },
     { id: 'avatar', kind: 'avatars', weight: 16, label: 'Avatar', fallbackRyo: 100 },
     { id: 'ryo-100', kind: 'ryo', ryo: 100, weight: 14, label: '100 Ryo' },
-    { id: 'title', kind: 'titles', weight: 12, label: 'Title', fallbackRyo: 150 },
+    // Was a Title slice; titles are now given by admins, so it pays what it used to fall back to.
+    { id: 'ryo-150-bonus', kind: 'ryo', ryo: 150, weight: 12, label: '150 Ryo' },
     { id: 'ryo-150', kind: 'ryo', ryo: 150, weight: 8, label: '150 Ryo' },
     { id: 'border', kind: 'borders', weight: 10, label: 'Border', fallbackRyo: 200 },
     { id: 'ryo-75', kind: 'ryo', ryo: 75, weight: 15, label: '75 Ryo' },
@@ -48,7 +49,7 @@ module.exports = function(context) {
         const catalog = await loadCatalog();
         const inventory = profile.inventory || {};
         const pools = {};
-        ['avatars', 'borders', 'titles'].forEach((category) => {
+        ['avatars', 'borders'].forEach((category) => {
             const owned = new Set(Array.isArray(inventory[category]) ? inventory[category] : []);
             pools[category] = (Array.isArray(catalog[category]) ? catalog[category] : [])
                 .filter((item) => item && item.id && isOnSale(item) && !owned.has(item.id));

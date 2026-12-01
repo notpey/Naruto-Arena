@@ -1223,10 +1223,11 @@
     }
   </style>
     <link rel="stylesheet" href="account.css?v=1">
+    <link rel="stylesheet" href="admin-pages.css?v=1">
     <script src="character-images.js?v=1"></script>
     <script src="account-client.js?v=1"></script>
 </head>
-<body class="na-legacy-light">
+<body>
 
   <!-- ═══ SHINOBI-ARENA SHARED NAV (injected) ═══════════════════ -->
   <nav class="ca-nav">
@@ -1326,9 +1327,9 @@
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z" /><path d="M8 9h8" /><path d="M8 13h5" /></svg>
                   <span>Control Panel</span>
                 </a>
-                <a class="nav-link" href="winrates.html">
+                <a class="nav-link" href="statistics.html">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16" /><path d="M7 14V9" /><path d="M12 14V6" /><path d="M17 14v-3" /></svg>
-                  <span>Winrates</span>
+                  <span>Statistics</span>
                 </a>
                 <a class="nav-link" href="charactereditor.html">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16" /><path d="M6 16 18 4" /><path d="m14 4 4 4" /><path d="M6 16l-1 4 4-1" /></svg>
@@ -1378,197 +1379,216 @@
       <div class="ca-hero-arrow ca-hero-arrow--right" aria-hidden="true">&gt;</div>
     </div>
   </header>
-<div class="app">
+<main class="ap" id="missions" aria-labelledby="missions-title">
+    <header class="ap-head">
+      <div>
+        <h1 id="missions-title">Mission Editor</h1>
+        <p>Missions unlock characters. Pick one on the left to edit it, or add a new one. Changes go live on the Missions page when you save.</p>
+      </div>
+      <div class="ap-head-actions">
+        <button class="ap-btn is-quiet" type="button" id="mission-reload-button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          Reload
+        </button>
+        <button class="ap-btn is-primary" type="button" id="mission-add-button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Add mission
+        </button>
+      </div>
+    </header>
 
-
-    <main class="main">
-      <section class="release-panel">
-        <h2 class="release-title">Mission Workshop</h2>
-        <p class="release-copy">Add missions, set level requirements.</p>
-      </section>
-
-      <section class="editor-stage">
-        <h1 class="mainsection-kicker">Mission Editor</h1>
-        <p class="mainsection-meta">Saved changes are written to the mission catalog used by <strong>missions.html</strong>.</p>
-
-        <div class="mission-editor-shell">
-          <section class="mission-panel" data-flag="Mission List">
-            <h2 class="mission-panel-title">Saved Missions</h2>
-            <p class="mission-panel-copy">Pick an existing mission or create a new draft.</p>
-            <div class="mission-toolbar">
-              <button class="mission-button primary" type="button" id="mission-add-button">Add Mission</button>
-              <button class="mission-button secondary" type="button" id="mission-reload-button">Reload</button>
-              <select id="mission-list-sort" class="mission-search" style="flex:0 0 auto;">
-                <option value="order">Sort: List Order</option>
-                <option value="character">Sort: By Character</option>
-              </select>
-            </div>
-            <input class="mission-search" type="search" id="mission-list-search" placeholder="Search missions" autocomplete="off" />
-            <div class="mission-list" id="mission-list"></div>
-          </section>
-
-          <section class="mission-panel" data-flag="Editor">
-            <h2 class="mission-panel-title">Mission Details</h2>
-            <p class="mission-panel-copy">Set the unlock rules here. The server enforces these fields and missions only count in quick or ladder games.</p>
-            <div class="mission-grid">
-              <label class="mission-field">
-                Mission ID
-                <input type="text" id="mission-id" placeholder="yellow-flash" />
-                <span class="mission-field-help">Unique slug used by the server and mission page.</span>
-              </label>
-              <label class="mission-field">
-                Mission Title
-                <input type="text" id="mission-title" placeholder="The Yellow Flash" />
-                <span class="mission-field-help">Shown as the mission name on the site.</span>
-              </label>
-              <label class="mission-field">
-                Level Requirement
-                <input type="number" id="mission-level-requirement" min="0" step="1" placeholder="16" />
-                <span class="mission-field-help">Player must be at least this ladder level.</span>
-              </label>
-              <label class="mission-field">
-                Mission Rank
-                <select id="mission-rank"><option value="">From level</option><option value="dc">D &amp; C</option><option value="b">B</option><option value="a">A</option><option value="s">S</option></select>
-                <span class="mission-field-help">Choose a rank independent of the level requirement.</span>
-              </label>
-              <label class="mission-field">
-                Reward Text
-                <input type="text" id="mission-reward" placeholder="Unlock Minato Namikaze." />
-                <span class="mission-field-help">Short text shown in the mission popup.</span>
-              </label>
-              <label class="mission-field">
-                Reward Character ID
-                <select id="mission-reward-character"></select>
-                <span class="mission-field-help">Character unlocked when the mission is completed.</span>
-              </label>
-              <label class="mission-field">
-                All Reward Character IDs
-                <input type="text" id="mission-reward-characters" placeholder="dosu-kinuta, zaku-abumi, tsuchi-kin" />
-                <span class="mission-field-help">Optional comma-separated list for missions that unlock multiple characters.</span>
-              </label>
-              <label class="mission-field" style="grid-column:span 2;">
-                Mission Artwork
-                <div style="display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:center;margin-top:2px;">
-                  <img id="mission-image-thumb" src="" alt="Mission artwork preview" style="width:72px;height:58px;object-fit:cover;border-radius:4px;border:1px solid rgba(255,255,255,0.08);background:#111;display:block;" />
-                  <div style="display:grid;gap:4px;">
-                    <input type="text" id="mission-image" placeholder="https://..." />
-                    <input type="text" id="mission-image-alt" placeholder="Image alt text" style="font-size:11px;height:28px;" />
-                    <span class="mission-field-help">Main mission artwork on missions.html. Second field is alt text.</span>
-                  </div>
-                </div>
-              </label>
-              <label class="mission-field">
-                Character Name
-                <input type="text" id="mission-character-name" placeholder="Minato Namikaze" />
-                <span class="mission-field-help">Display name shown beside the portrait.</span>
-              </label>
-              <label class="mission-field">
-                Portrait
-                <div style="display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;margin-top:2px;">
-                  <img id="mission-portrait-thumb" src="" alt="Portrait preview" style="width:44px;height:44px;object-fit:cover;border-radius:50%;border:1px solid rgba(255,255,255,0.08);background:#111;display:block;" />
-                  <div style="display:grid;gap:3px;">
-                    <input type="text" id="mission-portrait" placeholder="https://..." />
-                    <input type="text" id="mission-portrait-alt" placeholder="Portrait alt text" style="font-size:11px;height:28px;" />
-                  </div>
-                </div>
-              </label>
-              <label class="mission-field">
-                Sort Order
-                <input type="number" id="mission-sort-order" min="0" step="1" placeholder="1" />
-                <span class="mission-field-help">Lower numbers appear earlier in the list.</span>
-              </label>
-            </div>
-
-            <div class="mission-section">
-              <h3 class="mission-section-heading">Mode Restriction</h3>
-              <p class="mission-section-copy">Private games are excluded. Leave both checked for normal quick and ladder mission tracking.</p>
-              <div class="mission-toggle-row">
-                <label class="mission-toggle"><input type="checkbox" id="mission-mode-quick" checked /> Quick Games</label>
-                <label class="mission-toggle"><input type="checkbox" id="mission-mode-ladder" checked /> Ladder Games</label>
-              </div>
-            </div>
-
-            <div class="mission-section">
-              <h3 class="mission-section-heading">Goals</h3>
-              <p class="mission-section-copy">These show in the popup on <strong>missions.html</strong>.</p>
-              <div class="goal-list" id="mission-goals"></div>
-              <button class="mission-button secondary" type="button" id="mission-add-goal">Add Goal</button>
-            </div>
-
-            <p class="mission-editor-status" id="mission-editor-status" aria-live="polite"></p>
-            <div class="mission-actions">
-              <button class="mission-button secondary" type="button" id="mission-delete-button">Delete Mission</button>
-              <button class="mission-button primary" type="button" id="mission-save-button">Save Mission Catalog</button>
-            </div>
-          </section>
+    <div class="ap-workspace mission-workspace">
+      <section class="ap-panel mission-list-panel" aria-label="Missions">
+        <div class="mission-list-tools">
+          <label class="ap-search">
+            <span class="sr-only">Search missions</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="ap-input" type="search" id="mission-list-search" placeholder="Search missions" autocomplete="off" />
+          </label>
+          <label class="ap-field mission-sort">
+            <span class="sr-only">Sort missions</span>
+            <select id="mission-list-sort" class="ap-select">
+              <option value="order">In list order</option>
+              <option value="character">By reward character</option>
+            </select>
+          </label>
         </div>
+        <div class="mission-list" id="mission-list" role="list"></div>
       </section>
 
-      <div class="goal-popup" id="mission-goal-popup" hidden>
-        <div class="goal-popup-card" role="dialog" aria-modal="true" aria-labelledby="mission-goal-popup-title">
-          <h3 class="goal-popup-title" id="mission-goal-popup-title">Add Goal</h3>
-          <p class="goal-popup-copy">Create a structured mission goal. Use custom text or a tracked win goal like Win 21 matches with Batman.</p>
-              <div class="goal-popup-grid">
-            <label class="mission-field">
-              Goal Type
-              <select id="mission-goal-type">
-                <option value="text">Custom text</option>
+      <section class="ap-panel ap-detail mission-detail" aria-label="Mission details">
+        <div class="ap-detail-body" id="mission-editor-body">
+          <section class="ap-group mission-first-group">
+            <h2 class="ap-group-title">Basics</h2>
+            <div class="ap-fields">
+              <label class="ap-field is-wide">
+                <span class="ap-label">Mission title</span>
+                <input class="ap-input" type="text" id="mission-title" placeholder="The Yellow Flash" />
+              </label>
+              <label class="ap-field">
+                <span class="ap-label">Mission rank</span>
+                <select class="ap-select" id="mission-rank"><option value="">Match the level</option><option value="dc">D &amp; C</option><option value="b">B</option><option value="a">A</option><option value="s">S</option></select>
+                <span class="ap-help">Which rank section it appears under.</span>
+              </label>
+              <label class="ap-field">
+                <span class="ap-label">Level needed</span>
+                <input class="ap-input num" type="number" id="mission-level-requirement" min="0" step="1" placeholder="16" />
+                <span class="ap-help">Players below this ladder level can't start it.</span>
+              </label>
+              <label class="ap-field is-wide">
+                <span class="ap-label">Reward text</span>
+                <input class="ap-input" type="text" id="mission-reward" placeholder="Unlock Minato Namikaze." />
+                <span class="ap-help">The line players see as the prize.</span>
+              </label>
+              <label class="ap-field is-wide">
+                <span class="ap-label">Character unlocked</span>
+                <select class="ap-select" id="mission-reward-character"></select>
+                <span class="ap-help">Finishing the mission unlocks this character.</span>
+              </label>
+            </div>
+          </section>
+
+          <section class="ap-group">
+            <h2 class="ap-group-title">Counts in</h2>
+            <p class="ap-group-note">Which battles move the goals forward. Private battles never count.</p>
+            <div class="ap-toolbar" style="margin:0">
+              <label class="ap-check"><input type="checkbox" id="mission-mode-quick" checked /> Quick battles</label>
+              <label class="ap-check"><input type="checkbox" id="mission-mode-ladder" checked /> Ladder battles</label>
+            </div>
+          </section>
+
+          <section class="ap-group">
+            <h2 class="ap-group-title">Goals</h2>
+            <p class="ap-group-note">Players finish the mission by completing every goal.</p>
+            <div class="goal-list" id="mission-goals"></div>
+            <button class="ap-btn" type="button" id="mission-add-goal" style="margin-top:12px">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Add goal
+            </button>
+            <div class="goal-popup" id="mission-goal-popup" hidden>
+              <div class="goal-popup-card" role="group" aria-labelledby="mission-goal-popup-title">
+                <h3 class="goal-popup-title" id="mission-goal-popup-title">Add goal</h3>
+                <div class="ap-fields goal-popup-grid">
+            <label class="ap-field">
+              <span class="ap-label">Goal type</span>
+              <select class="ap-select" id="mission-goal-type">
+                <option value="text">Custom text (not tracked)</option>
                 <option value="reach_rank">Reach rank</option>
-                <option value="win_matches">Win matches with character</option>
-                <option value="win_streak">Win streak with character</option>
-                <option value="win_matches_same_team">Win games with two characters on the same team</option>
-                <option value="win_matches_tag">Win with a tagged teammate</option>
-                <option value="win_matches_against_tag">Win against a tagged opponent</option>
-                <option value="win_matches_all_team_tag">Win with three tagged teammates</option>
-                <option value="win_matches_tag_members">Count each tagged teammate in a win</option>
-                <option value="use_skill">Use a character's skill N times</option>
+                <option value="win_matches">Win battles with a character</option>
+                <option value="win_streak">Win battles in a row with a character</option>
+                <option value="win_matches_same_team">Win with two characters on the same team</option>
+                <option value="win_matches_tag">Win with a teammate from a group</option>
+                <option value="win_matches_against_tag">Win against a team with someone from a group</option>
+                <option value="win_matches_all_team_tag">Win with a whole team from a group</option>
+                <option value="win_matches_tag_members">Count each group teammate in a win</option>
               </select>
-              <span class="mission-field-help">Choose a plain text goal or a character win target.</span>
+              <span class="ap-help">Tracked goals count automatically; custom text is only shown to players.</span>
             </label>
-            <label class="mission-field" id="mission-goal-text-field">
-              Goal Text
-              <input type="text" id="mission-goal-text" placeholder="Win 21 matches with Batman." />
-              <span class="mission-field-help">Shown exactly on missions.html.</span>
+            <label class="ap-field" id="mission-goal-text-field">
+              <span class="ap-label">Goal text</span>
+              <input class="ap-input" type="text" id="mission-goal-text" placeholder="Win 10 battles with Uzumaki Naruto." />
+              <span class="ap-help">Shown to players exactly as written.</span>
             </label>
-            <label class="mission-field" id="mission-goal-character-field" hidden>
-              Character ID
-              <select id="mission-goal-character"></select>
-              <span class="mission-field-help">Character name used in the goal text and mission mapping.</span>
+            <label class="ap-field" id="mission-goal-character-field" hidden>
+              <span class="ap-label">Character</span>
+              <select class="ap-select" id="mission-goal-character"></select>
+              
             </label>
-            <label class="mission-field" id="mission-goal-character-two-field" hidden>
-              Second Character ID
-              <select id="mission-goal-character-two"></select>
-              <span class="mission-field-help">Required teammate for same-team win goals.</span>
+            <label class="ap-field" id="mission-goal-character-two-field" hidden>
+              <span class="ap-label">Second character</span>
+              <select class="ap-select" id="mission-goal-character-two"></select>
+              <span class="ap-help">Required teammate for same-team win goals.</span>
             </label>
-            <label class="mission-field" id="mission-goal-tag-field" hidden>
-              Character Tag
-              <select id="mission-goal-tag"><option value="konoha-genin">Konoha genin</option><option value="konoha-ninja">Konoha ninja</option><option value="konoha-ninja-outside-team-minato">Konoha ninja outside Team Minato</option><option value="team-7">Team 7</option><option value="exam-team-7">Exam Team 7</option><option value="exam-team-8">Exam Team 8</option><option value="exam-team-9">Exam Team 9</option><option value="exam-team-10">Exam Team 10</option><option value="sound-or-sand-ninja">Sound or Sand ninja</option></select>
+            <label class="ap-field" id="mission-goal-tag-field" hidden>
+              <span class="ap-label">Group of characters</span>
+              <select class="ap-select" id="mission-goal-tag"><option value="konoha-genin">Konoha genin</option><option value="konoha-ninja">Konoha ninja</option><option value="konoha-ninja-outside-team-minato">Konoha ninja outside Team Minato</option><option value="team-7">Team 7</option><option value="exam-team-7">Exam Team 7</option><option value="exam-team-8">Exam Team 8</option><option value="exam-team-9">Exam Team 9</option><option value="exam-team-10">Exam Team 10</option><option value="sound-or-sand-ninja">Sound or Sand ninja</option></select>
             </label>
-            <label class="mission-field" id="mission-goal-tag-label-field" hidden>
-              Display Name
-              <input type="text" id="mission-goal-tag-label" placeholder="Konoha genin" />
+            <label class="ap-field" id="mission-goal-tag-label-field" hidden>
+              <span class="ap-label">Group name shown to players</span>
+              <input class="ap-input" type="text" id="mission-goal-tag-label" placeholder="Konoha genin" />
             </label>
-            <label class="mission-field" id="mission-goal-count-field" hidden>
-              <span id="mission-goal-count-label">Match Count</span>
-              <input type="number" id="mission-goal-count" min="1" step="1" placeholder="21" />
-              <span class="mission-field-help">How many wins are required for this goal.</span>
+            <label class="ap-field" id="mission-goal-count-field" hidden>
+              <span class="ap-label" id="mission-goal-count-label">Battles needed</span>
+              <input class="ap-input num" type="number" id="mission-goal-count" min="1" step="1" placeholder="21" />
+              
             </label>
-            <label class="mission-field" id="mission-goal-rank-field" hidden>
-              Rank Target
-              <input type="number" id="mission-goal-rank" min="1" step="1" placeholder="10" />
-              <span class="mission-field-help">Mission completes when the player reaches this rank.</span>
+            <label class="ap-field" id="mission-goal-rank-field" hidden>
+              <span class="ap-label">Rank to reach</span>
+              <input class="ap-input num" type="number" id="mission-goal-rank" min="1" step="1" placeholder="10" />
+              
             </label>
           </div>
           <div class="goal-popup-actions">
-            <button class="mission-button secondary" type="button" id="mission-goal-cancel">Cancel</button>
-            <button class="mission-button primary" type="button" id="mission-goal-save">Save Goal</button>
-          </div>
+                  <button class="ap-btn is-quiet" type="button" id="mission-goal-cancel">Cancel</button>
+                  <button class="ap-btn is-primary" type="button" id="mission-goal-save">Save goal</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="ap-group">
+            <h2 class="ap-group-title">Pictures</h2>
+            <div class="ap-fields">
+              <div class="ap-field is-wide">
+                <span class="ap-label">Mission artwork</span>
+                <div class="mission-picture">
+                  <img id="mission-image-thumb" alt="" class="mission-thumb is-wide" hidden />
+                  <div class="mission-picture-fields">
+                    <label class="ap-field"><span class="ap-help">Picture link</span><input class="ap-input" type="url" id="mission-image" placeholder="https://i.imgur.com/..." /></label>
+                    <label class="ap-field"><span class="ap-help">Description (read aloud to blind players)</span><input class="ap-input" type="text" id="mission-image-alt" placeholder="Konohamaru grinning" /></label>
+                  </div>
+                </div>
+              </div>
+              <label class="ap-field">
+                <span class="ap-label">Character name</span>
+                <input class="ap-input" type="text" id="mission-character-name" placeholder="Minato Namikaze" />
+                <span class="ap-help">Shown beside the portrait.</span>
+              </label>
+              <div class="ap-field">
+                <span class="ap-label">Portrait</span>
+                <div class="mission-picture">
+                  <img id="mission-portrait-thumb" alt="" class="mission-thumb" hidden />
+                  <div class="mission-picture-fields">
+                    <label class="ap-field"><span class="ap-help">Picture link</span><input class="ap-input" type="url" id="mission-portrait" placeholder="https://i.imgur.com/..." /></label>
+                    <label class="ap-field"><span class="ap-help">Description</span><input class="ap-input" type="text" id="mission-portrait-alt" placeholder="Konohamaru's portrait" /></label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="ap-group">
+            <details class="ap-advanced">
+              <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>Advanced</summary>
+              <div class="ap-advanced-body ap-fields">
+                <label class="ap-field is-wide">
+                  <span class="ap-label">Mission ID</span>
+                  <input class="ap-input" type="text" id="mission-id" placeholder="Made from the title when left empty" />
+                  <span class="ap-help">Players' progress is stored under this ID. Changing it on a live mission resets everyone's progress on it.</span>
+                </label>
+                <label class="ap-field is-wide">
+                  <span class="ap-label">Extra characters unlocked</span>
+                  <input class="ap-input" type="text" id="mission-reward-characters" placeholder="dosu-kinuta, zaku-abumi, tsuchi-kin" />
+                  <span class="ap-help">For missions that unlock more than one character: their IDs, separated by commas.</span>
+                </label>
+                <label class="ap-field">
+                  <span class="ap-label">Position in the list</span>
+                  <input class="ap-input num" type="number" id="mission-sort-order" min="0" step="1" placeholder="1" />
+                  <span class="ap-help">Lower numbers come first.</span>
+                </label>
+              </div>
+            </details>
+          </section>
         </div>
-      </div>
-    </main>
+        <div class="ap-savebar" id="mission-savebar">
+          <p class="ap-message" id="mission-editor-status" aria-live="polite"></p>
+          <button class="ap-btn is-danger" type="button" id="mission-delete-button">Delete</button>
+          <button class="ap-btn is-primary" type="button" id="mission-save-button">Save mission</button>
+        </div>
+      </section>
+    </div>
+  </main>
 
-
-  </div>
   <script>
     (function () {
       const list = document.getElementById("mission-list");
@@ -1623,6 +1643,31 @@
       let characterCatalog = [];
       let goalItems = [];
       let editingGoalIndex = null;
+      // Unsaved-change tracking for the open mission.
+      const editorBody = document.getElementById("mission-editor-body");
+      const saveBar = document.getElementById("mission-savebar");
+      let dirty = false;
+      // Missions added this visit and not saved yet: their ID follows the title until the first save.
+      const unsavedIds = new Set();
+      let idTouched = false;
+      function setDirty(value) {
+        dirty = value;
+        if (saveBar) saveBar.classList.toggle("is-dirty", value);
+        if (value) setStatus("Unsaved changes.");
+      }
+      function confirmDiscard() {
+        return !dirty || window.confirm("You have unsaved changes to this mission. Discard them?");
+      }
+      function uniqueMissionId(base, ignoreId) {
+        const root = slugify(base) || "mission";
+        let candidate = root;
+        let n = 2;
+        while (missions.some((m) => m.missionId === candidate && m.missionId !== ignoreId)) {
+          candidate = root + "-" + n;
+          n += 1;
+        }
+        return candidate;
+      }
 
       const slugify = (v) => String(v || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
       const cleanList = (v) => (Array.isArray(v) ? v.map((x) => String(x || "").trim()).filter(Boolean) : []);
@@ -1799,13 +1844,16 @@
         empty.value = "";
         empty.textContent = "None";
         select.appendChild(empty);
+        // Names only; two characters sharing a name are told apart by number.
+        const seenNames = {};
         characterCatalog.forEach((character) => {
           if (!character || !character.characterId) {
             return;
           }
           const option = document.createElement("option");
           option.value = character.characterId;
-          option.textContent = `${character.name} (${character.characterId})`;
+          seenNames[character.name] = (seenNames[character.name] || 0) + 1;
+          option.textContent = seenNames[character.name] > 1 ? `${character.name} (${seenNames[character.name]})` : character.name;
           select.appendChild(option);
         });
         select.value = current;
@@ -1849,72 +1897,80 @@
         }
         return normalized.text || "";
       }
+      const GOAL_TYPE_LABELS = {
+        text: "Shown to players, not tracked",
+        reach_rank: "Reach a rank",
+        win_matches: "Win battles with a character",
+        win_streak: "Win in a row with a character",
+        win_matches_same_team: "Two characters on one team",
+        win_matches_tag: "Teammate from a group",
+        win_matches_against_tag: "Against a team from a group",
+        win_matches_all_team_tag: "Whole team from a group",
+        win_matches_tag_members: "Each group teammate counts",
+        win_streak_any: "Win in a row with any of several characters",
+        win_matches_any: "Win with any of several characters",
+        use_skill: "Use a skill",
+      };
+      // Goal types the form can edit; others are kept exactly as they are.
+      function isEditableGoal(goal) {
+        const normalized = normalizeGoal(goal);
+        return Boolean(normalized && goalTypeField && Array.from(goalTypeField.options).some((option) => option.value === normalized.type));
+      }
       function goalMeta(goal) {
         const normalized = normalizeGoal(goal);
         if (!normalized) return "";
-        if (normalized.type === "reach_rank") {
-          return `Type: reach rank | Rank: ${normalized.rank}`;
-        }
-        if (normalized.type === "win_matches_same_team") {
-          return `Type: win matches same team | Characters: ${(normalized.character_ids || []).join(", ")} | Count: ${normalized.wins}`;
-        }
-        if (normalized.type === "win_streak_any" || normalized.type === "win_matches_any") {
-          return `Type: ${normalized.type.replace(/_/g, " ")} | Characters: ${(normalized.character_ids || []).join(", ") || normalized.character_name || ""} | Count: ${normalized.wins} (edit as JSON — no form UI yet)`;
-        }
-        if (["win_matches_tag", "win_matches_against_tag", "win_matches_all_team_tag", "win_matches_tag_members"].includes(normalized.type)) {
-          return `Type: ${normalized.type.replace(/_/g, " ")} | Tag: ${normalized.character_tag} | Count: ${normalized.wins}`;
-        }
-        if (normalized.type === "win_matches" || normalized.type === "win_streak") {
-          return `Type: ${normalized.type.replace(/_/g, " ")} | Character ID: ${normalized.character_id} | Count: ${normalized.wins}`;
-        }
-        if (normalized.type === "use_skill") {
-          return `Type: use skill | Skill ID: ${normalized.skill_id} | Character ID: ${normalized.character_id || "(any)"} | Count: ${normalized.wins} (edit as JSON — no form UI yet)`;
-        }
-        return "Type: custom text";
+        return GOAL_TYPE_LABELS[normalized.type] || "Goal";
       }
       function renderGoalList() {
         goalBox.innerHTML = "";
         if (!goalItems.length) {
-          const empty = document.createElement("div");
-          empty.className = "goal-card";
-          const summary = document.createElement("p");
-          summary.className = "goal-card-summary";
-          summary.textContent = "No goals added yet.";
-          const meta = document.createElement("p");
-          meta.className = "goal-card-meta";
-          meta.textContent = "Click Add Goal to create a structured mission goal.";
-          empty.append(summary, meta);
+          const empty = document.createElement("p");
+          empty.className = "goal-empty";
+          empty.textContent = "No goals yet. Add one so players know how to finish the mission.";
           goalBox.appendChild(empty);
           return;
         }
         goalItems.forEach((goal, index) => {
-          const card = document.createElement("div");
-          card.className = "goal-card";
-          const summary = document.createElement("p");
-          summary.className = "goal-card-summary";
+          const row = document.createElement("div");
+          row.className = "goal-row";
+          const text = document.createElement("div");
+          text.className = "goal-row-text";
+          const summary = document.createElement("span");
+          summary.className = "goal-row-summary";
           summary.textContent = goalSummary(goal) || "Untitled goal";
-          const meta = document.createElement("p");
-          meta.className = "goal-card-meta";
+          const meta = document.createElement("span");
+          meta.className = "goal-row-meta";
           meta.textContent = goalMeta(goal);
+          text.append(summary, meta);
           const actions = document.createElement("div");
-          actions.className = "goal-card-actions";
-          const edit = document.createElement("button");
-          edit.type = "button";
-          edit.className = "goal-card-button";
-          edit.textContent = "Edit";
-          edit.addEventListener("click", () => openGoalPopup(goal, index));
+          actions.className = "goal-row-actions";
+          if (isEditableGoal(goal)) {
+            const edit = document.createElement("button");
+            edit.type = "button";
+            edit.className = "ap-btn is-quiet";
+            edit.textContent = "Edit";
+            edit.addEventListener("click", () => openGoalPopup(goal, index));
+            actions.append(edit);
+          } else {
+            const kept = document.createElement("span");
+            kept.className = "goal-row-meta";
+            kept.textContent = "Kept as is";
+            kept.title = "This kind of goal can't be edited here; saving keeps it unchanged.";
+            actions.append(kept);
+          }
           const remove = document.createElement("button");
           remove.type = "button";
-          remove.className = "goal-card-button delete";
+          remove.className = "ap-btn is-quiet goal-remove";
           remove.textContent = "Remove";
+          remove.setAttribute("aria-label", "Remove goal: " + (goalSummary(goal) || "untitled"));
           remove.addEventListener("click", () => {
             goalItems.splice(index, 1);
             renderGoalList();
-            setStatus("Goal removed from the draft.", "success");
+            setDirty(true);
           });
-          actions.append(edit, remove);
-          card.append(summary, meta, actions);
-          goalBox.appendChild(card);
+          actions.append(remove);
+          row.append(text, actions);
+          goalBox.appendChild(row);
         });
       }
       function syncGoalPopupFields() {
@@ -1948,7 +2004,9 @@
       }
       function fillGoalPopup(goal = null, index = null) {
         editingGoalIndex = Number.isInteger(index) ? index : null;
-        const normalized = normalizeGoal(goal) || { type: "win_matches", character_id: "batman", character_name: "Batman", wins: 21 };
+        const defaultCharacter = normalizeCharacterId(fields.rewardCharacter && fields.rewardCharacter.value) || (characterCatalog[0] && characterCatalog[0].characterId) || "";
+        const defaultName = (characterCatalog.find((entry) => entry.characterId === defaultCharacter) || {}).name || defaultCharacter;
+        const normalized = normalizeGoal(goal) || { type: "win_matches", character_id: defaultCharacter, character_name: defaultName, wins: 10 };
         const sameTeamCharacterIds = Array.isArray(normalized.character_ids) ? normalized.character_ids : [];
         if (goalTypeField) {
           goalTypeField.value = normalized.type === "text" ? "text" : normalized.type;
@@ -1956,12 +2014,12 @@
         if (goalTextField) {
           goalTextField.value = normalized.type === "text" ? normalized.text || "" : goalSummary(normalized);
         }
-        populateCharacterSelect(goalCharacterField, normalized.character_id || sameTeamCharacterIds[0] || "batman");
+        populateCharacterSelect(goalCharacterField, normalized.character_id || sameTeamCharacterIds[0] || defaultCharacter);
         populateCharacterSelect(goalCharacterTwoField, sameTeamCharacterIds[1] || "");
         goalTagField.value = normalized.character_tag || "konoha-genin";
         goalTagLabelField.value = normalized.character_name || "";
         if (goalCountField) {
-          goalCountField.value = normalized.wins ? String(normalized.wins) : "21";
+          goalCountField.value = normalized.wins ? String(normalized.wins) : "10";
         }
         if (goalRankField) {
           goalRankField.value = normalized.rank ? String(normalized.rank) : "10";
@@ -1971,14 +2029,15 @@
       function openGoalPopup(goal = null, index = null) {
         fillGoalPopup(goal, index);
         if (goalPopupTitle) {
-          goalPopupTitle.textContent = Number.isInteger(index) ? "Edit Goal" : "Add Goal";
+          goalPopupTitle.textContent = Number.isInteger(index) ? "Edit goal" : "Add goal";
         }
         if (goalPopup) {
           goalPopup.hidden = false;
           goalPopup.classList.add("visible");
         }
+        if (goalPopup) goalPopup.scrollIntoView({ block: "nearest", behavior: "smooth" });
         if (goalTypeField) {
-          goalTypeField.focus();
+          goalTypeField.focus({ preventScroll: true });
         }
       }
       function closeGoalPopup() {
@@ -2033,6 +2092,7 @@
         };
       }
       function saveGoalFromPopup() {
+        setDirty(true);
         const nextGoal = normalizeGoal(readGoalFromPopup());
         if (!nextGoal) {
           setStatus("Enter a valid goal before saving.", "error");
@@ -2049,7 +2109,7 @@
       }
       function refreshCharacterSelects(mission) {
         populateCharacterSelect(fields.rewardCharacter, mission && mission.reward_character ? mission.reward_character : "");
-        populateCharacterSelect(goalCharacterField, "batman");
+        populateCharacterSelect(goalCharacterField, (characterCatalog[0] && characterCatalog[0].characterId) || "");
         populateCharacterSelect(goalCharacterTwoField, "");
       }
       const norm = (m = {}, i = 0) => {
@@ -2124,6 +2184,9 @@
         fields.sortOrder.value = String(m.sortOrder || "");
         goalItems = normalizeGoals(m.goals, m.win_streak);
         renderGoalList();
+        closeGoalPopup();
+        idTouched = false;
+        setDirty(false);
       }
       function buildMission() {
         const allowedModes = getModeValues();
@@ -2175,31 +2238,48 @@
         }
         if (!filtered.length) {
           const empty = document.createElement("div");
-          empty.className = "mission-list-item";
-          empty.textContent = "No missions found.";
+          empty.className = "ap-empty";
+          empty.textContent = String(listSearch.value || "").trim() ? "No mission matches that search." : "No missions yet. Add one to get started.";
           list.appendChild(empty);
           return;
         }
+        const RANK_LABELS = { dc: "D & C", b: "B", a: "A", s: "S" };
         filtered.forEach((m) => {
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "mission-list-item" + (m.missionId === selectedId ? " active" : "");
+          btn.setAttribute("role", "listitem");
+          btn.className = "mission-row" + (m.missionId === selectedId ? " is-selected" : "");
+          if (m.missionId === selectedId) btn.setAttribute("aria-current", "true");
+          const characterId = normalizeCharacterId(m.reward_character || "");
+          const character = characterCatalog.find((entry) => entry.characterId === characterId);
+          const face = document.createElement("img");
+          face.className = "ap-avatar";
+          face.alt = "";
+          face.loading = "lazy";
+          const faceSrc = m.portrait || (character && character.facePicture) || "";
+          face.src = faceSrc && window.localCharacterImage ? window.localCharacterImage(faceSrc) : (faceSrc || "found-remaster.png");
+          face.addEventListener("error", () => { face.src = "found-remaster.png"; });
+          const text = document.createElement("span");
+          text.className = "ap-who-text";
           const t = document.createElement("span");
-          t.className = "mission-list-title";
-          t.textContent = m.title;
+          t.className = "ap-who-name";
+          t.textContent = m.title + (unsavedIds.has(m.missionId) ? " (not saved)" : "");
           const meta = document.createElement("span");
-          meta.className = "mission-list-meta";
-          const modes = Array.isArray(m.mode_restriction && m.mode_restriction.allowed_modes)
-            ? m.mode_restriction.allowed_modes
-            : [];
-          meta.textContent = `ID: ${m.missionId} | Level requirement: ${m.level_requirement || "Any"} | Modes: ${modes.join(", ") || "quick, ladder"} | Requirements: ${m.requirements.length}`;
+          meta.className = "ap-who-sub";
+          const goalCount = Array.isArray(m.goals) ? m.goals.length : 0;
+          const rank = RANK_LABELS[m.mission_rank] ? RANK_LABELS[m.mission_rank] + " rank · " : "";
+          meta.textContent = rank + "Level " + (m.level_requirement || 1) + " · " + goalCount + (goalCount === 1 ? " goal" : " goals") +
+            (character ? " · unlocks " + character.name : "");
+          text.append(t, meta);
           btn.addEventListener("click", () => {
+            if (m.missionId === selectedId) return;
+            if (!confirmDiscard()) return;
             selectedId = m.missionId;
             fillEditor(m);
             renderList();
-            setStatus(`Editing ${m.title}.`);
+            setStatus("");
           });
-          btn.append(t, meta);
+          btn.append(face, text);
           list.appendChild(btn);
         });
       }
@@ -2216,7 +2296,7 @@
         if (!selectedId) return;
         missions = missions.filter((m) => m.missionId !== selectedId);
         selectedId = missions[0] ? missions[0].missionId : "";
-        fillEditor(missions.find((m) => m.missionId === selectedId) || null);
+        fillEditor(missions.find((m) => m.missionId === selectedId) || undefined);
       }
       async function loadMissions() {
         setStatus("Loading missions...");
@@ -2238,18 +2318,34 @@
                 .filter((character) => character.characterId && character.name)
             : [];
           missions = normList(missionData && Array.isArray(missionData.missions) ? missionData.missions : []);
+          unsavedIds.clear();
           selectedId = missions[0] ? missions[0].missionId : "";
           fillEditor(missions[0] || null);
           renderList();
-          setStatus("Mission catalog loaded.", "success");
+          setStatus("");
         } catch (err) {
           setStatus(err && err.message ? err.message : "Unable to reach the server.", "error");
         }
       }
+      async function persistCatalog(successMessage) {
+        const res = await fetch("/api/admin/missions", {
+          method: "PUT",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ missions })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data && data.error ? data.error : "Unable to save missions.");
+        missions = normList(data && Array.isArray(data.missions) ? data.missions : missions);
+        setStatus(successMessage, "success");
+      }
       async function saveMissions() {
+        if (!fields.missionId.value.trim() && fields.title.value.trim()) {
+          fields.missionId.value = uniqueMissionId(fields.title.value, selectedId);
+        }
         const current = buildMission();
         if (!current.missionId || !current.title) {
-          setStatus("Mission ID and title are required.", "error");
+          setStatus("Give the mission a title before saving.", "error");
           return;
         }
         try {
@@ -2263,10 +2359,12 @@
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data && data.error ? data.error : "Unable to save missions.");
           missions = normList(data && Array.isArray(data.missions) ? data.missions : missions);
+          unsavedIds.delete(selectedId);
+          unsavedIds.delete(current.missionId);
           selectedId = current.missionId;
           fillEditor(missions.find((m) => m.missionId === selectedId) || current);
           renderList();
-          setStatus("Mission catalog saved.", "success");
+          setStatus("Saved. It's live on the Missions page.", "success");
         } catch (err) {
           setStatus(err && err.message ? err.message : "Unable to save missions.", "error");
         }
@@ -2274,21 +2372,61 @@
       listSearch.addEventListener("input", renderList);
       if (listSort) listSort.addEventListener("change", renderList);
       addBtn.addEventListener("click", () => {
-        const next = norm({ missionId: "", title: "New Mission", level_requirement: 1, reward_character: "", win_streak: { character_id: "", wins: 0 }, mode_restriction: { allowed_modes: ["quick", "ladder"] }, requirements: [], goals: [], sortOrder: missions.length + 1 }, missions.length);
+        if (!confirmDiscard()) return;
+        const next = norm({ missionId: uniqueMissionId("new-mission"), title: "New mission", level_requirement: 1, reward_character: "", win_streak: { character_id: "", wins: 0 }, mode_restriction: { allowed_modes: ["quick", "ladder"] }, requirements: [], goals: [], sortOrder: missions.length + 1 }, missions.length);
         missions.push(next);
+        unsavedIds.add(next.missionId);
         selectedId = next.missionId;
         fillEditor(next);
         renderList();
-        setStatus("Added a new mission draft.", "success");
+        setDirty(true);
+        setStatus("New mission. Fill it in, then Save mission.");
+        fields.title.focus();
+        fields.title.select();
       });
-      reloadBtn.addEventListener("click", loadMissions);
+      reloadBtn.addEventListener("click", () => { if (confirmDiscard()) loadMissions(); });
+      if (editorBody) {
+        editorBody.addEventListener("input", (event) => {
+          if (goalPopup && goalPopup.contains(event.target)) return;
+          if (event.target === fields.missionId) idTouched = true;
+          if (event.target === fields.title && unsavedIds.has(selectedId) && !idTouched) {
+            fields.missionId.value = uniqueMissionId(fields.title.value || "new-mission", selectedId);
+          }
+          setDirty(true);
+        });
+        editorBody.addEventListener("change", (event) => {
+          if (goalPopup && goalPopup.contains(event.target)) return;
+          setDirty(true);
+        });
+      }
+      window.addEventListener("beforeunload", (event) => {
+        if (dirty) { event.preventDefault(); event.returnValue = ""; }
+      });
       addGoalBtn.addEventListener("click", () => openGoalPopup());
       saveBtn.addEventListener("click", saveMissions);
-      deleteBtn.addEventListener("click", () => {
+      deleteBtn.addEventListener("click", async () => {
+        const doomed = missions.find((m) => m.missionId === selectedId);
+        if (!doomed) return;
+        if (unsavedIds.has(selectedId)) {
+          unsavedIds.delete(selectedId);
+          deleteSelected();
+          renderList();
+          setStatus("Discarded the unsaved mission.", "success");
+          return;
+        }
+        if (!window.confirm("Delete \u201c" + doomed.title + "\u201d? It disappears from the Missions page right away, and players lose their progress on it.")) return;
+        const before = missions.slice();
         deleteSelected();
-        renderList();
-        fillEditor(missions.find((m) => m.missionId === selectedId) || null);
-        setStatus("Mission removed from the local catalog. Save to persist the change.", "success");
+        try {
+          await persistCatalog("Deleted \u201c" + doomed.title + "\u201d.");
+          renderList();
+        } catch (err) {
+          missions = before;
+          selectedId = doomed.missionId;
+          fillEditor(doomed);
+          renderList();
+          setStatus(err && err.message ? err.message : "The mission couldn't be deleted.", "error");
+        }
       });
       if (goalTypeField) {
         goalTypeField.addEventListener("change", syncGoalPopupFields);
@@ -2344,8 +2482,12 @@
       function updateImageThumbs() {
         const imgUrl = fields.image ? fields.image.value.trim() : "";
         const portUrl = fields.portrait ? fields.portrait.value.trim() : "";
-        if (missionImageThumb) missionImageThumb.src = imgUrl || "";
-        if (missionPortraitThumb) missionPortraitThumb.src = portUrl || "";
+        // A preview shows only when there is a link to show.
+        [[missionImageThumb, imgUrl], [missionPortraitThumb, portUrl]].forEach(([thumb, url]) => {
+          if (!thumb) return;
+          if (url) thumb.src = url; else thumb.removeAttribute("src");
+          thumb.hidden = !url;
+        });
       }
       if (fields.image) fields.image.addEventListener("input", updateImageThumbs);
       if (fields.portrait) fields.portrait.addEventListener("input", updateImageThumbs);

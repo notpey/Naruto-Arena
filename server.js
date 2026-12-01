@@ -21,6 +21,11 @@ const { sortCharactersByRosterOrder, CANONICAL_ROSTER_ORDER } = require('./data/
 const { localizeArtwork } = require('./services/characterImages');
 const { AvatarImageError, prepareAvatarDataUrl, prepareAvatarFromRemote } = require('./services/avatarImage');
 const { evaluateAccess, createCharacterRankAccessService } = require('./services/characterRankAccess');
+const { getSupporterTier, serializeSupporter, isSupporter, normalizeSupporterTier } = require('./services/supporters');
+const createSkinsService = require('./services/skinsService');
+const { createPresenceTracker } = require('./services/presence');
+const { createAdminStatistics } = require('./services/adminStatistics');
+const { skinView, applySkinToCharacter } = require('./services/skinRules');
 const { ACTIVE_ROSTER_IDS, isActiveCharacter } = require('./data/activeRoster');
 const { createRosterVersions, diffRosters } = require('./services/rosterVersions');
 const { createCharacterHistory } = require('./services/characterHistory');
@@ -335,6 +340,9 @@ const rosterVersions = createRosterVersions({
     getLocalMatches: () => activeMatchesMap.values(),
 });
 const rosterForMatch = (match) => rosterVersions.forMatch(match, charactersData);
+// Black Market skins: picture swaps players buy with Blood. Each match keeps a snapshot of the skins
+// its players wore when it started (players[].skins), so a later catalog edit can't change a battle.
+const skinsService = createSkinsService({ getAppState: () => appStateCollection });
 // Retired characters stay in the roster (matches, saved teams and stats refer to roster
 // positions) but are hidden everywhere and can't be picked.
 const isRetiredCharacter = (character) => Boolean(character && character.retired === true);
@@ -366,7 +374,61 @@ function updateMatchActive(matchId, updateObj) {
     return Promise.resolve({ matchedCount: 1, modifiedCount: 1 });
 }
 
-function insertMatchActive(matchObj) {
+// Copies each human player's equipped skins for the characters on their team onto their match
+// entry, keyed by characterId (a team never repeats a character). Looks only: never blocks a match.
+async function attachEquippedSkins(matchObj) {
+    const players = Array.isArray(matchObj?.players) ? matchObj.players : [];
+    const humans = players.filter((player) => player && player.username && !player.isBot && !isGameBotUsername(player.username));
+    if (!humans.length || !usersCollection) return;
+    try {
+        const catalog = await skinsService.loadCatalog();
+        if (!catalog.length) return;
+        const byId = new Map(catalog.map((skin) => [skin.id, skin]));
+        const users = await usersCollection
+            .find({ username: { $in: humans.map((player) => player.username) } },
+                { projection: { username: 1, 'profile.equippedSkins': 1, 'profile.inventory.skins': 1 } })
+            .toArray();
+        humans.forEach((player) => {
+            const user = users.find((entry) => entry.username === player.username);
+            const equipped = user?.profile?.equippedSkins || {};
+            const owned = new Set(Array.isArray(user?.profile?.inventory?.skins) ? user.profile.inventory.skins : []);
+            const skins = {};
+            (Array.isArray(player.team) ? player.team : []).forEach((slot) => {
+                const characterId = getRosterCharacterId(slot);
+                const skin = characterId ? byId.get(equipped[characterId]) : null;
+                if (skin && skin.characterId === characterId && owned.has(skin.id)) skins[characterId] = skinView(skin);
+            });
+            if (Object.keys(skins).length) player.skins = skins;
+        });
+    } catch (error) {
+        console.error('Could not attach equipped skins to a match:', error);
+    }
+}
+
+// The roster a battle screen draws for one viewer: each side's skins on its own characters. When
+// both sides field the same character, the shared roster keeps the viewer's own look and the battle
+// screen draws the opponent's card from opponent.skins.
+const applyMatchSkinsToRoster = (roster, match, viewerUsername) => {
+    const players = Array.isArray(match?.players) ? match.players : [];
+    if (!players.some((player) => player && player.skins)) return roster;
+    const viewer = players.find((player) => player?.username === viewerUsername) || null;
+    const viewerCharacters = new Set((Array.isArray(viewer?.team) ? viewer.team : []).map(getRosterCharacterId).filter(Boolean));
+    const overlay = {};
+    players.filter((player) => player && player !== viewer).forEach((player) => {
+        Object.entries(player.skins || {}).forEach(([characterId, view]) => {
+            if (!viewerCharacters.has(characterId)) overlay[characterId] = view;
+        });
+    });
+    Object.assign(overlay, viewer?.skins || {});
+    if (!Object.keys(overlay).length) return roster;
+    return roster.map((character) => {
+        const view = character && overlay[normalizeCharacterId(character.characterId)];
+        return view ? applySkinToCharacter(character, view) : character;
+    });
+};
+
+async function insertMatchActive(matchObj) {
+    await attachEquippedSkins(matchObj);
     rosterVersions.stamp(matchObj);
     grantOpeningCharacterPassiveChakra(matchObj);
     if (matchObj && matchObj.matchId && matchObj.status !== 'ended') {
@@ -1655,17 +1717,34 @@ const getCharacterAvailability = ({ policies, user, profile, characterId, locked
     const staffBypass = ['admin', 'global_moderator', 'moderator'].includes(role);
     return evaluateAccess({
         policies, characterId, role,
+        supporterTier: getSupporterTier(user),
         inheritedUnlocked: staffBypass ||
             profileHasUnlockedCharacter(profile, characterId, lockedCharacterIds),
     });
 };
 
-// Characters hidden from players in Character Access (staff-only tests). Players never meet them:
-// bots don't field them, the Tower doesn't offer or fight them, and public queues refuse them.
+// Characters hidden from players in Character Access (staff-only tests), and characters in
+// Jonin+ early access. Players never meet them by chance: bots don't field them, the Tower doesn't
+// offer or fight them, and ladder and war refuse them.
 const getPlayerHiddenCharacterIds = async () => {
     const policies = await characterRankAccess.getPolicies();
     return new Set(Object.keys(policies || {}).filter((characterId) =>
         evaluateAccess({ policies, characterId, role: 'player' }).hidden));
+};
+
+// Characters set to "Jonin+ early access" in Character Access.
+const getEarlyAccessCharacterIds = async () => {
+    const policies = await characterRankAccess.getPolicies();
+    return new Set(Object.keys(policies || {}).filter((characterId) =>
+        evaluateAccess({ policies, characterId, role: 'player' }).earlyAccess));
+};
+// Early access is for casual play: quick and private battles, never ladder or war.
+const EARLY_ACCESS_MODES = ['quick', 'private'];
+// The reason a team can't queue in this mode because of an early access character, or ''.
+const earlyAccessModeRefusal = (team, mode, earlyAccessIds) => {
+    const character = findPlayerHiddenCharacterInTeam(team, earlyAccessIds);
+    if (!character || EARLY_ACCESS_MODES.includes(mode)) return '';
+    return `${character.name || character.characterId} is in early access, so they can only be used in quick and private battles.`;
 };
 
 const findPlayerHiddenCharacterInTeam = (team, hiddenIds) => {
@@ -1690,11 +1769,14 @@ const canFieldHiddenCharacter = ({ role, mode, opponentRole = null }) => {
     return false;
 };
 
-const assertTeamCanBeUsed = async (profile, team = [], userRole = 'player') => {
+// userOrRole is the player's account (so supporter early access counts) or, from older callers, a role.
+const assertTeamCanBeUsed = async (profile, team = [], userOrRole = 'player') => {
     if (teamHasDuplicateCharacters(team)) {
         throw new Error('Team characters must be unique.');
     }
-    const normalizedRole = String(userRole || '').trim().toLowerCase();
+    const accessUser = userOrRole && typeof userOrRole === 'object' ? userOrRole : { role: userOrRole };
+    const normalizedRole = String(accessUser.role || 'player').trim().toLowerCase();
+    const supporter = accessUser.supporter || null;
     const policies = await characterRankAccess.getPolicies();
     const lockedCharacterIds = await getMissionLockedCharacterIds();
     const normalizedProfile = normalizeUserProfile({
@@ -1707,7 +1789,7 @@ const assertTeamCanBeUsed = async (profile, team = [], userRole = 'player') => {
                   return true;
               }
               return !getCharacterAvailability({
-                  policies, user: { role: normalizedRole }, profile: normalizedProfile,
+                  policies, user: { role: normalizedRole, supporter }, profile: normalizedProfile,
                   characterId: rosterCharacterId, lockedCharacterIds,
               }).unlocked;
           })
@@ -1721,7 +1803,7 @@ const assertTeamCanBeUsed = async (profile, team = [], userRole = 'player') => {
         throw new Error('Invalid team selection.');
     }
     const access = getCharacterAvailability({
-        policies, user: { role: normalizedRole }, profile: normalizedProfile,
+        policies, user: { role: normalizedRole, supporter }, profile: normalizedProfile,
         characterId: rosterCharacterId, lockedCharacterIds,
     });
     throw new Error(access.retired
@@ -1746,9 +1828,12 @@ const buildDefaultUserProfile = (user = {}) => {
             titles: [],
             borders: [],
             customTitles: [],
+            skins: [],
         },
         equippedTitle: '',
         equippedBorder: '',
+        blood: 0,
+        equippedSkins: {},
         clan: null,
         clanInvitations: [],
         recentQuickGames: [],
@@ -2081,6 +2166,13 @@ function normalizeLoginRewardsState(loginObj = {}) {
     };
 }
 
+const SKIN_KEY_PATTERN = /^[a-z0-9][a-z0-9_-]{0,127}$/i;
+const normalizeEquippedSkins = (value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    return Object.fromEntries(Object.entries(value).filter(([characterId, skinId]) =>
+        SKIN_KEY_PATTERN.test(characterId) && typeof skinId === 'string' && SKIN_KEY_PATTERN.test(skinId)));
+};
+
 const normalizeUserProfile = (user = {}) => {
     const defaults = buildDefaultUserProfile(user);
     const source = user.profile && typeof user.profile === 'object' ? user.profile : {};
@@ -2214,9 +2306,15 @@ const normalizeUserProfile = (user = {}) => {
             titles: Array.isArray(source.inventory?.titles) ? source.inventory.titles.map(String) : [],
             borders: Array.isArray(source.inventory?.borders) ? source.inventory.borders.map(String) : [],
             customTitles: Array.isArray(source.inventory?.customTitles) ? source.inventory.customTitles : [],
+            // Black Market skins the player owns (permanent, kept if their support lapses).
+            skins: Array.isArray(source.inventory?.skins) ? source.inventory.skins.map(String) : [],
         },
         equippedTitle: typeof source.equippedTitle === 'string' ? source.equippedTitle : '',
         equippedBorder: typeof source.equippedBorder === 'string' ? source.equippedBorder : '',
+        // Blood: the Black Market currency, given out by admins. Separate from Ryo.
+        blood: Number.isFinite(Number(source.blood)) ? Math.max(0, Math.round(Number(source.blood))) : 0,
+        // characterId -> skin id worn when the player fields that character.
+        equippedSkins: normalizeEquippedSkins(source.equippedSkins),
     };
 };
 
@@ -3162,6 +3260,7 @@ const serializeUserForClient = (user = {}) => ({
     username: user.username,
     email: user.email,
     role: user.role || 'player',
+    supporter: serializeSupporter(user),
     createdAt: user.createdAt,
     savedTeamIndices: Array.isArray(user.savedTeamIndices) ? user.savedTeamIndices : [],
     profile: normalizeUserProfile(user),
@@ -3180,6 +3279,7 @@ const serializeAdminUserDocument = (user = {}) => ({
     email: user.email,
     passwordHash: user.passwordHash,
     role: user.role || 'player',
+    supporter: serializeSupporter(user),
     createdAt: user.createdAt,
     savedTeamIndices: Array.isArray(user.savedTeamIndices) ? user.savedTeamIndices : [],
     profile: normalizeUserProfile(user),
@@ -4043,10 +4143,15 @@ const serializeNewsPost = (post = {}) => {
         changes: normalizeNewsChanges(post.changes),
         blocks,
         author: typeof post.author === 'string' ? post.author : 'Unknown',
+        // Supporters only: hidden from everyone except supporters (any tier) and staff.
+        supportersOnly: post.supportersOnly === true,
         createdAt: post.createdAt || null,
         updatedAt: post.updatedAt || null,
     };
 };
+
+const canReadSupporterNews = (user) => Boolean(user) &&
+    (isSupporter(user) || ['admin', 'global_moderator', 'moderator'].includes(String(user.role || '').trim().toLowerCase()));
 
 const buildPublicClanProfile = async (requestedClanName = '') => {
     const normalizedRequestedName = typeof requestedClanName === 'string' ? requestedClanName.trim().toLowerCase() : '';
@@ -4564,6 +4669,8 @@ app.use(async (req, res, next) => {
         '/playeraccounts.html',
         '/winrates',
         '/winrates.html',
+        '/statistics',
+        '/statistics.html',
     ]);
     if (!protectedAdminPages.has(req.path)) {
         return next();
@@ -4658,6 +4765,9 @@ const STATIC_MEDIA_PATTERN = /\.(png|jpe?g|gif|webp|svg|ico|ttf|otf|woff2?|mp3|o
 const PUBLIC_ROOT_SCRIPTS = new Set([
     'account-client.js',
     'admin-shop.js',
+    'admin-skins.js',
+    'admin-statistics.js',
+    'admin-players.js',
     'border-fit.js',
     'character-builder-checks.js',
     'character-rules-editor.js',
@@ -4932,7 +5042,15 @@ const getImageDimensionsFromBuffer = (buffer) =>
     readWebpDimensions(buffer);
 
 // Alpha only matters for shop borders, which sit over the avatar; formats we can't read report null.
+// A GIF is transparent when any frame's Graphic Control Extension sets the transparency flag.
+const gifHasTransparency = (buffer) => {
+    for (let index = buffer.indexOf(0x21, 13); index !== -1 && index + 3 < buffer.length; index = buffer.indexOf(0x21, index + 1)) {
+        if (buffer[index + 1] === 0xf9 && buffer[index + 2] === 0x04 && (buffer[index + 3] & 0x01)) return true;
+    }
+    return false;
+};
 const getImageAlphaFromBuffer = (buffer) => {
+    if (buffer.length > 13 && buffer.subarray(0, 3).toString('ascii') === 'GIF') return gifHasTransparency(buffer);
     if (buffer.length > 26 && buffer.readUInt32BE(0) === 0x89504e47) {
         if (buffer[25] === 4 || buffer[25] === 6) return true;
         return buffer.includes(Buffer.from('tRNS'));
@@ -5004,6 +5122,8 @@ const validateBackgroundUrl = async (url) => {
 // perceived lag on a hosted free-tier DB. Cache the resolved user briefly per
 // token so bursts of polling requests reuse one lookup instead of one each.
 const SESSION_CACHE_TTL_MS = 3000;
+// Who is online, from signed-in requests (in memory; the ACP Statistics page reads it).
+const presence = createPresenceTracker();
 const sessionUserCache = new Map();
 
 const getSessionUserCached = async (token) => {
@@ -5040,6 +5160,7 @@ const requireSession = async (req, res, next) => {
         }
 
         req.authUser = authUser;
+        presence.touch(authUser.username, { referer: req.get('referer') || '', path: req.originalUrl || req.path || '' });
         next();
     } catch (error) {
         if (['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError'].includes(error.name)) {
@@ -5619,6 +5740,28 @@ const { attachWebSocketSupport } = require('./sockets/battleSocket.js')({
 });
 
 // In-memory matchmaking queues (demo)
+// What an online player is doing, for the ACP online list: in a battle, searching, or null.
+const QUEUE_MODE_LABELS = { quick: 'quick', ladder: 'ladder', private: 'private', war: 'clan war' };
+const describePlayerActivity = (username) => {
+    const name = String(username || '');
+    const assignment = userToMatch.get(name);
+    const match = assignment ? activeMatchesMap.get(assignment.matchId) : null;
+    if (match && match.status !== 'ended') {
+        const opponent = (Array.isArray(match.players) ? match.players : []).find((player) => player?.username !== name);
+        const opponentName = opponent ? getPlayerDisplayName(opponent) : '';
+        const modeLabel = match.mode === 'tower' ? 'Tower battle' : `${(QUEUE_MODE_LABELS[match.mode] || match.mode || 'quick').replace(/^./, (c) => c.toUpperCase())} battle`;
+        return { kind: 'battle', label: modeLabel, detail: opponentName ? `vs ${opponentName}` : '' };
+    }
+    const queued = [['ladder', ladderQueue], ['quick', quickQueue], ['private', privateQueue]]
+        .find(([, queue]) => queue.some((entry) => entry?.username === name));
+    if (queued) {
+        const entry = queued[1].find((item) => item?.username === name);
+        const mode = entry?.mode || queued[0];
+        return { kind: 'searching', label: `Searching for a ${QUEUE_MODE_LABELS[mode] || mode} battle`, detail: '' };
+    }
+    return null;
+};
+
 let quickQueue = [];
 let ladderQueue = [];
 let privateQueue = [];
@@ -8428,7 +8571,29 @@ async function initDb() {
         inspectRemoteImage,
         getStoredMissionCatalog,
         saveMissionCatalog,
+        presence,
+        describePlayerActivity,
     });
+    app.use('/api/admin', require('./routes/adminStatistics.js')({
+        requireSession,
+        statistics: createAdminStatistics({
+            getUsers: () => usersCollection,
+            getMatches: () => matchesCollection,
+            getAppState: () => appStateCollection,
+            getRoster: () => charactersData,
+            presence,
+            describeWhere: describePlayerActivity,
+        }),
+    }));
+    app.use('/api/admin', require('./routes/adminSkins.js')({
+        usersCollection,
+        skinsService,
+        inspectRemoteImage,
+        requireSession,
+        getCharacters: () => (Array.isArray(charactersData) ? charactersData : [])
+            .filter((character) => character && character.characterId && !isRetiredCharacter(character))
+            .map(localizeArtwork),
+    }));
     app.use('/api/admin', adminRouter);
 
     const characterService = {
@@ -8460,6 +8625,18 @@ async function initDb() {
         requireSession,
     });
     app.use(shopRouter);
+
+    const blackMarketRouter = require('./routes/blackMarket.js')({
+        usersCollection,
+        skinsService,
+        normalizeUserProfile,
+        requireSession,
+        getCharacter: (characterId) => {
+            const character = findRosterCharacter(characterId);
+            return character && !isRetiredCharacter(character) ? localizeArtwork(character) : null;
+        },
+    });
+    app.use(blackMarketRouter);
 
     const dailySpinRouter = require('./routes/dailySpin.js')({
         usersCollection,
@@ -8687,7 +8864,7 @@ app.post('/api/team/save', requireSession, async (req, res) => {
     }
     const profile = normalizeUserProfile(user);
     try {
-        await assertTeamCanBeUsed(profile, value, user.role);
+        await assertTeamCanBeUsed(profile, value, user);
     } catch (error) {
         return res.status(403).json({ error: error.message || 'Character is locked.' });
     }
@@ -8809,14 +8986,23 @@ app.post('/api/team/save', requireSession, async (req, res) => {
         }
         const profile = normalizeUserProfile(user);
         try {
-            await assertTeamCanBeUsed(profile, team, user.role);
+            await assertTeamCanBeUsed(profile, team, user);
         } catch (error) {
             return res.status(403).json({ error: error.message || 'Character is locked.' });
         }
 
+        // Jonin+ early access characters (access was checked above) play in quick and private
+        // battles only, so early access never touches a ladder ranking or a clan war.
+        const earlyAccessIds = await getEarlyAccessCharacterIds();
+        const earlyAccessRefusal = earlyAccessModeRefusal(team, mode, earlyAccessIds);
+        if (earlyAccessRefusal) {
+            return res.status(403).json({ error: earlyAccessRefusal });
+        }
+
         // Characters hidden from players: admins may test them in quick battles; otherwise staff
         // use them only in private games against other staff (see canFieldHiddenCharacter).
-        const hiddenInTeam = findPlayerHiddenCharacterInTeam(team, await getPlayerHiddenCharacterIds());
+        const staffOnlyIds = new Set([...(await getPlayerHiddenCharacterIds())].filter((id) => !earlyAccessIds.has(id)));
+        const hiddenInTeam = findPlayerHiddenCharacterInTeam(team, staffOnlyIds);
         if (hiddenInTeam) {
             const hiddenName = hiddenInTeam.name || hiddenInTeam.characterId;
             let opponentRole = null;
@@ -9690,12 +9876,14 @@ app.get('/api/me', requireSession, async (req, res) => {
     }
     const normalizedProfile = normalizeUserProfile(user);
     normalizedProfile.activity.lastOnlineAt = new Date();
+    // Only the activity time is written: saving the whole profile here could undo a Blood
+    // purchase or a reward that landed between this read and this write.
     await usersCollection.updateOne(
         { _id: user._id },
         {
             $set: {
-                profile: normalizedProfile,
-                savedTeamIndices: Array.isArray(user.savedTeamIndices) ? user.savedTeamIndices : [],
+                'profile.activity.lastOnlineAt': normalizedProfile.activity.lastOnlineAt,
+                ...(Array.isArray(user.savedTeamIndices) ? {} : { savedTeamIndices: [] }),
             },
         }
     );
@@ -9719,11 +9907,14 @@ app.post('/api/activity', requireSession, async (req, res) => {
     const normalizedProfile = normalizeUserProfile(user);
     normalizedProfile.activity.lastOnlineAt = new Date();
     normalizedProfile.activity.currentPage = value.currentPage || '';
+    presence.touch(req.authUser.username, { label: value.currentPage, referer: req.get('referer') || '', path: req.path });
+    // Activity fields only (see /api/me).
     await usersCollection.updateOne(
         { _id: user._id },
         {
             $set: {
-                profile: normalizedProfile,
+                'profile.activity.lastOnlineAt': normalizedProfile.activity.lastOnlineAt,
+                'profile.activity.currentPage': normalizedProfile.activity.currentPage,
             },
         }
     );
@@ -9736,9 +9927,13 @@ app.post('/api/activity', requireSession, async (req, res) => {
 
 
 app.get('/api/news', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
     try {
+        const token = req.cookies?.[SESSION_COOKIE_NAME];
+        const viewer = token ? await getSessionUserFromToken(token).catch(() => null) : null;
+        const query = canReadSupporterNews(viewer) ? {} : { supportersOnly: { $ne: true } };
         const posts = await newsPostsCollection
-            .find({}, { sort: { createdAt: -1 } })
+            .find(query, { sort: { createdAt: -1 } })
             .toArray();
         return res.json({
             ok: true,
@@ -9795,7 +9990,7 @@ app.get('/api/characters/catalog', async (req, res) => {
             characters: characterCatalog.filter((character) =>
                 !isRetiredCharacter(findRosterCharacter(character.characterId)) && !evaluateAccess({
                 policies, characterId: character.characterId,
-                role: authUser?.role, inheritedUnlocked: true,
+                role: authUser?.role, supporterTier: getSupporterTier(authUser), inheritedUnlocked: true,
             }).hidden),
         });
     } catch (error) {
@@ -9820,10 +10015,39 @@ app.get('/api/characters', async (req, res) => {
         const characterList = Array.isArray(matchRoster) ? matchRoster
             : Array.isArray(charactersData) ? charactersData : [];
         const missionCatalog = await getStoredMissionCatalog();
+        // Skins: a battle draws its match's snapshot; the team-select screen asks (?skins=1) for the
+        // player's own equipped skins. Other pages (Characters & Skills) always show the originals.
+        let skinsByCharacterId = null;
+        if (!matchRoster && profile && req.query?.skins === '1') {
+            // Read the skins fresh: the session copy can be a few seconds old right after equipping.
+            const fresh = await usersCollection.findOne({ username: authUser.username },
+                { projection: { 'profile.equippedSkins': 1, 'profile.inventory.skins': 1 } }).catch(() => null);
+            const freshProfile = fresh ? normalizeUserProfile(fresh) : profile;
+            const equipped = freshProfile.equippedSkins || {};
+            const owned = new Set(freshProfile.inventory?.skins || []);
+            if (Object.keys(equipped).length) {
+                const catalog = await skinsService.loadCatalog();
+                skinsByCharacterId = {};
+                catalog.forEach((skin) => {
+                    if (skin && equipped[skin.characterId] === skin.id && owned.has(skin.id)) {
+                        skinsByCharacterId[skin.characterId] = skinView(skin);
+                    }
+                });
+            }
+        }
+        const drawn = characterList.map((character) => {
+            const localized = localizeArtwork(character);
+            const view = skinsByCharacterId?.[normalizeCharacterId(character?.characterId)];
+            return view ? applySkinToCharacter(localized, view) : localized;
+        });
+        const displayRoster = matchRoster && authUser
+            ? applyMatchSkinsToRoster(drawn, requestedMatch, authUser.username)
+            : drawn;
         return res.json({
             ok: true,
             ryo: profile ? profile.ryo : 0,
-            characters: characterList.map((character) => {
+            blood: profile ? profile.blood || 0 : 0,
+            characters: characterList.map((character, index) => {
                 const characterId = normalizeCharacterId(character?.characterId);
                 const rewardMission = getMissionForRewardCharacterId(missionCatalog, characterId);
                 const requiredMissionId = character.requiredMissionId || rewardMission?.missionId || null;
@@ -9831,10 +10055,11 @@ app.get('/api/characters', async (req, res) => {
                     policies, user: authUser, profile, characterId, lockedCharacterIds,
                 });
                 return {
-                    ...localizeArtwork(character),
+                    ...displayRoster[index],
                     requiredMissionId,
                     unlocked: access.unlocked,
                     hidden: access.hidden,
+                    earlyAccess: Boolean(access.earlyAccess && !access.hidden),
                     purchasePrice: requiredMissionId
                         ? getCharacterPriceForMissionId(requiredMissionId, missionCatalog)
                         : 1000,
@@ -11448,6 +11673,16 @@ module.exports = {
     getPlayerHiddenCharacterIds,
     findPlayerHiddenCharacterInTeam,
     canFieldHiddenCharacter,
+    getEarlyAccessCharacterIds,
+    earlyAccessModeRefusal,
+    assertTeamCanBeUsed,
+    normalizeUserProfile,
+    serializeUserForClient,
+    attachEquippedSkins,
+    applyMatchSkinsToRoster,
+    canReadSupporterNews,
+    serializeNewsPost,
+    getImageAlphaFromBuffer,
     applyEliteBossVitality,
     ELITE_ENCOUNTER_CHANCE,
     applyMissionProgressForUsers,

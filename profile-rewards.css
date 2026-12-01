@@ -49,14 +49,31 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
+/* Claim notice: sticks to the bottom of the scrolling board, so it is seen wherever the claim was. */
 .rw-live {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+    position: sticky;
+    bottom: 8px;
+    z-index: 5;
+    width: fit-content;
+    max-width: calc(100% - 16px);
+    margin: 10px auto 0;
+    padding: 9px 14px;
+    border: 1px solid var(--store-line, #536872);
+    border-radius: 6px;
+    background: #13242d;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+    color: #f3f4f0;
+    font: 700 12.5px/1.35 'Libre Franklin', 'Franklin', Arial, sans-serif;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(6px);
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
 }
+.rw-live:empty { display: none; }
+.rw-live.is-shown { opacity: 1; transform: none; }
+.rw-live.is-success { border-color: #4f8a60; color: #cfeed8; }
+.rw-live.is-error { border-color: #a8614f; color: #f3cfc4; }
 
 /* ---------- Buttons: the hub button, cut down for rows ---------- */
 .rw .rw-btn {
@@ -533,7 +550,8 @@
 @media (prefers-reduced-motion: reduce) {
     .rw *,
     .rw *::before,
-    .rw *::after { animation: none !important; transition: none !important; }
+    .rw *::after,
+    .rw-live { animation: none !important; transition: none !important; }
 }
 
 /* ---------- Phones: one column, the week on its own, 44px targets ---------- */
