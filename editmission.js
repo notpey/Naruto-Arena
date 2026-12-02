@@ -19,6 +19,7 @@
     portrait: document.getElementById("mission-portrait"),
     portraitAlt: document.getElementById("mission-portrait-alt"),
     sortOrder: document.getElementById("mission-sort-order"),
+    hidden: document.getElementById("mission-hidden"),
   };
   const goalBox = document.getElementById("mission-goals");
   const addBtn = document.getElementById("mission-add-button");
@@ -844,6 +845,7 @@
       excluded_label: String(m.excluded_label || "").trim(),
       goals: normalizeGoals(m.goals),
       available: m.available !== false,
+      hidden: m.hidden === true,
       sortOrder: Number.isFinite(Number(m.sortOrder)) ? Number(m.sortOrder) : i + 1,
     };
   };
@@ -864,6 +866,7 @@
     fields.title.value = m.title || "";
     fields.levelRequirement.value = String(m.level_requirement || "");
     fields.missionRank.value = m.mission_rank || "";
+    fields.hidden.checked = m.hidden === true;
     fields.reward.value = m.reward || "";
     refreshCharacterSelects(m);
     fields.rewardCharacters.value = (m.reward_characters || []).join(", ");
@@ -895,6 +898,7 @@
       title: fields.title.value,
       level_requirement: Number(fields.levelRequirement.value) || 0,
       mission_rank: fields.missionRank.value,
+      hidden: fields.hidden.checked,
       revision: Number(missions.find((mission) => mission.missionId === selectedId)?.revision) || 0,
       reward: fields.reward.value,
       reward_character: fields.rewardCharacter.value,
@@ -965,7 +969,7 @@
       text.className = "ap-who-text";
       const t = document.createElement("span");
       t.className = "ap-who-name";
-      t.textContent = m.title + (unsavedIds.has(m.missionId) ? " (not saved)" : "");
+      t.textContent = m.title + (m.hidden ? " (hidden)" : "") + (unsavedIds.has(m.missionId) ? " (not saved)" : "");
       const meta = document.createElement("span");
       meta.className = "ap-who-sub";
       const goalCount = Array.isArray(m.goals) ? m.goals.length : 0;

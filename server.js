@@ -1345,6 +1345,8 @@ const normalizeMissionCatalogEntry = (mission = {}, index = 0) => {
         title: missionTitle,
         revision: Math.max(0, Number(source.revision) || 0),
         level_requirement: levelRequirement,
+        // Hidden in the ACP Mission Editor: only staff see it on the Missions page.
+        hidden: source.hidden === true,
         mission_rank: ['dc', 'b', 'a', 's'].includes(String(source.mission_rank || '').toLowerCase())
             ? String(source.mission_rank).toLowerCase() : '',
         rank: levelRequirement ? String(levelRequirement) : '',
@@ -9569,13 +9571,17 @@ app.get('/api/news', async (req, res) => {
 
 // A mission is listed only when the viewer can see every character it rewards: each one is on
 // the live roster, not retired, and not hidden from them in Character Access. Staff and early
-// access supporters see the missions of characters still hidden from everyone else.
-const filterMissionsForViewer = ({ missions, user = null, profile = null, policies = {}, lockedCharacterIds = new Set() }) =>
-    (Array.isArray(missions) ? missions : []).filter((mission) =>
+// access supporters see the missions of characters still hidden from everyone else. A mission
+// hidden in the Mission Editor is listed for staff only.
+const filterMissionsForViewer = ({ missions, user = null, profile = null, policies = {}, lockedCharacterIds = new Set() }) => {
+    const viewerIsStaff = STAFF_ROLE_NAMES.includes(String(user?.role || '').trim().toLowerCase());
+    return (Array.isArray(missions) ? missions : []).filter((mission) =>
+        (!mission.hidden || viewerIsStaff) &&
         getMissionRewardCharacterIds(mission).every((characterId) => {
             if (!findRosterCharacter(characterId)) return false;
             return !getCharacterAvailability({ policies, user, profile, characterId, lockedCharacterIds }).hidden;
         }));
+};
 
 app.get('/api/missions', async (req, res) => {
     try {

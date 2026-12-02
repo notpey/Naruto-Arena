@@ -34,3 +34,17 @@ test('early access supporters see early access missions; staff see hidden ones t
 test('a mission whose reward character is not on the roster is never listed', () => {
     assert.ok(!visibleTo({ role: 'admin' }).includes('not-on-the-roster'));
 });
+
+test('a mission hidden in the Mission Editor is listed for staff only', () => {
+    const list = [
+        { missionId: 'shown', title: 'Shown' },
+        { missionId: 'secret', title: 'Secret', hidden: true },
+    ];
+    const ids = (user) => filterMissionsForViewer({ missions: list, user, profile: {}, policies: {} })
+        .map((mission) => mission.missionId);
+    assert.deepEqual(ids(null), ['shown']);
+    assert.deepEqual(ids({ role: 'player', supporter: { tier: 'kage' } }), ['shown']);
+    for (const role of ['admin', 'global_moderator', 'moderator']) {
+        assert.deepEqual(ids({ role }), ['shown', 'secret']);
+    }
+});
