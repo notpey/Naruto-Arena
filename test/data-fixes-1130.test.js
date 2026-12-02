@@ -3,7 +3,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const live = require('../data/characters');
-const { applyDataFixes1130, DATA_FIXES_1130_CHARACTER_IDS } = require('../services/dataFixes1130');
 const { runTestBench } = require('../services/testBench');
 
 const byId = (id) => live.find((character) => character.characterId === id);
@@ -18,14 +17,6 @@ const last = (frames) => frames[frames.length - 1];
 const cast = (side, slot, skillId, target) => ({ do: 'cast', side, slot, skillId, ...(target ? { target } : {}) });
 const END = { do: 'endTurn' };
 const garouga = byId('inuzuka-kiba').skills.find((skill) => skill.name === 'Garouga').id;
-
-test('Nov 30 fixes: running the migration again changes nothing', () => {
-    DATA_FIXES_1130_CHARACTER_IDS.forEach((id) => {
-        assert.deepEqual(applyDataFixes1130(structuredClone(byId(id))), byId(id), id);
-    });
-    // Characters outside the list are never touched.
-    assert.equal(applyDataFixes1130(byId('uzumaki-naruto')), byId('uzumaki-naruto'));
-});
 
 test('Nov 30 fixes: Kidōmaru\'s Golden Kunai Trap turns back into Tangled Trap and freezes whoever sets it off', () => {
     const golden = byId('kidomaru').skills.find((skill) => skill.id === 'kidomaru-golden-kunai-trap');

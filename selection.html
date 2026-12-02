@@ -28,7 +28,7 @@
         <div class="mobile-rotate-icon">📱 ↪️ 🔄</div>
         <h3>Please Rotate Your Device</h3>
         <p>Naruto-Arena is optimized for landscape mode. Rotate your phone for the best battle experience!</p>
-        <button type="button" class="mobile-dismiss-btn" onclick="document.getElementById('mobile-orientation-overlay').classList.add('dismissed'); document.getElementById('mobile-orientation-overlay').style.display='none';">Play Anyway</button>
+        <button type="button" class="mobile-dismiss-btn">Play Anyway</button>
     </div>
 </div>
 <div class="background">
@@ -82,7 +82,7 @@
                     </div>
                 </div>
             </div>
-            <button type="button" class="academy-guide-dismiss-btn" onclick="dismissAcademyGuide()">Got It, Sensei! ›</button>
+            <button type="button" class="academy-guide-dismiss-btn">Got It, Sensei! ›</button>
         </div>
     </div>
     <section class="selection-hub-environment" data-hub-environment hidden>
@@ -374,8 +374,8 @@
 <div class="roster-sidebar">
 <div class="player-card">
     <div class="player-avatar-frame" id="player-avatar-frame">
-        <img src="found-remaster.png" alt="Player Avatar" class="player-avatar" id="player-avatar-img" onerror="this.onerror=null; this.src='found-remaster.png';">
-        <img id="player-avatar-border-overlay" class="player-avatar-border-overlay" src="" alt="Border Frame" style="display: none;" onerror="this.style.display='none';">
+        <img src="found-remaster.png" alt="Player Avatar" class="player-avatar" id="player-avatar-img">
+        <img id="player-avatar-border-overlay" class="player-avatar-border-overlay" src="" alt="Border Frame" style="display: none;">
     </div>
     <div class="player-infoselection">
         <div class="player-nameselection">Loading...</div>
@@ -595,36 +595,6 @@
 <script src="selectionStore.js?v=10"></script>
 <script src="selectionSpin.js?v=5"></script>
 <script src="selectionHub.js?v=48"></script>
-<script>
-    (function() {
-        function hideGuide() {
-            var guide = document.getElementById('academy-starter-guide');
-            if (guide) {
-                guide.classList.add('dismissed');
-                guide.setAttribute('hidden', '');
-                guide.style.setProperty('display', 'none', 'important');
-            }
-            try { localStorage.setItem('naruto_academy_guide_dismissed', 'true'); } catch (e) {}
-        }
-        window.dismissAcademyGuide = hideGuide;
-        document.addEventListener('DOMContentLoaded', function() {
-            var btn = document.querySelector('.academy-guide-dismiss-btn');
-            if (btn) btn.addEventListener('click', hideGuide);
-            try {
-                var dismissed = localStorage.getItem('naruto_academy_guide_dismissed');
-                var guide = document.getElementById('academy-starter-guide');
-                if (dismissed && guide) {
-                    guide.classList.add('dismissed');
-                    guide.setAttribute('hidden', '');
-                    guide.style.setProperty('display', 'none', 'important');
-                } else if (guide) {
-                    guide.classList.remove('dismissed');
-                    guide.removeAttribute('hidden');
-                    guide.style.setProperty('display', 'flex', 'important');
-                }
-            } catch (e) {}
-        });
-    })();
-</script>
+<script src="selection-page.js"></script>
 </body>
 </html>

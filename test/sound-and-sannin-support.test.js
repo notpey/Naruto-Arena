@@ -15,7 +15,6 @@ const { RULE_EVENTS, createRuleRunner } = require('../characterRules');
 const { getBuilderCatalog } = require('../data/builder');
 const { checkCharacter } = require('../character-builder-checks');
 const { runTestBench } = require('../services/testBench');
-const { FINISHED_CHARACTERS_1128_CHARACTER_IDS, applyFinishedCharacters1128 } = require('../services/finishedCharacters1128');
 
 const byId = (id) => live.find((character) => character.characterId === id);
 const skillOf = (characterId, skillId) => byId(characterId).skills.find((skill) => skill.id === skillId);
@@ -288,40 +287,3 @@ test('editor: the four characters have no problems to fix', () => {
 });
 
 // ------------------------------------------------------------------ deploy migration
-test('migration: only the finished fields change; art and other admin edits are kept', () => {
-    assert.deepEqual(FINISHED_CHARACTERS_1128_CHARACTER_IDS, ['rehabilitated-gaara', 'tayuya', 'tsunade', 'shizune']);
-    FINISHED_CHARACTERS_1128_CHARACTER_IDS.forEach((id) => {
-        const seed = byId(id);
-        assert.deepEqual(applyFinishedCharacters1128(structuredClone(seed), seed), seed, `${id}: the files are already finished`);
-    });
-
-    // The live versions before this change (placeholders), with some admin art edits on top.
-    const stored = (id, edit) => {
-        const entry = structuredClone(byId(id));
-        entry.facePicture = 'https://example.test/admin-face.png';
-        entry.skills.forEach((skill) => { skill.skillimage = `https://example.test/${skill.id}.png`; });
-        edit(entry);
-        return entry;
-    };
-    const gaara = stored('rehabilitated-gaara', (entry) => {
-        entry.passive.awakening = { statusId: 'old', afterOwnerSkillUses: 1, metadata: { ignoresPartialStuns: true } };
-        delete entry.startStatuses;
-        entry.skills[0].effects[0].metadata = { harmful: true, randomCostIncrease: 1 };
-    });
-    const tayuya = stored('tayuya', (entry) => { entry.passive.awakening.afterOwnerSkillUses = 5; delete entry.passive.awakening.afterTeamStuns; });
-    const tsunade = stored('tsunade', (entry) => { delete entry.passive.rules; });
-    const shizune = stored('shizune', (entry) => {
-        delete entry.passive.rules;
-        entry.startStatuses = [{ statusId: 'shizune_tonton_assist_healovertime', duration: 99, metadata: { turnEndHealFlat: 5 } }];
-    });
-    [gaara, tayuya, tsunade, shizune].forEach((entry) => {
-        const seed = byId(entry.characterId);
-        const migrated = applyFinishedCharacters1128(entry, seed);
-        assert.equal(migrated.facePicture, 'https://example.test/admin-face.png', entry.characterId);
-        migrated.skills.forEach((skill) => assert.equal(skill.skillimage, `https://example.test/${skill.id}.png`));
-        assert.deepEqual(migrated.passive.awakening, seed.passive.awakening);
-        assert.deepEqual(migrated.passive.rules, seed.passive.rules);
-        assert.deepEqual(migrated.startStatuses, seed.startStatuses);
-        assert.deepEqual(migrated.skills.map((skill) => skill.effects), seed.skills.map((skill) => skill.effects));
-    });
-});

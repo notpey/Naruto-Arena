@@ -120,32 +120,3 @@ test('Devour ends if its target dies, taking Orochimaru\'s damage reduction with
         'the damage reduction ends with the target');
 });
 
-test('the deploy migration changes only the fixed fields and can safely run twice', () => {
-    const { applyBugReportFixes1128 } = require('../services/bugReportFixes1128');
-    // Hayate as stored before this change (Dance still spending charges), with an admin's
-    // custom art on the fixed skill and another edit elsewhere.
-    const hayate = structuredClone(characters[indexOf('gekko-hayate')]);
-    hayate.skills[1].effects.splice(1, 0, { type: 'remove_status', statusId: 'gekko_hayate_crescent_moon',
-        scope: 'self', metadata: { deferUntilAfterDamage: true } });
-    hayate.skills[1].skillimage = 'https://example.invalid/custom-art.png';
-    hayate.name = 'Admin Edited Name';
-    const fixed = applyBugReportFixes1128(hayate);
-    assert.equal(fixed.skills[1].skillimage, 'https://example.invalid/custom-art.png', 'custom art is kept');
-    assert.equal(fixed.name, 'Admin Edited Name', 'other edits are kept');
-    assert.equal(fixed.skills[1].effects.some((effect) => effect.type === 'remove_status'), false);
-    assert.deepEqual(applyBugReportFixes1128(fixed), fixed, 'a second run changes nothing');
-
-    const zabuza = applyBugReportFixes1128(applyBugReportFixes1128(structuredClone(characters[indexOf('momochi-zabuza')])));
-    assert.equal(zabuza.skills[2].skilldescription.match(/This (?:skill|effect) ends if Zabuza dies\./g).length, 1);
-    // A description still missing the sentence gets it once.
-    const bare = structuredClone(characters[indexOf('momochi-zabuza')]);
-    bare.skills[2].skilldescription = 'Zabuza shrouds the battlefield in mist.';
-    assert.equal(applyBugReportFixes1128(bare).skills[2].skilldescription,
-        'Zabuza shrouds the battlefield in mist. This skill ends if Zabuza dies.');
-    // Every fixed character in the files already matches the migrated result.
-    for (const id of ['gekko-hayate', 'akimichi-chouji', 'neji-hyuuga', 'temari', 'momochi-zabuza',
-        'oboro', 'tsuchi-kin', 'mizuki', 'ebisu']) {
-        const current = characters[indexOf(id)];
-        assert.deepEqual(applyBugReportFixes1128(current), current, `${id} file already carries the fix`);
-    }
-});

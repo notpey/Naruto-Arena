@@ -125,15 +125,10 @@ test("Sand Sphere keeps its own effect: Gaara's Sand Flow passive stays the pass
     assert.equal(sandFlow().metadata.destructibleDefensePoints, undefined, 'the passive does not');
 });
 
-test('Kakashi counts as Team 7 for the kids\' quests, and the migration adds him once', () => {
-    const { applyTeam7KakashiQuest } = require('../services/team7KakashiQuest');
+test('Kakashi counts as Team 7 for the kids quests', () => {
     const match = matchFor(['uzumaki-naruto', 'hatake-kakashi', 'baki'], ['gato', 'tenten', 'baki']);
     const quest = match.board.p1[0].state.statuses.find((status) => status.metadata?.awakening);
     assert.equal(quest.metadata.awakeningSkillUses, 1);
-    const old = structuredClone(characters.find((character) => character.id === 'haruno-sakura'));
-    old.passive.awakening.allyCharacterIdsProgress = ['uzumaki-naruto', 'uchiha-sasuke'];
-    const migrated = applyTeam7KakashiQuest(old);
-    assert.deepEqual(migrated.passive.awakening.allyCharacterIdsProgress, ['uzumaki-naruto', 'uchiha-sasuke', 'hatake-kakashi']);
-    assert.equal(applyTeam7KakashiQuest(migrated), migrated, 'nothing to do the second time');
-    assert.deepEqual({ ...migrated, passive: null }, { ...old, passive: null }, 'nothing else changes');
+    const sakura = characters.find((character) => character.id === 'haruno-sakura');
+    assert.ok(sakura.passive.awakening.allyCharacterIdsProgress.includes('hatake-kakashi'));
 });

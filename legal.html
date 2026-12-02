@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Naruto-Arena — Privacy, Terms &amp; Copyright</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="brand.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 15% 10%, rgba(232, 128, 26, 0.16), transparent 30%),
+        radial-gradient(ellipse at 85% 8%, rgba(44, 156, 219, 0.08), transparent 28%),
+        linear-gradient(155deg, #05070e 0%, #0c0c10 38%, #000000 70%, #120a06 100%);
+      color: var(--ca-bone); font-family: var(--font-ui);
+    }
+    a { color: inherit; text-decoration: none; }
+
+    .mn-page { width: min(1040px, 100%); margin: 0 auto; padding: 0 24px 64px; }
+
+    .mn-bigtitle-wrap { position: relative; height: 76px; overflow: hidden; margin: 30px 0 4px; }
+    .mn-bigtitle {
+      position: absolute; bottom: -20px; left: -4px; margin: 0;
+      font-size: clamp(50px, 7vw, 92px); font-weight: 900; letter-spacing: 0.01em;
+      text-transform: uppercase; color: var(--ca-orange); line-height: 1; white-space: nowrap; opacity: 0.94;
+    }
+    .mn-subtitle { margin: 0 0 22px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ca-purple); }
+
+
+    /* light "scroll" sheets */
+    .mn-sheet {
+      scroll-margin-top: 70px;
+      background: var(--ca-surface-light);
+      border: 1px solid var(--ca-line-ink);
+      border-radius: 10px;
+      box-shadow: var(--ca-shadow-sheet);
+      padding: 30px 34px 34px;
+      margin-bottom: 26px;
+      color: var(--ca-ink);
+    }
+    .mn-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ca-orange); }
+    .mn-sheet h2 { margin: 4px 0 14px; font-size: 26px; font-weight: 900; letter-spacing: 0.02em; text-transform: uppercase; color: var(--ca-ink); }
+    .mn-sheet p { margin: 0 0 14px; font-size: 14px; line-height: 1.65; color: var(--ca-ink-soft); }
+    .mn-sheet p strong { color: var(--ca-ink); }
+    .mn-list { margin: 0 0 8px; padding: 0; list-style: none; display: grid; gap: 10px; }
+    .mn-list li { position: relative; padding-left: 22px; font-size: 14px; line-height: 1.55; color: var(--ca-ink-soft); }
+    .mn-list li::before { content: "›"; position: absolute; left: 4px; top: 0; color: var(--ca-violet); font-weight: 900; }
+    .mn-list li strong { color: var(--ca-ink); }
+    .mn-cta {
+      display: inline-block; margin-top: 8px; padding: 11px 20px; border-radius: 6px;
+      background: linear-gradient(160deg, var(--ca-purple) 0%, var(--ca-purple-lit) 100%);
+      color: #2a1402; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .mn-faq { display: grid; gap: 14px; margin-top: 8px; }
+    .mn-faq dt { font-size: 14px; font-weight: 800; color: var(--ca-ink); margin-bottom: 4px; }
+    .mn-faq dd { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ca-ink-soft); }
+    .mn-faq { margin-bottom: 14px; }
+    .mn-sheet a:not(.mn-cta) { color: var(--ca-violet); text-decoration: underline; text-underline-offset: 2px; }
+    .mn-sheet h3 { margin: 18px 0 8px; font-size: 15px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ca-ink); }
+    .mn-sheet em { font-style: normal; font-weight: 700; color: var(--ca-ink); }
+
+    /* chapter list */
+    .mn-toc { margin: 0 0 26px; padding: 18px 22px; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; background: rgba(255,255,255,0.03); }
+    .mn-toc ol { margin: 0; padding: 0; list-style: none; counter-reset: ch; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 20px; }
+    .mn-toc li { counter-increment: ch; font-size: 13px; font-weight: 700; }
+    .mn-toc li::before { content: counter(ch, decimal-leading-zero); margin-right: 10px; color: var(--ca-orange); font-size: 11px; letter-spacing: 0.08em; }
+    .mn-toc a { color: var(--ca-bone); }
+    .mn-toc a:hover, .mn-toc a:focus-visible { color: var(--ca-orange); }
+
+    /* chakra key */
+    .mn-chakra { margin: 0 0 16px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; }
+    .mn-chakra li { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ca-ink-soft); }
+    .mn-chakra strong { color: var(--ca-ink); }
+    .mn-chip { width: 12px; height: 12px; border-radius: 2px; border: 1px solid rgba(0,0,0,0.35); }
+    .mn-chip--tai { background: #2ecc71; }
+    .mn-chip--blood { background: #e74c3c; }
+    .mn-chip--nin { background: #3498db; }
+    .mn-chip--gen { background: #ecf0f1; }
+    .mn-chip--random { background: #555; }
+    @media (max-width: 640px) { .mn-sheet { padding: 24px 20px 26px; } }
+
+    /* footer */
+    .mn-footer { background: #0a0a0a; border-top: 1px solid rgba(255,255,255,0.05); padding: 40px 24px 30px; text-align: center; }
+    .mn-footer-social { display: flex; justify-content: center; gap: 16px; margin-bottom: 26px; }
+    .mn-footer-icon { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, var(--ca-orange), var(--ca-violet)); color: #000; font-weight: 900; font-size: 16px; }
+    .mn-footer-links { display: flex; justify-content: center; gap: 30px; margin-bottom: 24px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ca-parchment); }
+    .mn-footer-links sup { font-size: 8px; color: var(--ca-dust); }
+    .mn-footer-copy { font-size: 11px; font-style: italic; color: var(--ca-orange); letter-spacing: 0.06em; }
+  </style>
+    <link rel="stylesheet" href="account.css?v=1">
+    <script src="character-images.js?v=1"></script>
+    <script src="account-client.js?v=1"></script>
+</head>
+<body>
+
+  <!-- ═══ NARUTO-ARENA SHARED NAV ══════════════════════════════ -->
+  <nav class="ca-nav">
+    <div class="ca-nav-inner">
+      <a class="ca-nav-seal" href="index.html" aria-label="Naruto-Arena home">
+        <svg class="ca-seal-svg" viewBox="0 0 40 46" fill="none" aria-hidden="true">
+          <polygon points="20,2 38,12 38,34 20,44 2,34 2,12" stroke="#e8801a" stroke-width="1.5" fill="rgba(232,128,26,0.06)"/>
+          <text x="20" y="29" text-anchor="middle" fill="#7c4dff" font-size="13" font-weight="900" letter-spacing="-0.5" font-family="system-ui,sans-serif">N·A</text>
+        </svg>
+      </a>
+      <ul class="ca-nav-links" role="list">
+        <li class="ca-nav-item"><a class="ca-nav-link" href="index.html" data-nav="index.html">Home</a></li>
+        <li class="ca-nav-item"><a class="ca-nav-link" href="selection.html" data-nav="selection.html selection-login.html" data-game-window>Start Playing</a></li>
+        <li class="ca-nav-item ca-has-menu">
+          <button class="ca-nav-toggle" type="button" aria-haspopup="true" aria-expanded="false" data-nav="manual.html charactersandskills.html">Game Manual<span class="ca-caret" aria-hidden="true">&#9662;</span></button>
+          <ul class="ca-nav-menu" role="menu" aria-label="Game Manual">
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="manual.html#basics">The Basics</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="charactersandskills.html">Characters &amp; Skills</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="manual.html#ninja-ladder">The Ninja Ladder</a></li>
+          </ul>
+        </li>
+        <li class="ca-nav-item ca-has-menu">
+          <button class="ca-nav-toggle" type="button" aria-haspopup="true" aria-expanded="false" data-nav="leaderboards.html">Ladders<span class="ca-caret" aria-hidden="true">&#9662;</span></button>
+          <ul class="ca-nav-menu" role="menu" aria-label="Ladders">
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="leaderboards.html#road-to-hokage">Road to Hokage</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="leaderboards.html#hall-of-fame">Hall of Fame</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="leaderboards.html#ninja-ladder">Ninja Ladder</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="leaderboards.html#clan-ladder">Clan Ladder</a></li>
+          </ul>
+        </li>
+        <li class="ca-nav-item ca-has-menu">
+          <button class="ca-nav-toggle" type="button" aria-haspopup="true" aria-expanded="false" data-nav="missions.html">Ninja Missions<span class="ca-caret" aria-hidden="true">&#9662;</span></button>
+          <ul class="ca-nav-menu" role="menu" aria-label="Ninja Missions">
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="missions.html">Overview &mdash; All Ranks</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="missions.html?rank=dc">D &amp; C Rank Missions</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="missions.html?rank=b">B Rank Missions</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="missions.html?rank=a">A Rank Missions</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="missions.html?rank=s">S Rank Missions</a></li>
+          </ul>
+        </li>
+      </ul>
+
+      <div class="ca-nav-account" id="ca-nav-account">
+        <div class="ca-account-menu-wrap">
+          <button class="ca-account-trigger" type="button" id="ca-account-trigger" aria-haspopup="true" aria-expanded="false">
+            <span id="ca-nav-guest" class="ca-nav-guest">Login / Register</span>
+            <span id="ca-nav-user" class="ca-nav-user" hidden>
+              <span class="ca-nav-avatar" aria-hidden="true"></span>
+              <span class="ca-nav-welcome">Welcome, <strong id="ca-nav-username"></strong></span>
+            </span>
+            <span class="ca-account-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="ca-account-menu" id="ca-account-menu" hidden>
+            <section class="group" id="auth-panel">
+              <h2 class="group-title" id="auth-title">Login</h2>
+              <div id="guest-auth-view">
+                <p class="auth-description" id="auth-description">Sign in with your Naruto-Arena account.</p>
+                <form class="auth-form" id="auth-form">
+                  <input class="auth-input" type="text" name="username" placeholder="Username" autocomplete="username" required />
+                  <input class="auth-input" type="password" name="password" placeholder="Password" autocomplete="current-password" required />
+                  <input class="auth-input" type="password" name="confirmPassword" placeholder="Confirm Password" autocomplete="new-password" hidden />
+                  <input class="auth-input" type="email" name="email" placeholder="Email" autocomplete="email" hidden />
+                  <button class="auth-button" type="submit" id="auth-submit">Login</button>
+                  <button class="auth-switch" type="button" id="auth-toggle">Need an account? Register</button>
+            <a class="account-recovery-link" href="recover.html">Forgot password?</a>
+                  <p class="auth-status" id="auth-status" aria-live="polite"></p>
+                </form>
+              </div>
+              <div class="account-panel" id="account-panel" hidden>
+                <p class="account-greeting">Welcome back, <span class="account-name" id="account-username">Player</span>!</p>
+                <div class="account-actions">
+                  <button class="account-action" type="button" id="view-profile-button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.25" /><path d="M5 19c.9-3 3.6-4.5 7-4.5S18.1 16 19 19" /></svg><span>View Profile</span></button>
+                  <button class="account-action" type="button" id="change-avatar-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v6" /><path d="M9 6h6" /><path d="M5 21c1.2-3.2 4-4.8 7-4.8s5.8 1.6 7 4.8" /></svg><span>Change Avatar</span></button>
+                  <button class="account-action" type="button" id="clan-panel-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V6l8-3 8 3v12l-8 3z" /><path d="M8 10h8" /><path d="M8 14h5" /></svg><span>Clan Panel</span></button>
+                  <button class="account-action" type="button" id="change-backgrounds-button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 14c2.5-3 5.5-4.5 8-4.5s5.5 1.5 8 4.5" /></svg><span>Custom Background</span></button>
+                  <button class="account-action" type="button" id="reset-account-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14" /><path d="M8 7V5h8v2" /><path d="M9 11v5" /><path d="M15 11v5" /><path d="M7 7l1 12h8l1-12" /></svg><span>Reset Account</span></button>
+                  <button class="account-action is-referral" type="button" id="refer-friend-button">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.25" //><path d="M3 19c.9-3 3.3-4.5 6-4.5s5.1 1.5 6 4.5" //><path d="M18 8v6" //><path d="M15 11h6" //></svg>
+                    <span>Refer-a-Friend</span>
+                  </button>
+                  <section class="group" id="admin-panel-section" hidden>
+                    <h2 class="group-title">Admin Panel</h2>
+                    <nav class="nav">
+                      <a class="nav-link" href="statistics.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16" /><path d="M7 14V9" /><path d="M12 14V6" /><path d="M17 14v-3" /></svg><span>Statistics</span></a>
+                      <a class="nav-link" href="charactereditor.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16" /><path d="M6 16 18 4" /><path d="m14 4 4 4" /><path d="M6 16l-1 4 4-1" /></svg><span>Character Editor</span></a>
+                      <a class="nav-link" href="playeraccounts.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="2.5" /><circle cx="16.5" cy="9.5" r="2" /><path d="M4.5 18c.8-2.7 3-4 5.5-4s4.7 1.3 5.5 4" /><path d="M14 17c.5-1.7 1.8-2.8 3.8-2.8 1.5 0 2.9.8 3.7 2.3" /></svg><span>Player Accounts</span></a>
+                      <a class="nav-link" href="newspost.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14" /><path d="M5 11.5h14" /><path d="M5 16.5h9" /><rect x="4" y="4" width="16" height="16" rx="2" /></svg><span>News Post</span></a>
+                    </nav>
+                  </section>
+                  <button class="account-action" type="button" id="logout-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5" /><path d="M15 12H4" /><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /></svg><span>Log Out</span></button>
+                </div>
+                <p class="auth-status" id="account-status" aria-live="polite"></p>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ═══ HERO ═════════════════════════════════════════════════ -->
+  <header class="ca-hero">
+    <div class="ca-hero-inner">
+      <div class="ca-hero-arrow ca-hero-arrow--left" aria-hidden="true">◁</div>
+      <div class="ca-hero-center">
+        <button class="ca-hero-play" type="button" id="play-now-button">› START PLAYING</button>
+        <div class="ca-hero-wordmark" aria-label="Naruto-Arena">
+          <span class="ca-hero-word">NARUTO</span>
+          <svg class="ca-hero-seal" viewBox="0 0 40 46" fill="none" aria-hidden="true">
+            <polygon points="20,2 38,12 38,34 20,44 2,34 2,12" stroke="#e8801a" stroke-width="1.5" fill="rgba(232,128,26,0.12)"/>
+            <text x="20" y="29" text-anchor="middle" fill="#7c4dff" font-size="12" font-weight="900" font-family="system-ui,sans-serif">⚡</text>
+          </svg>
+          <span class="ca-hero-word">ARENA</span>
+        </div>
+        <p class="ca-hero-tagline">YOUR #1 ONLINE SHINOBI STRATEGY GAME</p>
+      </div>
+      <div class="ca-hero-arrow ca-hero-arrow--right" aria-hidden="true">▷</div>
+    </div>
+  </header>
+
+  <!-- ═══ PRIVACY, TERMS & COPYRIGHT ═══════════════════════════ -->
+  <main class="mn-page">
+    <div class="mn-bigtitle-wrap"><h1 class="mn-bigtitle">LEGAL</h1></div>
+    <p class="mn-subtitle">/ Privacy, terms and copyright &middot; Last updated December 2, 2026</p>
+
+    <nav class="mn-toc" aria-label="Sections">
+      <ol>
+        <li><a href="#privacy">Privacy Notice</a></li>
+        <li><a href="#terms">Terms of Service</a></li>
+        <li><a href="#copyright">Copyright</a></li>
+      </ol>
+    </nav>
+
+    <section class="mn-sheet" id="privacy" aria-labelledby="privacy-h">
+      <div class="mn-kicker">/ 01</div>
+      <h2 id="privacy-h">Privacy Notice</h2>
+      <p>Naruto-Arena is a fan-run game. We collect only what the game needs to work, we don't sell your information, and we don't show ads.</p>
+      <h3>What we store</h3>
+      <ul class="mn-list">
+        <li><strong>Your account.</strong> Your username, your email address and your password. Passwords are stored only as a secure hash, never as the password itself.</li>
+        <li><strong>Your game data.</strong> Matches, ladder record, levels, missions, quests, Ryo, Blood, unlocked characters and cosmetics, saved teams, clan membership and profile settings such as your avatar and backgrounds.</li>
+        <li><strong>Supporter status.</strong> If you support us on Patreon, staff record your supporter tier on your account so your perks work. Payments are handled by Patreon; we never see your payment details.</li>
+        <li><strong>Bug reports.</strong> When you report a bug, we keep what you write, the page you were on, details about the match if you were in one, and your IP address and browser details to help us investigate.</li>
+        <li><strong>Server logs.</strong> Like most websites, our server keeps short-lived logs of requests, which include IP addresses and browser details. We use them to keep the site running and to stop abuse.</li>
+        <li><strong>Activity.</strong> While you're signed in, staff can see which part of the site you're on (for example, "in a battle"), to understand how the game is used. This isn't saved long-term.</li>
+      </ul>
+      <h3>Cookies and local storage</h3>
+      <p>We use one cookie to keep you signed in. Your browser also stores a few preferences on your device, such as whether you've dismissed the starter guide and your sound settings. We don't use advertising or tracking cookies.</p>
+      <h3>How we use your email</h3>
+      <p>Your email address is used to recover your account if you forget your password. Recovery emails are sent through our email provider, Resend. We don't send newsletters or marketing.</p>
+      <h3>Services we rely on</h3>
+      <ul class="mn-list">
+        <li><strong>Render</strong> hosts the site, and our database runs on a hosted MongoDB service.</li>
+        <li><strong>Google Fonts</strong> supplies the site's fonts, so your browser contacts Google when it loads a page.</li>
+        <li><strong>Background music</strong> streams from archive.org, and some images load from image hosts such as Imgur, including any avatar or background link you choose yourself.</li>
+        <li><strong>Discord</strong> and <strong>Patreon</strong> are separate services with their own privacy policies; we only link to them.</li>
+      </ul>
+      <h3>Your choices</h3>
+      <ul class="mn-list">
+        <li>You can change your avatar, backgrounds and other profile settings at any time, and reset your account's progress from the account menu.</li>
+        <li>To get a copy of your data, correct it, or have your account deleted, ask a staff member on <a href="https://discord.gg/D7GyJVfHPM" target="_blank" rel="noopener">our Discord</a>. We'll confirm the account is yours before acting.</li>
+        <li>Naruto-Arena isn't meant for children under 13. If you believe a child under 13 has made an account, let us know and we'll remove it.</li>
+      </ul>
+    </section>
+
+    <section class="mn-sheet" id="terms" aria-labelledby="terms-h">
+      <div class="mn-kicker">/ 02</div>
+      <h2 id="terms-h">Terms of Service</h2>
+      <p>By making an account or playing Naruto-Arena, you agree to these terms.</p>
+      <ul class="mn-list">
+        <li><strong>Your account.</strong> Keep your password private. You're responsible for what happens on your account.</li>
+        <li><strong>Play fair.</strong> Don't cheat, exploit bugs, use scripts or bots to play for you, or interfere with the servers. If you find a bug, please report it instead.</li>
+        <li><strong>Be respectful.</strong> No harassment, hate speech or offensive usernames, clan names, avatars or backgrounds.</li>
+        <li><strong>Ryo, Blood and items.</strong> In-game currencies, characters and cosmetics have no cash value. They can't be exchanged for money, and we may adjust them, for example when fixing a bug.</li>
+        <li><strong>The game changes.</strong> We regularly rebalance characters, add and retire content, and change features. Gameplay may change after you unlock or buy something.</li>
+        <li><strong>Supporting on Patreon.</strong> Patreon support is voluntary and handled by Patreon under its own terms. Supporter perks are a thank-you and may change over time.</li>
+        <li><strong>Enforcement.</strong> Staff may warn, suspend or ban accounts that break these terms, and may reset progress gained unfairly.</li>
+        <li><strong>No guarantees.</strong> Naruto-Arena is provided as is, by volunteers. We do our best to keep it running and your data safe, but we can't promise the game will always be available or free of bugs.</li>
+        <li><strong>Changes to these terms.</strong> We may update these terms. The date at the top of this page shows when they last changed, and we'll post about major changes in the news.</li>
+      </ul>
+    </section>
+
+    <section class="mn-sheet" id="copyright" aria-labelledby="copyright-h">
+      <div class="mn-kicker">/ 03</div>
+      <h2 id="copyright-h">Copyright</h2>
+      <p><strong>Naruto</strong> and its characters, names and artwork are the property of Masashi Kishimoto, Shueisha, and their licensees, including TV Tokyo and Studio Pierrot. Naruto-Arena is a fan-made game. It is not affiliated with, sponsored by or endorsed by any of them.</p>
+      <p>Naruto-Arena pays homage to the original Naruto-Arena browser game and continues it for the players who loved it.</p>
+      <p>If you hold rights to material used on this site and want it changed or removed, contact us on <a href="https://discord.gg/D7GyJVfHPM" target="_blank" rel="noopener">our Discord</a> and we'll respond promptly.</p>
+    </section>
+  </main>
+
+  <!-- ═══ FOOTER ═══════════════════════════════════════════════ -->
+  <footer class="mn-footer">
+    <div class="mn-footer-social">
+      <span class="mn-footer-icon" aria-hidden="true">NA</span>
+      <a class="mn-footer-icon" href="https://discord.gg/D7GyJVfHPM" target="_blank" rel="noopener" aria-label="Join our Discord">D</a>
+      <a class="mn-footer-icon" href="https://www.patreon.com/cw/narenalive" target="_blank" rel="noopener" aria-label="Support us on Patreon">P</a>
+    </div>
+    <nav class="mn-footer-links" aria-label="Legal">
+      <a href="legal.html#privacy">Privacy Notice</a>
+      <a href="legal.html#terms">Terms of Service</a>
+      <a href="legal.html#copyright">Copyright</a>
+    </nav>
+    <p class="mn-footer-copy">&copy; 2026 Naruto-Arena, a fan-made game. Naruto &copy; Masashi Kishimoto / Shueisha. Not affiliated with or endorsed by the rights holders.</p>
+  </footer>
+
+  <script src="./site.js" defer></script>
+  <script src="./nav.js" defer></script>
+
+  <!-- Naruto-Arena nav account sync + dropdown toggle -->
+  <script src="nav-account.js"></script>
+
+</body>
+</html>

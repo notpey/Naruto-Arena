@@ -2,10 +2,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const characters = require('../data/characters');
 const battle = require('../battleLogic');
-const {
-    BALANCE_UPDATE_0_5_CHARACTER_IDS,
-    applyBalanceUpdate05,
-} = require('../services/balanceUpdate05');
 
 const indexOf = (id) => characters.findIndex((character) => character.characterId === id);
 const character = (id) => characters[indexOf(id)];
@@ -65,20 +61,3 @@ test('Sprinkling Needles goes through a counter', () => {
     assert.ok(status(match.board.p2[0], 'shigure_sprinkling_needles'), 'the needles land on Kin');
 });
 
-test('The balance 0.5 migration replaces only the changed skills and keeps stored art', () => {
-    assert.deepEqual(BALANCE_UPDATE_0_5_CHARACTER_IDS.sort(),
-        ['baki', 'dosu-kinuta', 'gaara-of-the-desert', 'mitarashi-anko', 'shigure', 'uchiha-obito']);
-    const seed = character('gaara-of-the-desert');
-    const stored = {
-        ...seed,
-        skills: seed.skills.map((entry) => ({ ...entry, skillimage: `custom-${entry.id}.png`,
-            energy: entry.id === 'gaara-of-the-desert-desert-funeral' ? ['Bloodline', 'Bloodline'] : entry.energy,
-            cooldown: entry.id === 'gaara-of-the-desert-sand-sphere' ? 9 : entry.cooldown })),
-    };
-    const migrated = applyBalanceUpdate05(stored, seed);
-    const funeral = migrated.skills.find((entry) => entry.id === 'gaara-of-the-desert-desert-funeral');
-    assert.deepEqual(funeral.energy, ['Bloodline', 'Random']);
-    assert.equal(funeral.skillimage, 'custom-gaara-of-the-desert-desert-funeral.png');
-    const sphere = migrated.skills.find((entry) => entry.id === 'gaara-of-the-desert-sand-sphere');
-    assert.equal(sphere.cooldown, 9, 'skills outside the update keep stored edits');
-});

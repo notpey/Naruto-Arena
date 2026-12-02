@@ -14,7 +14,7 @@ The first internal review comes before a player preview. Visual consistency alon
 | Manual and roster | `manual.html`, `charactersandskills.html` | Learn rules and inspect characters and skills |
 | Competition | `leaderboards.html`, `winrates.html`, `clanprofile.html` | Find standings and player or clan records |
 | Missions | `missions.html` | Find a mission and read requirements, progress, and rewards |
-| Profiles and account | `profile.html`, `changeavatar.html`, `changebackgrounds.html`, `resetaccount.html`, `clan panel.html` | Review identity and manage account choices |
+| Profiles and account | `profile.html`, `changeavatar.html`, `changebackgrounds.html`, `resetaccount.html`, `clanpanel.html` | Review identity and manage account choices |
 | Admin tools | `admin.html`, `charactereditor.html`, `editmission.html`, `playeraccounts.html`, `newspost.html` | Find, edit, and verify operational data |
 
 The live reference has mission groups beyond the local D/C, B, A, and S grouping. Those categories are a content-parity decision, not a CSS task; verify the local canonical catalog before adding navigation or promises for them. The reference account exposed player account tools, not site-admin screens, so local admin screens need a separate internal review.

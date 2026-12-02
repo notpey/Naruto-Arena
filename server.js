@@ -19,7 +19,8 @@ const { reconcileUnitPassive } = require('./services/matchPassives');
 const statusDisplay = require('./status-display');
 const { sortCharactersByRosterOrder, CANONICAL_ROSTER_ORDER } = require('./data/rosterOrder');
 const { localizeArtwork } = require('./services/characterImages');
-const { AvatarImageError, prepareAvatarDataUrl, prepareAvatarFromRemote } = require('./services/avatarImage');
+const { prepareAvatarFromRemote } = require('./services/avatarImage');
+const { fetchRemoteImage } = require('./services/remoteImage');
 const { evaluateAccess, createCharacterRankAccessService } = require('./services/characterRankAccess');
 const { getSupporterTier, serializeSupporter, isSupporter, normalizeSupporterTier } = require('./services/supporters');
 const createSkinsService = require('./services/skinsService');
@@ -49,7 +50,12 @@ let charactersData = selectActiveRoster(canonicalCharacters);
 const charactersBrowserScript = `const characters = ${JSON.stringify(localizeArtwork(charactersData))};\nif (typeof window !== 'undefined') window.characters = characters;`;
 
 const app = express();
-const wsServer = new WebSocketServer({ noServer: true });
+// Render sits one proxy hop in front of the app. Trusting it makes req.ip the visitor's address,
+// so rate limits apply per visitor instead of to everyone at once. Set TRUST_PROXY_HOPS if the
+// hosting changes (0 when nothing sits in front).
+app.set('trust proxy', Number.parseInt(process.env.TRUST_PROXY_HOPS ?? '1', 10) || false);
+// Battle messages are small; cap them so nobody can push huge frames at the server.
+const wsServer = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
 const wsConnections = new Set();
 app.use(compression());
 // Static files are served below, after page access checks and cache headers.
@@ -115,199 +121,15 @@ const LAUNCH_MISSION_CATALOG_VERSION = 6;
 let missionCatalogCache = null;
 const CHARACTERS_STATE_KEY = 'characters';
 const CHARACTER_MIGRATIONS_STATE_KEY = 'character_migrations';
-const STARTER_REBALANCE_MIGRATION_ID = 'starter-rebalance-2026-07-16';
-const EXAMS_REBALANCE_MIGRATION_ID = 'exams-rebalance-2026-07-16-v4';
-const AUDIT_REBALANCE_MIGRATION_ID = 'audit-rebalance-2026-08-15-v3';
-const NARUTO_REWORK_MIGRATION_ID = 'uzumaki-naruto-rework-2026-10-23';
-const SAKURA_SASUKE_REWORK_MIGRATION_ID = 'team-7-sakura-sasuke-rework-2026-10-24-v2';
-const WAVES_AND_MIZUKI_REWORK_MIGRATION_ID = 'waves-haku-zabuza-mizuki-rework-2026-10-24';
-const DEMON_BROTHERS_REWORK_MIGRATION_ID = 'demon-brothers-rework-2026-10-25';
-const INO_KONOHAMARU_REWORK_MIGRATION_ID = 'ino-konohamaru-rework-2026-10-25-v2';
-const HOKAGE_HIRUZEN_REWORK_MIGRATION_ID = 'hokage-hiruzen-rework-2026-10-26';
-const KIBA_REWORK_MIGRATION_ID = 'inuzuka-kiba-rework-2026-10-28';
-const GAARA_REWORK_MIGRATION_ID = 'gaara-of-the-desert-rework-2026-10-28';
-const NEJI_REWORK_MIGRATION_ID = 'neji-hyuuga-draft-2026-10-29';
-const TENTEN_REWORK_MIGRATION_ID = 'tenten-draft-2026-10-29';
-const IRUKA_REWORK_MIGRATION_ID = 'umino-iruka-rw-draft-2026-10-31';
-const RAIN_GENIN_REWORK_MIGRATION_ID = 'rock-lee-shigure-oboro-drafts-2026-11-01';
-const SOUND_GENIN_REWORK_MIGRATION_ID = 'sound-genin-drafts-2026-11-01';
-const CHOUJI_REWORK_MIGRATION_ID = 'akimichi-chouji-draft-2026-11-01';
-const SHIKAMARU_REWORK_MIGRATION_ID = 'nara-shikamaru-draft-2026-11-01';
-const OBORO_AMBUSH_REWORK_MIGRATION_ID = 'oboro-ambush-visibility-2026-11-01';
-const SHIKAMARU_MARK_ICON_REWORK_MIGRATION_ID = 'nara-shikamaru-mark-icon-2026-11-01';
-const HINATA_SHIKAMARU_TARGETING_FIX_MIGRATION_ID = 'hinata-shikamaru-turn-targeting-2026-11-01';
-const MISUMI_REWORK_MIGRATION_ID = 'tsurugi-misumi-draft-2026-11-01';
-const SHIORE_OROCHIMARU_REWORK_MIGRATION_ID = 'shiore-orochimaru-draft-2026-11-01';
-const BAKI_REWORK_MIGRATION_ID = 'baki-draft-2026-11-01';
-const GEKKO_HAYATE_REWORK_MIGRATION_ID = 'gekko-hayate-draft-2026-11-01';
-const MITARASHI_ANKO_REWORK_MIGRATION_ID = 'mitarashi-anko-draft-2026-11-01';
-const BALANCE_UPDATE_0_3_MIGRATION_ID = 'balance-update-0-3-2026-11-02';
-const BALANCE_UPDATE_0_3_CHARACTER_IDS = ['rock-lee', 'gaara-of-the-desert', 'kankuro', 'shiore-orochimaru', 'mitarashi-anko', 'sarutobi-konohamaru', 'ebisu', 'momochi-zabuza'];
-const KANKURO_TRAP_POISON_FIX_MIGRATION_ID = 'kankuro-trap-poison-fix-2026-11-03';
-const ZABUZA_HINATA_MIZUKI_FIX_MIGRATION_ID = 'zabuza-hinata-mizuki-fix-2026-11-03';
-const ZABUZA_HINATA_MIZUKI_FIX_CHARACTER_IDS = ['momochi-zabuza', 'hyuuga-hinata', 'mizuki'];
-const UNIQUE_SKILLS_MIGRATION_ID = 'unique-skills-2026-11-05';
-const UNIQUE_SKILLS_CHARACTER_IDS = ['hatake-kakashi', 'inuzuka-kiba', 'akimichi-chouji', 'yamanaka-ino', 'rock-lee', 'shiore-orochimaru', 'mitarashi-anko'];
-const BALANCE_UPDATE_0_4_MIGRATION_ID = 'balance-update-0-4-2026-11-07';
-const BALANCE_UPDATE_0_4_CHARACTER_IDS = ['dosu-kinuta', 'zaku-abumi', 'tsuchi-kin', 'hatake-kakashi', 'rock-lee', 'gaara-of-the-desert', 'nara-shikamaru', 'yamanaka-ino', 'tenten', 'sarutobi-hiruzen', 'aburame-shino', 'shiore-orochimaru'];
-const TEAM_MINATO_DRAFTS_MIGRATION_ID = 'team-minato-drafts-2026-11-08';
-const TEAM_MINATO_REVIEW_MIGRATION_ID = 'team-minato-review-2026-11-08';
-const ROCK_LEE_IMMORTALITY_FIX_MIGRATION_ID = 'rock-lee-final-lotus-immortality-2026-11-08';
-const MIZUKI_WINDMILL_FIX_MIGRATION_ID = 'mizuki-windmill-invulnerability-2026-11-08';
-const SASUKE_TWO_TOMOE_REWORK_MIGRATION_ID = 'uchiha-sasuke-two-tomoe-rework-2026-11-20';
-const SAKURA_INNER_SAKURA_REWORK_MIGRATION_ID = 'haruno-sakura-inner-sakura-rework-2026-11-21';
-const NARUTO_KYUUBI_REWORK_MIGRATION_ID = 'uzumaki-naruto-kyuubi-awakening-rework-2026-11-21';
-const TEAM_7_QUEST_PROGRESS_MIGRATION_ID = 'team-7-quest-progress-2026-11-22';
-const TEAM_MINATO_DRAFTS_CHARACTER_IDS = ['young-kakashi', 'uchiha-obito', 'nohara-rin'];
-const TEAM_MINATO_REVIEW_CHARACTER_IDS = ['young-kakashi', 'uchiha-obito', 'nohara-rin', 'namikaze-minato'];
-const ROCK_LEE_IMMORTALITY_FIX_CHARACTER_IDS = ['rock-lee'];
-const MIZUKI_WINDMILL_FIX_CHARACTER_IDS = ['mizuki'];
-const SASUKE_TWO_TOMOE_REWORK_CHARACTER_IDS = ['uchiha-sasuke'];
-const SAKURA_INNER_SAKURA_REWORK_CHARACTER_IDS = ['haruno-sakura'];
-const NARUTO_KYUUBI_REWORK_CHARACTER_IDS = ['uzumaki-naruto'];
-const ZORI_WARAJI_REWORK_MIGRATION_ID = 'zori-and-waraji-rework-2026-11-21';
-const ZORI_WARAJI_REWORK_CHARACTER_IDS = ['zori-and-waraji'];
-const {
-    SASUKE_SHADOW_SHURIKEN_FIX_MIGRATION_ID,
-    SASUKE_SHADOW_SHURIKEN_FIX_CHARACTER_IDS,
-    applySasukeShadowShurikenFix,
-} = require('./services/sasukeShadowShurikenFix');
-const {
-    BUG_REPORT_FIXES_1128_MIGRATION_ID,
-    BUG_REPORT_FIXES_1128_CHARACTER_IDS,
-    applyBugReportFixes1128,
-} = require('./services/bugReportFixes1128');
-const {
-    HAYATE_TOOLTIP_FIX_MIGRATION_ID,
-    HAYATE_TOOLTIP_FIX_CHARACTER_IDS,
-    applyHayateTooltipFix,
-} = require('./services/hayateTooltipFix');
-const {
-    FINISHED_CHARACTERS_1128_MIGRATION_ID,
-    FINISHED_CHARACTERS_1128_CHARACTER_IDS,
-    applyFinishedCharacters1128,
-} = require('./services/finishedCharacters1128');
-const {
-    TEAM_7_KAKASHI_MIGRATION_ID,
-    TEAM_7_KAKASHI_CHARACTER_IDS,
-    applyTeam7KakashiQuest,
-} = require('./services/team7KakashiQuest');
-const {
-    DESCRIPTION_UPDATE_1128_MIGRATION_ID,
-    DESCRIPTION_UPDATE_1128_CHARACTER_IDS,
-    applyDescriptionUpdate1128,
-} = require('./services/descriptionUpdate1128');
-const {
-    CHARACTER_UPDATES_1129_MIGRATION_ID,
-    CHARACTER_UPDATES_1129_CHARACTER_IDS,
-    applyCharacterUpdates1129,
-} = require('./services/characterUpdates1129');
-const {
-    DATA_FIXES_1129_MIGRATION_ID,
-    DATA_FIXES_1129_CHARACTER_IDS,
-    applyDataFixes1129,
-} = require('./services/dataFixes1129');
-const {
-    DATA_FIXES_1130_MIGRATION_ID,
-    DATA_FIXES_1130_CHARACTER_IDS,
-    applyDataFixes1130,
-} = require('./services/dataFixes1130');
-const {
-    ROSTER_FEEDBACK_1130_MIGRATION_ID,
-    ROSTER_FEEDBACK_1130_CHARACTER_IDS,
-    applyRosterFeedback1130,
-} = require('./services/rosterFeedback1130');
-const TEAM_7_QUEST_PROGRESS_CHARACTER_IDS = ['uzumaki-naruto', 'haruno-sakura', 'uchiha-sasuke'];
-const {
-    BALANCE_UPDATE_0_5_MIGRATION_ID,
-    BALANCE_UPDATE_0_5_CHARACTER_IDS,
-    applyBalanceUpdate05,
-} = require('./services/balanceUpdate05');
-const LAUNCH_UNLOCKS_MIGRATION_ID = 'launch-unlocks-2026-10-26';
-const NEW_MISSION_UNLOCKS_MIGRATION_ID = 'new-mission-unlocks-2026-11-01';
-// From this migration on, the stored roster is the playable roster: characters made in the ACP
-// stay in it, and data/activeRoster.js only decides which code characters a new database starts
-// with. Before it, stored characters missing from data/activeRoster.js were dropped on boot.
-const ROSTER_IN_DB_MIGRATION_ID = 'roster-in-database-2026-11-27';
-const NEW_MISSION_UNLOCK_CHARACTER_IDS = new Set([
-    'oboro', 'shigure', 'dosu-kinuta', 'zaku-abumi', 'tsuchi-kin',
-    'akadou-yoroi', 'tsurugi-misumi', 'baki', 'gekko-hayate',
-    'mitarashi-anko', 'shiore-orochimaru',
-]);
-const LAUNCH_UNLOCK_RULE_CHARACTER_IDS = new Set([
-    'uzumaki-naruto', 'uchiha-sasuke', 'haruno-sakura',
-    'sarutobi-konohamaru', 'umino-iruka', 'mizuki', 'ebisu',
-    'demon-brothers', 'haku', 'momochi-zabuza', 'zori-and-waraji', 'gato',
-    'hatake-kakashi', 'sarutobi-hiruzen',
-]);
-const STARTER_REBALANCE_CHARACTER_IDS = new Set([
-    'uzumaki-naruto',
-    'haruno-sakura',
-    'uchiha-sasuke',
-    'inuzuka-kiba',
-    'hyuuga-hinata',
-    'nara-shikamaru',
-    'akimichi-chouji',
-    'yamanaka-ino',
-    'rock-lee',
-]);
-const EXAMS_REBALANCE_CHARACTER_IDS = new Set([
-    'uzumaki-naruto',
-    'haruno-sakura',
-    'uchiha-sasuke',
-    'neji-hyuuga',
-    'tenten',
-    'gaara-of-the-desert',
-    'temari',
-    'kankuro',
-    'tsuchi-kin',
-    'zaku-abumi',
-    'dosu-kinuta',
-    'haku',
-    'umino-iruka',
-    'mizuki',
-    'demon-brothers',
-    'momochi-zabuza',
-    'oboro',
-    'shigure',
-    'shiore-orochimaru',
-    'akadou-yoroi',
-    'tsurugi-misumi',
-    'mitarashi-anko',
-    'jiroubou',
-    'kidoumaru',
-    'tayuya',
-    'sakon-and-ukon',
-    'kimimaro',
-    'gekko-hayate',
-    'shizune',
-    'hatake-kakashi',
-    'yuhi-kurenai',
-    'sarutobi-asuma',
-    'maito-gai',
-    'baki',
-    'yakushi-kabuto',
-]);
-const AUDIT_REBALANCE_CHARACTER_IDS = new Set([
-    'sarutobi-hiruzen',
-    'uchiha-itachi',
-    'hoshigaki-kisame',
-    'orochimaru',
-    'jiraiya',
-    'tsunade',
-    'hatake-kakashi',
-    'sarutobi-asuma',
-    'yuhi-kurenai',
-    'maito-gai',
-    'yakushi-kabuto',
-    'young-minato',
-    'young-kushina',
-    'young-itachi',
-    'young-yahiko',
-    'young-konan',
-    'young-nagato',
-    'teuchi',
-]);
+// One-time character migrations. Each one changes the live roster once, on the first boot after
+// the deploy that adds it, and is then recorded in app state so it never runs again. A new
+// database starts from the code roster, so it records every listed migration as already done.
+// To add one, append { id: 'what-it-does-YYYY-MM-DD', characterIds: [...], apply(stored, seed) },
+// where apply returns the next character and changes only the fields it means to change.
+// Remove an entry once it has run on the live site; data/characters/ already holds the result.
+let CHARACTER_MIGRATIONS = [];
+const completedMigrationFields = (migrations, at) =>
+    Object.fromEntries(migrations.map((migration) => [`completed.${migration.id}`, at]));
 const DEFAULT_MISSION_CATALOG = require('./data/launchMissions');
 const { NEW_MISSION_IDS_V6 } = DEFAULT_MISSION_CATALOG;
 
@@ -372,10 +194,14 @@ function updateMatchActive(matchId, updateObj) {
             activeMatchesMap.delete(matchId);
         }
     }
-    // Background save
-    matchesCollection.updateOne({ matchId }, updateObj).catch(err => console.error("Active match save error:", err));
+    // Background save. Shutdown waits for these so a deploy doesn't drop the last turn.
+    const save = matchesCollection.updateOne({ matchId }, updateObj)
+        .catch(err => console.error("Active match save error:", err))
+        .finally(() => pendingMatchSaves.delete(save));
+    pendingMatchSaves.add(save);
     return Promise.resolve({ matchedCount: 1, modifiedCount: 1 });
 }
+const pendingMatchSaves = new Set();
 
 // Copies each human player's equipped skins for the characters on their team onto their match
 // entry, keyed by characterId (a team never repeats a character). Looks only: never blocks a match.
@@ -3644,58 +3470,7 @@ const saveCharacters = async (nextCharacters, { savedBy = '', action = 'edit' } 
         {
             $set: {
                 key: CHARACTER_MIGRATIONS_STATE_KEY,
-                [`completed.${STARTER_REBALANCE_MIGRATION_ID}`]: now,
-                [`completed.${EXAMS_REBALANCE_MIGRATION_ID}`]: now,
-                [`completed.${NARUTO_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${SAKURA_SASUKE_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${WAVES_AND_MIZUKI_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${DEMON_BROTHERS_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${INO_KONOHAMARU_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${HOKAGE_HIRUZEN_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${KIBA_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${GAARA_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${NEJI_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${TENTEN_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${RAIN_GENIN_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${SOUND_GENIN_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${CHOUJI_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${SHIKAMARU_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${OBORO_AMBUSH_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${SHIKAMARU_MARK_ICON_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${HINATA_SHIKAMARU_TARGETING_FIX_MIGRATION_ID}`]: now,
-                [`completed.${MISUMI_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${SHIORE_OROCHIMARU_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${BAKI_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${GEKKO_HAYATE_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${MITARASHI_ANKO_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${BALANCE_UPDATE_0_3_MIGRATION_ID}`]: now,
-                [`completed.${KANKURO_TRAP_POISON_FIX_MIGRATION_ID}`]: now,
-                [`completed.${ZABUZA_HINATA_MIZUKI_FIX_MIGRATION_ID}`]: now,
-                [`completed.${UNIQUE_SKILLS_MIGRATION_ID}`]: now,
-                [`completed.${BALANCE_UPDATE_0_4_MIGRATION_ID}`]: now,
-                [`completed.${TEAM_MINATO_DRAFTS_MIGRATION_ID}`]: now,
-                [`completed.${TEAM_MINATO_REVIEW_MIGRATION_ID}`]: now,
-                [`completed.${ROCK_LEE_IMMORTALITY_FIX_MIGRATION_ID}`]: now,
-                [`completed.${MIZUKI_WINDMILL_FIX_MIGRATION_ID}`]: now,
-                [`completed.${SASUKE_TWO_TOMOE_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${SAKURA_INNER_SAKURA_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${NARUTO_KYUUBI_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${TEAM_7_QUEST_PROGRESS_MIGRATION_ID}`]: now,
-                [`completed.${BALANCE_UPDATE_0_5_MIGRATION_ID}`]: now,
-                [`completed.${ZORI_WARAJI_REWORK_MIGRATION_ID}`]: now,
-                [`completed.${SASUKE_SHADOW_SHURIKEN_FIX_MIGRATION_ID}`]: now,
-                [`completed.${BUG_REPORT_FIXES_1128_MIGRATION_ID}`]: now,
-                [`completed.${HAYATE_TOOLTIP_FIX_MIGRATION_ID}`]: now,
-                [`completed.${FINISHED_CHARACTERS_1128_MIGRATION_ID}`]: now,
-                [`completed.${TEAM_7_KAKASHI_MIGRATION_ID}`]: now,
-                [`completed.${DESCRIPTION_UPDATE_1128_MIGRATION_ID}`]: now,
-                [`completed.${CHARACTER_UPDATES_1129_MIGRATION_ID}`]: now,
-                [`completed.${DATA_FIXES_1129_MIGRATION_ID}`]: now,
-                [`completed.${DATA_FIXES_1130_MIGRATION_ID}`]: now,
-                [`completed.${ROSTER_FEEDBACK_1130_MIGRATION_ID}`]: now,
-                [`completed.${LAUNCH_UNLOCKS_MIGRATION_ID}`]: now,
-                [`completed.${NEW_MISSION_UNLOCKS_MIGRATION_ID}`]: now,
-                [`completed.${ROSTER_IN_DB_MIGRATION_ID}`]: now,
+                ...completedMigrationFields(CHARACTER_MIGRATIONS, now),
                 updatedAt: now,
             },
         },
@@ -3753,58 +3528,7 @@ const getStoredCharacters = async () => {
             {
                 $set: {
                     key: CHARACTER_MIGRATIONS_STATE_KEY,
-                    [`completed.${STARTER_REBALANCE_MIGRATION_ID}`]: now,
-                    [`completed.${EXAMS_REBALANCE_MIGRATION_ID}`]: now,
-                    [`completed.${NARUTO_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${SAKURA_SASUKE_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${WAVES_AND_MIZUKI_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${DEMON_BROTHERS_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${INO_KONOHAMARU_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${HOKAGE_HIRUZEN_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${KIBA_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${GAARA_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${NEJI_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${TENTEN_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${RAIN_GENIN_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${SOUND_GENIN_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${CHOUJI_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${SHIKAMARU_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${OBORO_AMBUSH_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${SHIKAMARU_MARK_ICON_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${HINATA_SHIKAMARU_TARGETING_FIX_MIGRATION_ID}`]: now,
-                    [`completed.${MISUMI_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${SHIORE_OROCHIMARU_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${BAKI_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${GEKKO_HAYATE_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${MITARASHI_ANKO_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${BALANCE_UPDATE_0_3_MIGRATION_ID}`]: now,
-                    [`completed.${KANKURO_TRAP_POISON_FIX_MIGRATION_ID}`]: now,
-                    [`completed.${ZABUZA_HINATA_MIZUKI_FIX_MIGRATION_ID}`]: now,
-                    [`completed.${UNIQUE_SKILLS_MIGRATION_ID}`]: now,
-                    [`completed.${BALANCE_UPDATE_0_4_MIGRATION_ID}`]: now,
-                    [`completed.${TEAM_MINATO_DRAFTS_MIGRATION_ID}`]: now,
-                    [`completed.${TEAM_MINATO_REVIEW_MIGRATION_ID}`]: now,
-                    [`completed.${ROCK_LEE_IMMORTALITY_FIX_MIGRATION_ID}`]: now,
-                    [`completed.${MIZUKI_WINDMILL_FIX_MIGRATION_ID}`]: now,
-                    [`completed.${SASUKE_TWO_TOMOE_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${SAKURA_INNER_SAKURA_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${NARUTO_KYUUBI_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${TEAM_7_QUEST_PROGRESS_MIGRATION_ID}`]: now,
-                    [`completed.${BALANCE_UPDATE_0_5_MIGRATION_ID}`]: now,
-                    [`completed.${ZORI_WARAJI_REWORK_MIGRATION_ID}`]: now,
-                    [`completed.${SASUKE_SHADOW_SHURIKEN_FIX_MIGRATION_ID}`]: now,
-                    [`completed.${BUG_REPORT_FIXES_1128_MIGRATION_ID}`]: now,
-                    [`completed.${HAYATE_TOOLTIP_FIX_MIGRATION_ID}`]: now,
-                    [`completed.${FINISHED_CHARACTERS_1128_MIGRATION_ID}`]: now,
-                    [`completed.${TEAM_7_KAKASHI_MIGRATION_ID}`]: now,
-                    [`completed.${DESCRIPTION_UPDATE_1128_MIGRATION_ID}`]: now,
-                    [`completed.${CHARACTER_UPDATES_1129_MIGRATION_ID}`]: now,
-                    [`completed.${DATA_FIXES_1129_MIGRATION_ID}`]: now,
-                [`completed.${DATA_FIXES_1130_MIGRATION_ID}`]: now,
-                [`completed.${ROSTER_FEEDBACK_1130_MIGRATION_ID}`]: now,
-                    [`completed.${LAUNCH_UNLOCKS_MIGRATION_ID}`]: now,
-                    [`completed.${NEW_MISSION_UNLOCKS_MIGRATION_ID}`]: now,
-                    [`completed.${ROSTER_IN_DB_MIGRATION_ID}`]: now,
+                    ...completedMigrationFields(CHARACTER_MIGRATIONS, now),
                     updatedAt: now,
                 },
             },
@@ -3819,117 +3543,7 @@ const getStoredCharacters = async () => {
         migrationState.completed && typeof migrationState.completed === 'object'
             ? migrationState.completed
             : {};
-    const shouldApplyStarterRebalance = !completedMigrations[STARTER_REBALANCE_MIGRATION_ID];
-    const shouldApplyExamsRebalance = !completedMigrations[EXAMS_REBALANCE_MIGRATION_ID];
-    const shouldApplyAuditRebalance = !completedMigrations[AUDIT_REBALANCE_MIGRATION_ID];
-    const shouldApplyNarutoRework = !completedMigrations[NARUTO_REWORK_MIGRATION_ID];
-    const shouldApplySakuraSasukeRework = !completedMigrations[SAKURA_SASUKE_REWORK_MIGRATION_ID];
-    const shouldApplyWavesAndMizukiRework = !completedMigrations[WAVES_AND_MIZUKI_REWORK_MIGRATION_ID];
-    const shouldApplyDemonBrothersRework = !completedMigrations[DEMON_BROTHERS_REWORK_MIGRATION_ID];
-    const shouldApplyInoKonohamaruRework =
-        !completedMigrations[INO_KONOHAMARU_REWORK_MIGRATION_ID];
-    const shouldApplyHokageHiruzenRework = !completedMigrations[HOKAGE_HIRUZEN_REWORK_MIGRATION_ID];
-    const shouldApplyKibaRework = !completedMigrations[KIBA_REWORK_MIGRATION_ID];
-    const shouldApplyGaaraRework = !completedMigrations[GAARA_REWORK_MIGRATION_ID];
-    const shouldApplyNejiRework = !completedMigrations[NEJI_REWORK_MIGRATION_ID];
-    const shouldApplyTentenRework = !completedMigrations[TENTEN_REWORK_MIGRATION_ID];
-    const shouldApplyIrukaRework = !completedMigrations[IRUKA_REWORK_MIGRATION_ID];
-    const shouldApplyRainGeninRework = !completedMigrations[RAIN_GENIN_REWORK_MIGRATION_ID];
-    const shouldApplySoundGeninRework = !completedMigrations[SOUND_GENIN_REWORK_MIGRATION_ID];
-    const shouldApplyChoujiRework = !completedMigrations[CHOUJI_REWORK_MIGRATION_ID];
-    const shouldApplyShikamaruRework = !completedMigrations[SHIKAMARU_REWORK_MIGRATION_ID];
-    const shouldApplyOboroAmbushRework = !completedMigrations[OBORO_AMBUSH_REWORK_MIGRATION_ID];
-    const shouldApplyShikamaruMarkIconRework = !completedMigrations[SHIKAMARU_MARK_ICON_REWORK_MIGRATION_ID];
-    const shouldApplyHinataShikamaruTargetingFix =
-        !completedMigrations[HINATA_SHIKAMARU_TARGETING_FIX_MIGRATION_ID];
-    const shouldApplyMisumiRework = !completedMigrations[MISUMI_REWORK_MIGRATION_ID];
-    const shouldApplyShioreOrochimaruRework = !completedMigrations[SHIORE_OROCHIMARU_REWORK_MIGRATION_ID];
-    const shouldApplyBakiRework = !completedMigrations[BAKI_REWORK_MIGRATION_ID];
-    const shouldApplyGekkoHayateRework = !completedMigrations[GEKKO_HAYATE_REWORK_MIGRATION_ID];
-    const shouldApplyMitarashiAnkoRework = !completedMigrations[MITARASHI_ANKO_REWORK_MIGRATION_ID];
-    const shouldApplyBalanceUpdate03 = !completedMigrations[BALANCE_UPDATE_0_3_MIGRATION_ID];
-    const shouldApplyKankuroTrapPoisonFix = !completedMigrations[KANKURO_TRAP_POISON_FIX_MIGRATION_ID];
-    const shouldApplyZabuzaHinataMizukiFix = !completedMigrations[ZABUZA_HINATA_MIZUKI_FIX_MIGRATION_ID];
-    const shouldApplyUniqueSkills = !completedMigrations[UNIQUE_SKILLS_MIGRATION_ID];
-    const shouldApplyBalanceUpdate04 = !completedMigrations[BALANCE_UPDATE_0_4_MIGRATION_ID];
-    const shouldApplyTeamMinatoDrafts = !completedMigrations[TEAM_MINATO_DRAFTS_MIGRATION_ID];
-    const shouldApplyTeamMinatoReview = !completedMigrations[TEAM_MINATO_REVIEW_MIGRATION_ID];
-    const shouldApplyRockLeeImmortalityFix = !completedMigrations[ROCK_LEE_IMMORTALITY_FIX_MIGRATION_ID];
-    const shouldApplyMizukiWindmillFix = !completedMigrations[MIZUKI_WINDMILL_FIX_MIGRATION_ID];
-    const shouldApplySasukeTwoTomoeRework = !completedMigrations[SASUKE_TWO_TOMOE_REWORK_MIGRATION_ID];
-    const shouldApplySakuraInnerSakuraRework = !completedMigrations[SAKURA_INNER_SAKURA_REWORK_MIGRATION_ID];
-    const shouldApplyNarutoKyuubiRework = !completedMigrations[NARUTO_KYUUBI_REWORK_MIGRATION_ID];
-    const shouldApplyTeam7QuestProgress = !completedMigrations[TEAM_7_QUEST_PROGRESS_MIGRATION_ID];
-    const shouldApplyBalanceUpdate05 = !completedMigrations[BALANCE_UPDATE_0_5_MIGRATION_ID];
-    const shouldApplyZoriWarajiRework = !completedMigrations[ZORI_WARAJI_REWORK_MIGRATION_ID];
-    const shouldApplySasukeShadowShurikenFix = !completedMigrations[SASUKE_SHADOW_SHURIKEN_FIX_MIGRATION_ID];
-    const shouldApplyBugReportFixes1128 = !completedMigrations[BUG_REPORT_FIXES_1128_MIGRATION_ID];
-    const shouldApplyHayateTooltipFix = !completedMigrations[HAYATE_TOOLTIP_FIX_MIGRATION_ID];
-    const shouldApplyFinishedCharacters1128 = !completedMigrations[FINISHED_CHARACTERS_1128_MIGRATION_ID];
-    const shouldApplyTeam7Kakashi = !completedMigrations[TEAM_7_KAKASHI_MIGRATION_ID];
-    const shouldApplyDescriptionUpdate1128 = !completedMigrations[DESCRIPTION_UPDATE_1128_MIGRATION_ID];
-    const shouldApplyCharacterUpdates1129 = !completedMigrations[CHARACTER_UPDATES_1129_MIGRATION_ID];
-    const shouldApplyDataFixes1129 = !completedMigrations[DATA_FIXES_1129_MIGRATION_ID];
-    const shouldApplyDataFixes1130 = !completedMigrations[DATA_FIXES_1130_MIGRATION_ID];
-    const shouldApplyRosterFeedback1130 = !completedMigrations[ROSTER_FEEDBACK_1130_MIGRATION_ID];
-    const shouldApplyLaunchUnlocks = !completedMigrations[LAUNCH_UNLOCKS_MIGRATION_ID];
-    const shouldApplyNewMissionUnlocks = !completedMigrations[NEW_MISSION_UNLOCKS_MIGRATION_ID];
-    const rosterManagedInDb = Boolean(completedMigrations[ROSTER_IN_DB_MIGRATION_ID]);
-    const characterIdsToRefresh = new Set([
-        ...(shouldApplyStarterRebalance ? Array.from(STARTER_REBALANCE_CHARACTER_IDS) : []),
-        ...(shouldApplyExamsRebalance ? Array.from(EXAMS_REBALANCE_CHARACTER_IDS) : []),
-        ...(shouldApplyAuditRebalance ? Array.from(AUDIT_REBALANCE_CHARACTER_IDS) : []),
-        ...(shouldApplyNarutoRework ? ['uzumaki-naruto'] : []),
-        ...(shouldApplySakuraSasukeRework ? ['haruno-sakura', 'uchiha-sasuke'] : []),
-        ...(shouldApplyWavesAndMizukiRework ? ['haku', 'momochi-zabuza', 'mizuki'] : []),
-        ...(shouldApplyDemonBrothersRework ? ['demon-brothers'] : []),
-        ...(shouldApplyInoKonohamaruRework ? ['yamanaka-ino', 'sarutobi-konohamaru'] : []),
-        ...(shouldApplyHokageHiruzenRework ? ['sarutobi-hiruzen'] : []),
-        ...(shouldApplyKibaRework ? ['inuzuka-kiba'] : []),
-        ...(shouldApplyGaaraRework ? ['gaara-of-the-desert'] : []),
-        ...(shouldApplyNejiRework ? ['neji-hyuuga'] : []),
-        ...(shouldApplyTentenRework ? ['tenten'] : []),
-        ...(shouldApplyIrukaRework ? ['umino-iruka'] : []),
-        ...(shouldApplyRainGeninRework ? ['rock-lee', 'oboro', 'shigure'] : []),
-        ...(shouldApplySoundGeninRework ? ['dosu-kinuta', 'tsuchi-kin', 'zaku-abumi'] : []),
-        ...(shouldApplyChoujiRework ? ['akimichi-chouji'] : []),
-        ...(shouldApplyShikamaruRework ? ['nara-shikamaru'] : []),
-        ...(shouldApplyOboroAmbushRework ? ['oboro'] : []),
-        ...(shouldApplyShikamaruMarkIconRework ? ['nara-shikamaru'] : []),
-        ...(shouldApplyHinataShikamaruTargetingFix ? ['hyuuga-hinata', 'nara-shikamaru'] : []),
-        ...(shouldApplyMisumiRework ? ['tsurugi-misumi'] : []),
-        ...(shouldApplyShioreOrochimaruRework ? ['shiore-orochimaru'] : []),
-        ...(shouldApplyBakiRework ? ['baki'] : []),
-        ...(shouldApplyGekkoHayateRework ? ['gekko-hayate'] : []),
-        ...(shouldApplyMitarashiAnkoRework ? ['mitarashi-anko'] : []),
-        ...(shouldApplyBalanceUpdate03 ? BALANCE_UPDATE_0_3_CHARACTER_IDS : []),
-        ...(shouldApplyKankuroTrapPoisonFix ? ['kankuro'] : []),
-        ...(shouldApplyZabuzaHinataMizukiFix ? ZABUZA_HINATA_MIZUKI_FIX_CHARACTER_IDS : []),
-        ...(shouldApplyUniqueSkills ? UNIQUE_SKILLS_CHARACTER_IDS : []),
-        ...(shouldApplyBalanceUpdate04 ? BALANCE_UPDATE_0_4_CHARACTER_IDS : []),
-        ...(shouldApplyTeamMinatoDrafts ? TEAM_MINATO_DRAFTS_CHARACTER_IDS : []),
-        ...(shouldApplyTeamMinatoReview ? TEAM_MINATO_REVIEW_CHARACTER_IDS : []),
-        ...(shouldApplyRockLeeImmortalityFix ? ROCK_LEE_IMMORTALITY_FIX_CHARACTER_IDS : []),
-        ...(shouldApplyMizukiWindmillFix ? MIZUKI_WINDMILL_FIX_CHARACTER_IDS : []),
-        ...(shouldApplySasukeTwoTomoeRework ? SASUKE_TWO_TOMOE_REWORK_CHARACTER_IDS : []),
-        ...(shouldApplySakuraInnerSakuraRework ? SAKURA_INNER_SAKURA_REWORK_CHARACTER_IDS : []),
-        ...(shouldApplyNarutoKyuubiRework ? NARUTO_KYUUBI_REWORK_CHARACTER_IDS : []),
-        ...(shouldApplyTeam7QuestProgress ? TEAM_7_QUEST_PROGRESS_CHARACTER_IDS : []),
-        ...(shouldApplyBalanceUpdate05 ? BALANCE_UPDATE_0_5_CHARACTER_IDS : []),
-        ...(shouldApplyZoriWarajiRework ? ZORI_WARAJI_REWORK_CHARACTER_IDS : []),
-        ...(shouldApplySasukeShadowShurikenFix ? SASUKE_SHADOW_SHURIKEN_FIX_CHARACTER_IDS : []),
-        ...(shouldApplyBugReportFixes1128 ? BUG_REPORT_FIXES_1128_CHARACTER_IDS : []),
-        ...(shouldApplyHayateTooltipFix ? HAYATE_TOOLTIP_FIX_CHARACTER_IDS : []),
-        ...(shouldApplyFinishedCharacters1128 ? FINISHED_CHARACTERS_1128_CHARACTER_IDS : []),
-        ...(shouldApplyTeam7Kakashi ? TEAM_7_KAKASHI_CHARACTER_IDS : []),
-        ...(shouldApplyDescriptionUpdate1128 ? DESCRIPTION_UPDATE_1128_CHARACTER_IDS : []),
-        ...(shouldApplyCharacterUpdates1129 ? CHARACTER_UPDATES_1129_CHARACTER_IDS : []),
-        ...(shouldApplyDataFixes1129 ? DATA_FIXES_1129_CHARACTER_IDS : []),
-        ...(shouldApplyDataFixes1130 ? DATA_FIXES_1130_CHARACTER_IDS : []),
-        ...(shouldApplyRosterFeedback1130 ? ROSTER_FEEDBACK_1130_CHARACTER_IDS : []),
-        ...(shouldApplyLaunchUnlocks ? Array.from(LAUNCH_UNLOCK_RULE_CHARACTER_IDS) : []),
-        ...(shouldApplyNewMissionUnlocks ? Array.from(NEW_MISSION_UNLOCK_CHARACTER_IDS) : []),
-    ]);
+    const pendingMigrations = CHARACTER_MIGRATIONS.filter((migration) => !completedMigrations[migration.id]);
     const defaultByCharacterId = new Map(
         defaultCharacters
             .filter((entry) => entry && typeof entry.characterId === 'string' && entry.characterId)
@@ -3987,334 +3601,61 @@ const getStoredCharacters = async () => {
         }
         return nextEntry;
     };
-    const activeStoredCharacters = rosterManagedInDb
-        ? storedState.characters.filter((entry) => entry && typeof entry === 'object')
-        : storedState.characters.filter(isActiveCharacter);
+    // The stored roster is the playable roster, in roster index order: characters made in the
+    // ACP stay in it, and characters new to the code join at the end.
+    const storedCharacters = storedState.characters.filter((entry) => entry && typeof entry === 'object');
     const storedIds = new Set(
-        activeStoredCharacters
-            .map((entry) => (entry && typeof entry.characterId === 'string' ? entry.characterId : ''))
+        storedCharacters
+            .map((entry) => (typeof entry.characterId === 'string' ? entry.characterId : ''))
             .filter(Boolean)
     );
-    const migratedStoredCharacters = activeStoredCharacters.map((entry) => {
-        const characterId = entry && typeof entry.characterId === 'string' ? entry.characterId : '';
+    // Outside a pending one-time migration, the stored (ACP-edited) character is kept as is, so
+    // admin changes to art, balance and mechanics survive restarts and redeploys. Only missing or
+    // placeholder images fall back to the seed's.
+    const migratedStoredCharacters = storedCharacters.map((entry) => {
+        const characterId = typeof entry.characterId === 'string' ? entry.characterId : '';
         const seedEntry = characterId ? defaultByCharacterId.get(characterId) : null;
+        let nextEntry = entry;
         if (seedEntry) {
-            if (shouldApplyNarutoRework && characterId === 'uzumaki-naruto') return seedEntry;
-            if (shouldApplySakuraSasukeRework && (characterId === 'haruno-sakura' || characterId === 'uchiha-sasuke')) return seedEntry;
-            if (shouldApplyWavesAndMizukiRework && ['haku', 'momochi-zabuza', 'mizuki'].includes(characterId)) return seedEntry;
-            if (shouldApplyDemonBrothersRework && characterId === 'demon-brothers') return seedEntry;
-            if (shouldApplyInoKonohamaruRework &&
-                (characterId === 'yamanaka-ino' || characterId === 'sarutobi-konohamaru')) return seedEntry;
-            if (shouldApplyHokageHiruzenRework && characterId === 'sarutobi-hiruzen') return seedEntry;
-            if (shouldApplyKibaRework && characterId === 'inuzuka-kiba') return seedEntry;
-            if (shouldApplyGaaraRework && characterId === 'gaara-of-the-desert') return seedEntry;
-            if (shouldApplyNejiRework && characterId === 'neji-hyuuga') return seedEntry;
-            if (shouldApplyTentenRework && characterId === 'tenten') return seedEntry;
-            if (shouldApplyIrukaRework && characterId === 'umino-iruka') return seedEntry;
-            if (shouldApplyRainGeninRework && ['rock-lee', 'oboro', 'shigure'].includes(characterId)) return seedEntry;
-            if (shouldApplySoundGeninRework && ['dosu-kinuta', 'tsuchi-kin', 'zaku-abumi'].includes(characterId)) return seedEntry;
-            if (shouldApplyChoujiRework && ['akimichi-chouji'].includes(characterId)) return seedEntry;
-            if (shouldApplyShikamaruRework && ['nara-shikamaru'].includes(characterId)) return seedEntry;
-            if (shouldApplyOboroAmbushRework && ['oboro'].includes(characterId)) return seedEntry;
-            if (shouldApplyShikamaruMarkIconRework && ['nara-shikamaru'].includes(characterId)) return seedEntry;
-            if (shouldApplyHinataShikamaruTargetingFix &&
-                ['hyuuga-hinata', 'nara-shikamaru'].includes(characterId)) return seedEntry;
-            if (shouldApplyMisumiRework && ['tsurugi-misumi'].includes(characterId)) return seedEntry;
-            if (shouldApplyShioreOrochimaruRework && ['shiore-orochimaru'].includes(characterId)) return seedEntry;
-            if (shouldApplyBakiRework && ['baki'].includes(characterId)) return seedEntry;
-            if (shouldApplyGekkoHayateRework && ['gekko-hayate'].includes(characterId)) return seedEntry;
-            if (shouldApplyMitarashiAnkoRework && ['mitarashi-anko'].includes(characterId)) return seedEntry;
-            if (shouldApplyBalanceUpdate03 && BALANCE_UPDATE_0_3_CHARACTER_IDS.includes(characterId)) return seedEntry;
-            if (shouldApplyKankuroTrapPoisonFix && characterId === 'kankuro') return seedEntry;
-            if (shouldApplyZabuzaHinataMizukiFix && ZABUZA_HINATA_MIZUKI_FIX_CHARACTER_IDS.includes(characterId)) return seedEntry;
-            if (shouldApplyUniqueSkills && UNIQUE_SKILLS_CHARACTER_IDS.includes(characterId)) return seedEntry;
-            if (shouldApplyBalanceUpdate04 && BALANCE_UPDATE_0_4_CHARACTER_IDS.includes(characterId)) return seedEntry;
-            if (shouldApplyTeamMinatoDrafts && TEAM_MINATO_DRAFTS_CHARACTER_IDS.includes(characterId)) return seedEntry;
-            if (shouldApplyTeamMinatoReview && TEAM_MINATO_REVIEW_CHARACTER_IDS.includes(characterId)) return seedEntry;
-            if (shouldApplyRockLeeImmortalityFix && ROCK_LEE_IMMORTALITY_FIX_CHARACTER_IDS.includes(characterId)) return seedEntry;
-            if (shouldApplyMizukiWindmillFix && MIZUKI_WINDMILL_FIX_CHARACTER_IDS.includes(characterId)) return seedEntry;
-            if (shouldApplySasukeTwoTomoeRework && SASUKE_TWO_TOMOE_REWORK_CHARACTER_IDS.includes(characterId)) return seedEntry;
-            if (shouldApplySakuraInnerSakuraRework && SAKURA_INNER_SAKURA_REWORK_CHARACTER_IDS.includes(characterId)) return seedEntry;
-            if (shouldApplyNarutoKyuubiRework && NARUTO_KYUUBI_REWORK_CHARACTER_IDS.includes(characterId)) return seedEntry;
-            if (shouldApplyZoriWarajiRework && ZORI_WARAJI_REWORK_CHARACTER_IDS.includes(characterId)) return seedEntry;
-            // Only Shadow Shuriken Technique changes; stored art and other edits are kept, and
-            // later migrations below still apply to the patched entry.
-            if (shouldApplySasukeShadowShurikenFix && SASUKE_SHADOW_SHURIKEN_FIX_CHARACTER_IDS.includes(characterId)) {
-                entry = applySasukeShadowShurikenFix(entry, seedEntry);
-            }
-            // Field-level bug fixes (Nov 28): only the named fields change; everything else is kept.
-            if (shouldApplyBugReportFixes1128 && BUG_REPORT_FIXES_1128_CHARACTER_IDS.includes(characterId)) {
-                entry = applyBugReportFixes1128(entry);
-            }
-            // Text-level: Hayate's Crescent Moon tooltip no longer says Dance spends the charges.
-            if (shouldApplyHayateTooltipFix && HAYATE_TOOLTIP_FIX_CHARACTER_IDS.includes(characterId)) {
-                entry = applyHayateTooltipFix(entry);
-            }
-            // Field-level: Gaara, Tayuya, Tsunade and Shizune finished (passives, quest, marks).
-            if (shouldApplyFinishedCharacters1128 && FINISHED_CHARACTERS_1128_CHARACTER_IDS.includes(characterId)) {
-                entry = applyFinishedCharacters1128(entry, seedEntry);
-            }
-            // Field-level: Kakashi joins the Team 7 quest ally lists.
-            if (shouldApplyTeam7Kakashi && TEAM_7_KAKASHI_CHARACTER_IDS.includes(characterId)) {
-                entry = applyTeam7KakashiQuest(entry);
-            }
-            // Text-level: rewritten skill and passive descriptions; only those fields change.
-            if (shouldApplyDescriptionUpdate1128 && DESCRIPTION_UPDATE_1128_CHARACTER_IDS.includes(characterId)) {
-                entry = applyDescriptionUpdate1128(entry, seedEntry);
-            }
-            // Field-level: Kurama finished; Gaara, Tayuya, Tsunade and Shizune get the Nov 28 updates.
-            if (shouldApplyCharacterUpdates1129 && CHARACTER_UPDATES_1129_CHARACTER_IDS.includes(characterId)) {
-                entry = applyCharacterUpdates1129(entry, seedEntry);
-            }
-            // Field-level: Orochimaru's Manda, the Gaaras' ongoing classes, Shikamaru's mark icon.
-            if (shouldApplyDataFixes1129 && DATA_FIXES_1129_CHARACTER_IDS.includes(characterId)) {
-                entry = applyDataFixes1129(entry);
-            }
-            // Field-level: Kidomaru's traps, Shodai, Cursed Seal Sasuke Lv. 2, Kisame's bleed, delayed damage bonuses.
-            if (shouldApplyDataFixes1130 && DATA_FIXES_1130_CHARACTER_IDS.includes(characterId)) {
-                entry = applyDataFixes1130(entry);
-            }
-            // Field-level: the effects the new characters' kits describe (Jiraiya, Kidomaru, Kimimaro,
-            // Sandaime, Kisame, Jirobo, Kid Gaara).
-            if (shouldApplyRosterFeedback1130 && ROSTER_FEEDBACK_1130_CHARACTER_IDS.includes(characterId)) {
-                entry = applyRosterFeedback1130(entry);
-            }
-            // Only the rebalanced skills change; stored art and other edits are kept.
-            if (shouldApplyBalanceUpdate05 && BALANCE_UPDATE_0_5_CHARACTER_IDS.includes(characterId)) {
-                return applyBalanceUpdate05(entry, seedEntry);
-            }
-            // Only the quest rules change; stored art, icons and other edits are kept.
-            if (shouldApplyTeam7QuestProgress && TEAM_7_QUEST_PROGRESS_CHARACTER_IDS.includes(characterId) && seedEntry.passive) {
-                return { ...entry, passive: { ...(entry.passive || {}),
-                    description: seedEntry.passive.description, awakening: seedEntry.passive.awakening } };
-            }
-            if ((shouldApplyLaunchUnlocks && LAUNCH_UNLOCK_RULE_CHARACTER_IDS.has(characterId)) ||
-                (shouldApplyNewMissionUnlocks && NEW_MISSION_UNLOCK_CHARACTER_IDS.has(characterId))) {
-                return { ...entry, requiredMissionId: seedEntry.requiredMissionId || null };
-            }
-            // Outside a one-time migration above, the stored (ACP-edited) character is kept as is,
-            // so admin changes to art, balance and mechanics survive restarts and redeploys.
-            // Only missing or placeholder images fall back to the seed's.
+            pendingMigrations
+                .filter((migration) => migration.characterIds.includes(characterId))
+                .forEach((migration) => { nextEntry = migration.apply(nextEntry, seedEntry); });
         }
-        return withSeedImageFallback(entry);
+        return withSeedImageFallback(nextEntry);
     });
     const newDefaultCharacters = defaultCharacters.filter(
         (entry) => entry && typeof entry.characterId === 'string' && !storedIds.has(entry.characterId)
     );
-    const defaultOrderMap = new Map(
-        defaultCharacters.map((c, i) => [(c && (c.characterId || c.id)) || '', i])
-    );
-    const sortBySeedOrder = (list) => {
-        return [...list].sort((a, b) => {
-            const idA = (a && (a.characterId || a.id)) || '';
-            const idB = (b && (b.characterId || b.id)) || '';
-            const idxA = defaultOrderMap.has(idA) ? defaultOrderMap.get(idA) : 9999;
-            const idxB = defaultOrderMap.has(idB) ? defaultOrderMap.get(idB) : 9999;
-            return idxA - idxB;
-        });
-    };
-
-    // Once the roster lives in the database its order is fixed: roster indices never move,
-    // and characters new to the code join at the end.
-    const sortedStoredCharacters = rosterManagedInDb
-        ? migratedStoredCharacters
-        : sortBySeedOrder(migratedStoredCharacters);
-    const orderChanged = JSON.stringify(storedState.characters.map(c => c.characterId || c.id)) !== JSON.stringify(sortedStoredCharacters.map(c => c.characterId || c.id));
-
-    const seedContentChanged = JSON.stringify(migratedStoredCharacters) !== JSON.stringify(activeStoredCharacters);
-    if (rosterManagedInDb && !characterIdsToRefresh.size && !newDefaultCharacters.length &&
-        !backfilledMissingImages && !orderChanged && !seedContentChanged) {
+    const droppedInvalidEntries = storedCharacters.length !== storedState.characters.length;
+    const contentChanged = JSON.stringify(migratedStoredCharacters) !== JSON.stringify(storedCharacters);
+    if (!pendingMigrations.length && !newDefaultCharacters.length && !backfilledMissingImages &&
+        !droppedInvalidEntries && !contentChanged) {
         return storedState.characters;
     }
 
-    const mergedCharacters = rosterManagedInDb
-        ? [...sortedStoredCharacters, ...newDefaultCharacters]
-        : sortBySeedOrder([...sortedStoredCharacters, ...newDefaultCharacters]);
-    const updates = {
-        [CHARACTERS_STATE_KEY]: appStateCollection.updateOne(
+    const mergedCharacters = [...migratedStoredCharacters, ...newDefaultCharacters];
+    const now = new Date();
+    const updates = [
+        appStateCollection.updateOne(
             { key: CHARACTERS_STATE_KEY },
-            { $set: { key: CHARACTERS_STATE_KEY, characters: mergedCharacters, updatedAt: new Date() } },
+            { $set: { key: CHARACTERS_STATE_KEY, characters: mergedCharacters, updatedAt: now } },
             { upsert: true }
         ),
-    };
-    if (shouldApplyStarterRebalance || shouldApplyExamsRebalance || shouldApplyAuditRebalance || shouldApplyNarutoRework || shouldApplySakuraSasukeRework || shouldApplyWavesAndMizukiRework || shouldApplyDemonBrothersRework || shouldApplyInoKonohamaruRework || shouldApplyHokageHiruzenRework || shouldApplyKibaRework || shouldApplyNejiRework || shouldApplyTentenRework || shouldApplyIrukaRework || shouldApplyRainGeninRework || shouldApplySoundGeninRework || shouldApplyChoujiRework || shouldApplyShikamaruRework || shouldApplyOboroAmbushRework || shouldApplyShikamaruMarkIconRework || shouldApplyHinataShikamaruTargetingFix || shouldApplyMisumiRework || shouldApplyShioreOrochimaruRework || shouldApplyBakiRework || shouldApplyGekkoHayateRework || shouldApplyMitarashiAnkoRework || shouldApplyBalanceUpdate03 || shouldApplyKankuroTrapPoisonFix || shouldApplyZabuzaHinataMizukiFix || shouldApplyUniqueSkills || shouldApplyBalanceUpdate04 || shouldApplyTeamMinatoDrafts || shouldApplyTeamMinatoReview || shouldApplyRockLeeImmortalityFix || shouldApplyMizukiWindmillFix || shouldApplySasukeTwoTomoeRework || shouldApplySakuraInnerSakuraRework || shouldApplyNarutoKyuubiRework || shouldApplyTeam7QuestProgress || shouldApplyBalanceUpdate05 || shouldApplyZoriWarajiRework || shouldApplySasukeShadowShurikenFix || shouldApplyBugReportFixes1128 || shouldApplyHayateTooltipFix || shouldApplyFinishedCharacters1128 || shouldApplyTeam7Kakashi || shouldApplyDescriptionUpdate1128 || shouldApplyCharacterUpdates1129 || shouldApplyLaunchUnlocks || shouldApplyNewMissionUnlocks || !rosterManagedInDb) {
-        const completedMigrationUpdates = {};
-        const migrationCompletedAt = new Date();
-        if (shouldApplyStarterRebalance) {
-            completedMigrationUpdates[`completed.${STARTER_REBALANCE_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyExamsRebalance) {
-            completedMigrationUpdates[`completed.${EXAMS_REBALANCE_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyAuditRebalance) {
-            completedMigrationUpdates[`completed.${AUDIT_REBALANCE_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyNarutoRework) {
-            completedMigrationUpdates[`completed.${NARUTO_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplySakuraSasukeRework) {
-            completedMigrationUpdates[`completed.${SAKURA_SASUKE_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyWavesAndMizukiRework) {
-            completedMigrationUpdates[`completed.${WAVES_AND_MIZUKI_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyDemonBrothersRework) {
-            completedMigrationUpdates[`completed.${DEMON_BROTHERS_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyInoKonohamaruRework) {
-            completedMigrationUpdates[`completed.${INO_KONOHAMARU_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyHokageHiruzenRework) {
-            completedMigrationUpdates[`completed.${HOKAGE_HIRUZEN_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyKibaRework) {
-            completedMigrationUpdates[`completed.${KIBA_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyGaaraRework) {
-            completedMigrationUpdates[`completed.${GAARA_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyNejiRework) {
-            completedMigrationUpdates[`completed.${NEJI_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyTentenRework) {
-            completedMigrationUpdates[`completed.${TENTEN_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyIrukaRework) {
-            completedMigrationUpdates[`completed.${IRUKA_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyRainGeninRework) {
-            completedMigrationUpdates[`completed.${RAIN_GENIN_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplySoundGeninRework) {
-            completedMigrationUpdates[`completed.${SOUND_GENIN_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyChoujiRework) {
-            completedMigrationUpdates[`completed.${CHOUJI_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyShikamaruRework) {
-            completedMigrationUpdates[`completed.${SHIKAMARU_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyOboroAmbushRework) {
-            completedMigrationUpdates[`completed.${OBORO_AMBUSH_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyShikamaruMarkIconRework) {
-            completedMigrationUpdates[`completed.${SHIKAMARU_MARK_ICON_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyHinataShikamaruTargetingFix) {
-            completedMigrationUpdates[`completed.${HINATA_SHIKAMARU_TARGETING_FIX_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyMisumiRework) {
-            completedMigrationUpdates[`completed.${MISUMI_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyShioreOrochimaruRework) {
-            completedMigrationUpdates[`completed.${SHIORE_OROCHIMARU_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyBakiRework) {
-            completedMigrationUpdates[`completed.${BAKI_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyGekkoHayateRework) {
-            completedMigrationUpdates[`completed.${GEKKO_HAYATE_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyMitarashiAnkoRework) {
-            completedMigrationUpdates[`completed.${MITARASHI_ANKO_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyBalanceUpdate03) {
-            completedMigrationUpdates[`completed.${BALANCE_UPDATE_0_3_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyKankuroTrapPoisonFix) {
-            completedMigrationUpdates[`completed.${KANKURO_TRAP_POISON_FIX_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyZabuzaHinataMizukiFix) {
-            completedMigrationUpdates[`completed.${ZABUZA_HINATA_MIZUKI_FIX_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyUniqueSkills) {
-            completedMigrationUpdates[`completed.${UNIQUE_SKILLS_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyBalanceUpdate04) {
-            completedMigrationUpdates[`completed.${BALANCE_UPDATE_0_4_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyTeamMinatoDrafts) {
-            completedMigrationUpdates[`completed.${TEAM_MINATO_DRAFTS_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyTeamMinatoReview) {
-            completedMigrationUpdates[`completed.${TEAM_MINATO_REVIEW_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyRockLeeImmortalityFix) {
-            completedMigrationUpdates[`completed.${ROCK_LEE_IMMORTALITY_FIX_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyMizukiWindmillFix) {
-            completedMigrationUpdates[`completed.${MIZUKI_WINDMILL_FIX_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplySasukeTwoTomoeRework) {
-            completedMigrationUpdates[`completed.${SASUKE_TWO_TOMOE_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplySakuraInnerSakuraRework) {
-            completedMigrationUpdates[`completed.${SAKURA_INNER_SAKURA_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyNarutoKyuubiRework) {
-            completedMigrationUpdates[`completed.${NARUTO_KYUUBI_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyTeam7QuestProgress) {
-            completedMigrationUpdates[`completed.${TEAM_7_QUEST_PROGRESS_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyBalanceUpdate05) {
-            completedMigrationUpdates[`completed.${BALANCE_UPDATE_0_5_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyZoriWarajiRework) {
-            completedMigrationUpdates[`completed.${ZORI_WARAJI_REWORK_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplySasukeShadowShurikenFix) {
-            completedMigrationUpdates[`completed.${SASUKE_SHADOW_SHURIKEN_FIX_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyBugReportFixes1128) {
-            completedMigrationUpdates[`completed.${BUG_REPORT_FIXES_1128_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyHayateTooltipFix) {
-            completedMigrationUpdates[`completed.${HAYATE_TOOLTIP_FIX_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyFinishedCharacters1128) {
-            completedMigrationUpdates[`completed.${FINISHED_CHARACTERS_1128_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyTeam7Kakashi) {
-            completedMigrationUpdates[`completed.${TEAM_7_KAKASHI_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyDescriptionUpdate1128) {
-            completedMigrationUpdates[`completed.${DESCRIPTION_UPDATE_1128_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyCharacterUpdates1129) {
-            completedMigrationUpdates[`completed.${CHARACTER_UPDATES_1129_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyDataFixes1129) {
-            completedMigrationUpdates[`completed.${DATA_FIXES_1129_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyDataFixes1130) {
-            completedMigrationUpdates[`completed.${DATA_FIXES_1130_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyRosterFeedback1130) {
-            completedMigrationUpdates[`completed.${ROSTER_FEEDBACK_1130_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyLaunchUnlocks) {
-            completedMigrationUpdates[`completed.${LAUNCH_UNLOCKS_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (shouldApplyNewMissionUnlocks) {
-            completedMigrationUpdates[`completed.${NEW_MISSION_UNLOCKS_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        if (!rosterManagedInDb) {
-            completedMigrationUpdates[`completed.${ROSTER_IN_DB_MIGRATION_ID}`] = migrationCompletedAt;
-        }
-        updates[CHARACTER_MIGRATIONS_STATE_KEY] = appStateCollection.updateOne(
+    ];
+    if (pendingMigrations.length) {
+        updates.push(appStateCollection.updateOne(
             { key: CHARACTER_MIGRATIONS_STATE_KEY },
             {
                 $set: {
                     key: CHARACTER_MIGRATIONS_STATE_KEY,
-                    ...completedMigrationUpdates,
-                    updatedAt: migrationCompletedAt,
+                    ...completedMigrationFields(pendingMigrations, now),
+                    updatedAt: now,
                 },
             },
             { upsert: true }
-        );
+        ));
     }
-    await Promise.all(Object.values(updates));
+    await Promise.all(updates);
     return mergedCharacters;
 };
 
@@ -4922,6 +4263,28 @@ app.use(
         credentials: true,
     })
 );
+// Security headers go before the static handler so pages get them too, not only the API.
+app.use(
+    helmet({
+        contentSecurityPolicy: {
+            useDefaults: false,
+            directives: {
+                defaultSrc: ["'self'"],
+                scriptSrc: ["'self'"],
+                styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+                fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+                imgSrc: ["'self'", 'data:', '*'],
+                // Background music streams from archive.org, which redirects to its storage hosts.
+                mediaSrc: ["'self'", 'https://archive.org', 'https://*.archive.org'],
+                connectSrc: ["'self'", ...allowedOrigins],
+                objectSrc: ["'none'"],
+                frameAncestors: ["'self'"],
+                baseUri: ["'self'"],
+                formAction: ["'self'"],
+            },
+        },
+    })
+);
 app.use(async (req, res, next) => {
     const protectedAdminPages = new Set([
         '/admin',
@@ -5034,6 +4397,16 @@ const STATIC_MEDIA_PATTERN = /\.(png|jpe?g|gif|webp|svg|ico|ttf|otf|woff2?|mp3|o
 // script must be added here or it will 404.
 const PUBLIC_ROOT_SCRIPTS = new Set([
     'account-client.js',
+    'admin-page.js',
+    'changeavatar.js',
+    'characters-page.js',
+    'editmission.js',
+    'home-nav.js',
+    'leaderboards-page.js',
+    'missions-page.js',
+    'nav-account.js',
+    'selection-page.js',
+    'winrates.js',
     'admin-shop.js',
     'admin-skins.js',
     'admin-statistics.js',
@@ -5051,7 +4424,7 @@ const PUBLIC_ROOT_SCRIPTS = new Set([
     'charactereditor.js',
     'characters.js',
     'clanwars.js',
-    'index.js',
+    'site.js',
     'mobile-layout.js',
     'nav.js',
     'news-author.js',
@@ -5115,29 +4488,14 @@ app.get('/assets/character-art/:file', async (req, res, next) => {
         return next(error);
     }
 });
-app.use(
-    helmet({
-        contentSecurityPolicy: {
-            useDefaults: false,
-            directives: {
-                defaultSrc: ["'self'"],
-                scriptSrc: ["'self'"],
-                styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-                fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
-                imgSrc: ["'self'", 'data:', '*'],
-                // Background music streams from archive.org, which redirects to its storage hosts.
-                mediaSrc: ["'self'", 'https://archive.org', 'https://*.archive.org'],
-                connectSrc: ["'self'", ...allowedOrigins],
-                objectSrc: ["'none'"],
-                frameAncestors: ["'self'"],
-                baseUri: ["'self'"],
-                formAction: ["'self'"],
-            },
-        },
-    })
-);
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+// Only image uploads need large bodies: ACP tools (character art, news, shop, skins) and the
+// player avatar upload (a 2 MB image arrives as ~2.7 MB of base64). Everything else stays small
+// so nobody can tie the server up with huge requests.
+const LARGE_BODY_PATHS = [/^\/api\/admin(\/|$)/, /^\/api\/profile\/avatar\/upload$/];
+const largeJson = express.json({ limit: '50mb' });
+const smallJson = express.json({ limit: '1mb' });
+app.use((req, res, next) => (LARGE_BODY_PATHS.some((pattern) => pattern.test(req.path)) ? largeJson : smallJson)(req, res, next));
+app.use(express.urlencoded({ limit: '1mb', extended: true }));
 app.use(cookieParser());
 app.use(
     morgan('combined', {
@@ -5191,31 +4549,9 @@ const clearSessionCookie = (res) => {
     });
 };
 
-const getRemoteImageBuffer = async (url, redirectCount = 0) => {
-    if (redirectCount > 3) {
-        throw new Error('Too many redirects.');
-    }
-    const response = await fetch(url, {
-        redirect: 'manual',
-    });
-    if ([301, 302, 303, 307, 308].includes(response.status)) {
-        const location = response.headers.get('location');
-        if (!location) {
-            throw new Error('Invalid image response.');
-        }
-        const nextUrl = new URL(location, url).toString();
-        return getRemoteImageBuffer(nextUrl, redirectCount + 1);
-    }
-    if (!response.ok) {
-        throw new Error('Image URL could not be reached.');
-    }
-    const contentType = response.headers.get('content-type') || '';
-    if (!contentType.toLowerCase().startsWith('image/')) {
-        throw new Error('URL must point directly to an image.');
-    }
-    const arrayBuffer = await response.arrayBuffer();
-    return Buffer.from(arrayBuffer);
-};
+// Player-supplied image links go through a guarded download: public http(s) addresses only,
+// 10 seconds, 8 MB (services/remoteImage.js).
+const getRemoteImageBuffer = (url) => fetchRemoteImage(url);
 
 const readPngDimensions = (buffer) => {
     if (buffer.length < 24) return null;
@@ -5998,6 +5334,16 @@ const { attachWebSocketSupport } = require('./sockets/battleSocket.js')({
     parseCookieHeader,
     SESSION_COOKIE_NAME,
     getSessionUserFromToken,
+    isAllowedWebSocketOrigin: (origin, host) => {
+        // Browsers always send Origin; only our own pages (or configured origins) may open a battle socket.
+        if (!origin) return false;
+        try {
+            const parsed = new URL(origin);
+            return parsed.host === host || allowedOrigins.includes(parsed.origin);
+        } catch (error) {
+            return false;
+        }
+    },
     get matchesCollection() { return matchesCollection; },
     getMatchRoom,
     wsConnections,
@@ -8939,6 +8285,7 @@ async function initDb() {
         serializeUserForClient,
         serializePublicUserProfile,
         avatarUpdateSchema,
+        backgroundUpdateSchema,
         prepareAvatarUrl,
         validateBackgroundUrl,
         getExperienceRequiredForNextLevel,
@@ -8983,7 +8330,7 @@ app.get('/favicon.ico', (req, res) => res.sendFile(path.join(__dirname, 'favicon
 
 app.get(['/health', '/api/health'], (req, res) => {
     const isDbConnected = Boolean(mongoClient && mongoClient.topology && mongoClient.topology.isConnected());
-    const activeMatchesCount = typeof activeMatches !== 'undefined' && activeMatches instanceof Map ? activeMatches.size : 0;
+    const activeMatchesCount = activeMatchesMap.size;
     const isHealthy = isDbConnected || process.env.NODE_ENV === 'test';
     return res.status(isHealthy ? 200 : 503).json({
         status: isHealthy ? 'ok' : 'degraded',
@@ -9057,10 +8404,6 @@ const matchJoinSchema = Joi.object({
     warSetId: Joi.string().trim().max(128).allow('').optional(),
 });
 
-const publicProfileLookupSchema = Joi.object({
-    username: Joi.string().trim().min(1).max(64).required(),
-});
-
 const activityUpdateSchema = Joi.object({
     currentPage: Joi.string().trim().max(120).allow('').required(),
 });
@@ -9087,10 +8430,6 @@ const avatarUpdateSchema = Joi.object({
 const backgroundUpdateSchema = Joi.object({
     selectionUrl: Joi.string().trim().allow('').uri({ scheme: ['http', 'https'] }).max(2048).required(),
     ingameUrl: Joi.string().trim().allow('').uri({ scheme: ['http', 'https'] }).max(2048).required(),
-});
-
-const matchmakingSettingsSchema = Joi.object({
-    battleBotEnabled: Joi.boolean().required(),
 });
 
 const clanCreateSchema = Joi.object({
@@ -10385,65 +9724,6 @@ app.get('/api/characters', async (req, res) => {
 
 
 
-app.get('/api/users/:username/profile', async (req, res) => {
-    res.set('Cache-Control', 'no-store');
-    const { error: validationError, value } = publicProfileLookupSchema.validate({
-        username: req.params.username,
-    });
-    if (validationError) {
-        return res.status(400).json({ error: 'Invalid username.' });
-    }
-    const requestedUsername = value.username.trim();
-    const normalizedRequestedUsername = requestedUsername.toLowerCase();
-    let user = await usersCollection.findOne({ usernameLower: normalizedRequestedUsername });
-    if (!user) {
-        user = await usersCollection.findOne({ username: requestedUsername });
-    }
-    if (!user) {
-        const users = await usersCollection
-            .find(
-                {},
-                {
-                    projection: {
-                        _id: 1,
-                        username: 1,
-                    },
-                }
-            )
-            .toArray();
-        const matchedUser = users.find((candidate) => {
-            const candidateUsername =
-                typeof candidate?.username === 'string' ? candidate.username.trim().toLowerCase() : '';
-            return candidateUsername === normalizedRequestedUsername;
-        });
-        if (matchedUser?._id) {
-            user = await usersCollection.findOne({ _id: matchedUser._id });
-            if (user) {
-                await usersCollection.updateOne(
-                    { _id: matchedUser._id },
-                    {
-                        $set: {
-                            usernameLower: normalizedRequestedUsername,
-                        },
-                    }
-                );
-            }
-        }
-    }
-    if (!user) {
-        const botProfile = await findBattleBotPublicProfile(requestedUsername).catch(() => null);
-        if (botProfile) {
-            return res.json({ ok: true, user: botProfile });
-        }
-        return res.status(404).json({ error: 'Player not found.' });
-    }
-
-    return res.json({
-        ok: true,
-        user: serializePublicUserProfile(user),
-    });
-});
-
 app.get('/api/clans/:clanName/profile', async (req, res) => {
     res.set('Cache-Control', 'no-store');
     const requestedClanName = typeof req.params?.clanName === 'string' ? req.params.clanName.trim() : '';
@@ -10477,110 +9757,6 @@ app.get('/api/leaderboards/sidebar', async (req, res) => {
     } catch (error) {
         console.error('Sidebar leaderboard error:', error);
         return res.status(500).json({ error: 'Unable to load leaderboards.' });
-    }
-});
-
-app.post('/api/profile/avatar', requireSession, async (req, res) => {
-    try {
-        const { error: validationError, value } = avatarUpdateSchema.validate(req.body || {});
-        if (validationError) {
-            return res.status(400).json({ error: 'A valid direct image URL is required.' });
-        }
-
-        const avatarUrl = await prepareAvatarUrl(value.avatarUrl);
-        const user = await usersCollection.findOne({ username: req.authUser.username });
-        if (!user) {
-            return res.status(404).json({ error: 'User not found.' });
-        }
-        const profile = normalizeUserProfile(user);
-        profile.avatarUrl = avatarUrl;
-        await usersCollection.updateOne(
-            { _id: user._id },
-            {
-                $set: {
-                    profile,
-                },
-            }
-        );
-        const updatedUser = {
-            ...user,
-            profile,
-        };
-        return res.json({
-            ok: true,
-            user: serializeUserForClient(updatedUser),
-        });
-    } catch (error) {
-        if (error instanceof Error) {
-            return res.status(400).json({ error: error.message });
-        }
-        return res.status(500).json({ error: 'Unable to update avatar.' });
-    }
-});
-
-// Upload endpoint: accepts the player's original image as a base64 data URI (PNG / JPEG /
-// WebP / GIF, up to 2 MB). Anything that isn't already 100x100 is cropped and resized
-// server-side so animated GIFs keep their animation.
-
-app.post('/api/profile/avatar/upload', requireSession, async (req, res) => {
-    try {
-        const avatarUrl = await prepareAvatarDataUrl(req.body?.dataUrl);
-        const user = await usersCollection.findOne({ username: req.authUser.username });
-        if (!user) {
-            return res.status(404).json({ error: 'User not found.' });
-        }
-        const profile = normalizeUserProfile(user);
-        profile.avatarUrl = avatarUrl;
-        await usersCollection.updateOne(
-            { _id: user._id },
-            { $set: { profile } }
-        );
-        const updatedUser = { ...user, profile };
-        return res.json({
-            ok: true,
-            user: serializeUserForClient(updatedUser),
-        });
-    } catch (error) {
-        if (error instanceof AvatarImageError) {
-            return res.status(400).json({ error: error.message });
-        }
-        return res.status(500).json({ error: 'Unable to upload avatar.' });
-    }
-});
-
-
-app.post('/api/profile/matchmaking', requireSession, async (req, res) => {
-    try {
-        const { error: validationError, value } = matchmakingSettingsSchema.validate(req.body || {});
-        if (validationError) {
-            return res.status(400).json({ error: 'A valid matchmaking preference is required.' });
-        }
-        const user = await usersCollection.findOne({ username: req.authUser.username });
-        if (!user) {
-            return res.status(404).json({ error: 'User not found.' });
-        }
-        const profile = normalizeUserProfile(user);
-        profile.matchmaking = {
-            ...profile.matchmaking,
-            battleBotEnabled: Boolean(value.battleBotEnabled),
-        };
-        await usersCollection.updateOne(
-            { _id: user._id },
-            {
-                $set: {
-                    profile,
-                },
-            }
-        );
-        return res.json({
-            ok: true,
-            user: serializeUserForClient({
-                ...user,
-                profile,
-            }),
-        });
-    } catch (error) {
-        return res.status(500).json({ error: 'Unable to update matchmaking settings.' });
     }
 });
 
@@ -10663,97 +9839,6 @@ app.post('/api/clan/avatar', requireSession, async (req, res) => {
             return res.status(400).json({ error: error.message });
         }
         return res.status(500).json({ error: 'Unable to update clan avatar.' });
-    }
-});
-
-app.post('/api/profile/reset-account', requireSession, async (req, res) => {
-    try {
-        const user = await usersCollection.findOne({ username: req.authUser.username });
-        if (!user) {
-            return res.status(404).json({ error: 'User not found.' });
-        }
-        const profile = normalizeUserProfile(user);
-        profile.recentQuickGames = [];
-        profile.recentPrivateGames = [];
-        profile.recentLadderGames = [];
-        profile.ladder.level = 1;
-        profile.ladder.rank = 'Academy Student';
-        profile.ladder.rankHatUrl = 'hats/academy.png';
-        profile.ladder.experiencePoints = 0;
-        profile.ladder.experienceIntoLevel = 0;
-        profile.ladder.experienceForNextLevel = getExperienceRequiredForNextLevel(1);
-        profile.ladder.experienceToNextLevel = getExperienceRequiredForNextLevel(1);
-        profile.ladder.ladderRank = null;
-        profile.ladder.wins = 0;
-        profile.ladder.losses = 0;
-        profile.ladder.streak = 0;
-        profile.ladder.highestStreak = 0;
-        profile.ladder.highestLevel = 1;
-        profile.ladder.famePoints = 0;
-        profile.ladder.isHokage = false;
-
-        await usersCollection.updateOne(
-            { _id: user._id },
-            {
-                $set: {
-                    profile,
-                },
-            }
-        );
-        await recalculatePlayerLadderStandings();
-        const updatedUser = await usersCollection.findOne({ _id: user._id });
-
-        return res.json({
-            ok: true,
-            user: serializeUserForClient(updatedUser || { ...user, profile }),
-        });
-    } catch (error) {
-        console.error('Reset account error:', error);
-        return res.status(500).json({ error: 'Unable to reset account.' });
-    }
-});
-
-app.post('/api/profile/backgrounds', requireSession, async (req, res) => {
-    try {
-        const { error: validationError, value } = backgroundUpdateSchema.validate(req.body || {});
-        if (validationError) {
-            return res.status(400).json({ error: 'Direct background URLs are required.' });
-        }
-
-        await validateBackgroundUrl(value.selectionUrl);
-        await validateBackgroundUrl(value.ingameUrl);
-
-        const user = await usersCollection.findOne({ username: req.authUser.username });
-        if (!user) {
-            return res.status(404).json({ error: 'User not found.' });
-        }
-        const profile = normalizeUserProfile(user);
-        profile.backgrounds = {
-            selectionUrl: value.selectionUrl,
-            ingameUrl: value.ingameUrl,
-        };
-
-        await usersCollection.updateOne(
-            { _id: user._id },
-            {
-                $set: {
-                    profile,
-                },
-            }
-        );
-
-        return res.json({
-            ok: true,
-            user: serializeUserForClient({
-                ...user,
-                profile,
-            }),
-        });
-    } catch (error) {
-        if (error instanceof Error) {
-            return res.status(400).json({ error: error.message });
-        }
-        return res.status(500).json({ error: 'Unable to update backgrounds.' });
     }
 });
 
@@ -11856,8 +10941,12 @@ app.get(['/changebackgrounds', '/changebackgrounds.html'], (req, res) => {
     res.sendFile(path.join(__dirname, 'changebackgrounds.html'));
 });
 
-app.get(['/clan-panel', '/clan panel.html'], (req, res) => {
-    res.sendFile(path.join(__dirname, 'clan panel.html'));
+// The page was once named "clan panel.html"; old links and bookmarks still land on it.
+app.use((req, res, next) => (req.method === 'GET' && /^\/clan(%20| )panel\.html$/i.test(req.path)
+    ? res.redirect(301, '/clanpanel.html')
+    : next()));
+app.get('/clan-panel', (req, res) => {
+    res.sendFile(path.join(__dirname, 'clanpanel.html'));
 });
 
 app.get(['/editmission', '/editmission.html'], requireSession, async (req, res) => {
@@ -11909,32 +10998,42 @@ const startServer = async () => {
         }, 60000);
     }
 
-    process.on('SIGINT', async () => {
-        if (turnSweepTimer) {
-            clearInterval(turnSweepTimer);
-            turnSweepTimer = null;
-        }
+    // Render stops the server with SIGTERM on every deploy; Ctrl+C sends SIGINT locally.
+    // Stop taking work, let in-flight match saves finish, then close the database.
+    let shuttingDown = false;
+    const shutdown = async (signal) => {
+        if (shuttingDown) return;
+        shuttingDown = true;
+        console.log(`${signal} received: shutting down.`);
+        // Never hang a deploy: exit after 10 seconds whatever is left.
+        setTimeout(() => process.exit(0), 10000).unref();
+        [turnSweepTimer, sessionCacheSweepTimer].forEach((timer) => timer && clearInterval(timer));
+        turnSweepTimer = null;
+        sessionCacheSweepTimer = null;
+        server.close();
+        if (httpsServer) httpsServer.close();
         wsConnections.forEach((ws) => {
             try {
-                ws.close();
+                ws.close(1012, 'Server restarting');
             } catch (error) {
                 // Ignore socket close failures.
             }
         });
         wsConnections.clear();
-        if (mongoClient) {
-            await mongoClient.close();
-        }
-        server.close(() => process.exit(0));
-        if (httpsServer) {
-            httpsServer.close(() => {});
-        }
         try {
             wsServer.close();
         } catch (error) {
             // Ignore websocket server shutdown failures.
         }
-    });
+        await Promise.allSettled([...pendingMatchSaves]);
+        if (mongoClient) {
+            await mongoClient.close().catch((error) => console.error('Failed to close MongoDB:', error));
+        }
+        server.closeAllConnections?.();
+        process.exit(0);
+    };
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
+    process.on('SIGINT', () => shutdown('SIGINT'));
 };
 
 if (require.main === module) {
@@ -11996,7 +11095,7 @@ module.exports = {
     __setTestUsersCollection: (collection) => { usersCollection = collection; },
     // Tests only: run the boot-time roster load and retirement rules against in-memory data.
     getStoredCharacters,
-    ROSTER_IN_DB_MIGRATION_ID,
+    __setTestCharacterMigrations: (migrations) => { CHARACTER_MIGRATIONS = migrations; },
     __setTestAppStateCollection: (collection) => { appStateCollection = collection; },
     __setTestCharacters: (characters) => { charactersData = characters; },
     __getCharacters: () => charactersData,

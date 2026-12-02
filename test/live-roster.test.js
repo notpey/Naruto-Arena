@@ -127,17 +127,13 @@ test('uploaded art is stored once by content and read back by its file name', as
     assert.equal(await store.find('../server.js'), null);
 });
 
-// Every earlier one-time migration is treated as done, so only the roster rules are exercised.
-const migrationsDone = (rosterInDb) => ({
-    key: 'character_migrations',
-    completed: new Proxy({}, { get: (_, id) => (id === server.ROSTER_IN_DB_MIGRATION_ID ? rosterInDb : true) }),
-});
+const migrationsDone = () => ({ key: 'character_migrations', completed: {} });
 
 test('characters made in the ACP survive a restart and keep their roster position', async () => {
     const custom = { ...seed('haruno-sakura'), id: 'acp-made', characterId: 'acp-made', name: 'ACP Made' };
     const appState = memoryAppState({
         characters: { key: 'characters', characters: [seed('uzumaki-naruto'), custom] },
-        character_migrations: migrationsDone(true),
+        character_migrations: migrationsDone(),
     });
     server.__setTestAppStateCollection(appState);
     const loaded = await server.getStoredCharacters();
@@ -147,17 +143,45 @@ test('characters made in the ACP survive a restart and keep their roster positio
     server.__setTestAppStateCollection(null);
 });
 
-test('the first boot with database rosters drops old leftovers once and records the switch', async () => {
-    const leftover = { ...seed('haruno-sakura'), id: 'old-leftover', characterId: 'old-leftover' };
+test('ACP edits to a shipped character survive a restart', async () => {
+    const edited = structuredClone(seed('momochi-zabuza'));
+    edited.facePicture = 'https://example.com/acp-zabuza.png';
+    edited.skills[0].cooldown = 4;
+    edited.skills[0].ignoreInvulnerability = true;
     const appState = memoryAppState({
-        characters: { key: 'characters', characters: [seed('uzumaki-naruto'), leftover] },
-        character_migrations: migrationsDone(false),
+        characters: { key: 'characters', characters: [edited] },
+        character_migrations: migrationsDone(),
     });
     server.__setTestAppStateCollection(appState);
-    const loaded = await server.getStoredCharacters();
-    assert.ok(!loaded.some((entry) => entry.characterId === 'old-leftover'));
-    assert.ok(appState.store.get('character_migrations')[`completed.${server.ROSTER_IN_DB_MIGRATION_ID}`]);
+    const zabuza = (await server.getStoredCharacters()).find((entry) => entry.characterId === 'momochi-zabuza');
+    assert.equal(zabuza.facePicture, 'https://example.com/acp-zabuza.png');
+    assert.equal(zabuza.skills[0].cooldown, 4, 'balance edits are kept');
+    assert.equal(zabuza.skills[0].ignoreInvulnerability, true, 'mechanic edits are kept');
     server.__setTestAppStateCollection(null);
+});
+
+test('a one-time character migration runs once, changes only its characters, and is recorded', async () => {
+    const calls = [];
+    server.__setTestCharacterMigrations([{
+        id: 'test-migration-2026-12-02',
+        characterIds: ['uzumaki-naruto'],
+        apply: (stored, seedEntry) => { calls.push(seedEntry.characterId); return { ...stored, name: 'Migrated Naruto' }; },
+    }]);
+    const appState = memoryAppState({
+        characters: { key: 'characters', characters: [seed('uzumaki-naruto'), seed('haruno-sakura')] },
+        character_migrations: migrationsDone(),
+    });
+    server.__setTestAppStateCollection(appState);
+    try {
+        const loaded = await server.getStoredCharacters();
+        assert.equal(loaded.find((entry) => entry.characterId === 'uzumaki-naruto').name, 'Migrated Naruto');
+        assert.equal(loaded.find((entry) => entry.characterId === 'haruno-sakura').name, seed('haruno-sakura').name);
+        assert.ok(appState.store.get('character_migrations')['completed.test-migration-2026-12-02']);
+        assert.deepEqual(calls, ['uzumaki-naruto']);
+    } finally {
+        server.__setTestCharacterMigrations([]);
+        server.__setTestAppStateCollection(null);
+    }
 });
 
 test('retired characters are hidden and locked for everyone, staff included', () => {

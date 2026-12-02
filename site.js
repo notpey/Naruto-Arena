@@ -2113,6 +2113,8 @@
   }
 
   async function loadAdminMissionsForCharEditor() {
+    // Only the old in-page character editor has a mission picker; other pages skip the admin call.
+    if (!characterRequiredMission) return;
     try {
       var response = await window.ArenaSession.fetch("/api/admin/missions", { credentials: "same-origin" });
       if (!response.ok) return;
@@ -3871,7 +3873,27 @@
     }
   }
 
+  // Shown under the Register button: registering means agreeing to the terms.
+  var authTermsNote = null;
+  function setTermsNoteVisible(visible) {
+    if (!authTermsNote && visible && authSubmit) {
+      authTermsNote = document.createElement("p");
+      authTermsNote.className = "auth-terms-note";
+      authTermsNote.append("By registering you agree to our ");
+      var termsLink = document.createElement("a");
+      termsLink.href = "legal.html#terms";
+      termsLink.textContent = "Terms of Service";
+      var privacyLink = document.createElement("a");
+      privacyLink.href = "legal.html#privacy";
+      privacyLink.textContent = "Privacy Notice";
+      authTermsNote.append(termsLink, " and ", privacyLink, ".");
+      authSubmit.after(authTermsNote);
+    }
+    if (authTermsNote) authTermsNote.hidden = !visible;
+  }
+
   function updateMode() {
+    setTermsNoteVisible(isRegisterMode);
     if (isRegisterMode) {
       authTitle.textContent = "Register";
       authDescription.textContent = referralInvite
@@ -4184,7 +4206,7 @@
 
   if (clanPanelButton) {
     clanPanelButton.addEventListener("click", function () {
-      window.location.href = "clan%20panel.html";
+      window.location.href = "clanpanel.html";
     });
   }
 
@@ -4617,6 +4639,13 @@
   if (clanManagementOpen) {
     clanManagementOpen.addEventListener("click", function () {
       openClanManagementModal();
+    });
+  }
+
+  var clanWarsOpen = document.getElementById("clan-wars-open");
+  if (clanWarsOpen) {
+    clanWarsOpen.addEventListener("click", function () {
+      window.location.href = "clanwars.html";
     });
   }
 

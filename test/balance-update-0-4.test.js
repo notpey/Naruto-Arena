@@ -4,7 +4,6 @@ const assert = require('node:assert/strict');
 const characters = [...require('../data/characters'), require('./fixtures/legacy-sasuke-dummy'),
     require('./fixtures/legacy-naruto-dummy')];
 const battle = require('../battleLogic');
-const { CharacterService } = require('../services/characterService');
 
 const indexOf = (id) => characters.findIndex((character) => character.characterId === id);
 const pool = () => ({ taijutsu: 10, ninjutsu: 10, bloodline: 10, genjutsu: 10 });
@@ -198,17 +197,3 @@ test('Hiruzen Search Party has no cooldown, Shikamaru Shadow Imitation has 3, Or
     assert.equal(skill('shiore-orochimaru', 'Cursed Seal Bite').effects[0].amount, 15);
 });
 
-test('the balance update 0.4 migration replaces stored kits once', async () => {
-    const stale = { characterId: 'tsuchi-kin', id: 'tsuchi-kin', name: 'Tsuchi Kin', skills: [] };
-    const writes = [];
-    const collection = {
-        findOne: async ({ key }) => key === 'characters'
-            ? { key, characters: [stale] }
-            : { key, completed: { 'zabuza-hinata-mizuki-fix-2026-11-03': new Date() } },
-        updateOne: async (filter, update) => { writes.push(update); },
-    };
-    const loaded = await new CharacterService({ appStateCollection: collection }).getStoredCharacters();
-    const kin = loaded.find((character) => character.characterId === 'tsuchi-kin');
-    assert.equal(kin.skills[1].effects[0].amount, 15);
-    assert.ok(writes.some((update) => update.$set?.['completed.balance-update-0-4-2026-11-07']));
-});

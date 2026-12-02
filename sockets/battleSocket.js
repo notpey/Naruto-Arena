@@ -4,6 +4,7 @@ module.exports = function(context) {
         parseCookieHeader,
         SESSION_COOKIE_NAME,
         getSessionUserFromToken,
+        isAllowedWebSocketOrigin = () => true,
         getMatchRoom,
         wsConnections,
         removeSocketFromRoom,
@@ -19,8 +20,13 @@ module.exports = function(context) {
     const attachWebSocketSupport = (server) => {
         if (!server || typeof server.on !== 'function') return;
         server.on('upgrade', async (req, socket, head) => {
-            console.log('UPGRADE REQUEST RECEIVED:', req.url);
             try {
+                // Refuse sockets opened by other websites (cross-site WebSocket hijacking).
+                if (!isAllowedWebSocketOrigin(req.headers.origin, req.headers.host)) {
+                    socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+                    socket.destroy();
+                    return;
+                }
                 const requestUrl = new URL(req.url || '', `http://${req.headers.host || 'localhost'}`);
                 if (requestUrl.pathname !== '/ws') {
                     socket.destroy();

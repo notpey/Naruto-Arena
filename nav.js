@@ -101,8 +101,15 @@
               '<a href="leaderboards.html">Ladder &amp; Ranks</a>' +
               '<a href="clanprofile.html">Clans</a>' +
               '<a href="index.html">News</a>' +
+              '<a href="https://discord.gg/D7GyJVfHPM" target="_blank" rel="noopener">Discord</a>' +
+              '<a href="https://www.patreon.com/cw/narenalive" target="_blank" rel="noopener">Patreon</a>' +
             '</nav>' +
-            '<p class="ca-site-footer-copy">Naruto-Arena 2026. &nbsp; All Rights Reserved.</p>' +
+            '<nav class="ca-site-footer-legal" aria-label="Legal">' +
+              '<a href="legal.html#privacy">Privacy Notice</a>' +
+              '<a href="legal.html#terms">Terms of Service</a>' +
+              '<a href="legal.html#copyright">Copyright</a>' +
+            '</nav>' +
+            '<p class="ca-site-footer-copy">&copy; 2026 Naruto-Arena, a fan-made game. Naruto &copy; Masashi Kishimoto / Shueisha. Not affiliated with or endorsed by the rights holders.</p>' +
           '</div>';
         if (oldFooter && oldFooter.parentNode) {
           oldFooter.parentNode.replaceChild(footerEl, oldFooter);

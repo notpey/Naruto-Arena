@@ -1,4 +1,10 @@
 document.addEventListener('DOMContentLoaded', function () {
+    const orientationOverlay = document.getElementById('mobile-orientation-overlay');
+    const playAnyway = orientationOverlay && orientationOverlay.querySelector('.mobile-dismiss-btn');
+    if (playAnyway) playAnyway.addEventListener('click', function () {
+        orientationOverlay.classList.add('dismissed');
+        orientationOverlay.style.display = 'none';
+    });
     const stage = document.querySelector('.background, .backgroundingame');
     if (!stage) return;
     const stageScroll = document.createElement('div');

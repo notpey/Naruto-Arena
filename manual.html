@@ -58,6 +58,29 @@
     .mn-faq { display: grid; gap: 14px; margin-top: 8px; }
     .mn-faq dt { font-size: 14px; font-weight: 800; color: var(--ca-ink); margin-bottom: 4px; }
     .mn-faq dd { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ca-ink-soft); }
+    .mn-faq { margin-bottom: 14px; }
+    .mn-sheet a:not(.mn-cta) { color: var(--ca-violet); text-decoration: underline; text-underline-offset: 2px; }
+    .mn-sheet em { font-style: normal; font-weight: 700; color: var(--ca-ink); }
+
+    /* chapter list */
+    .mn-toc { margin: 0 0 26px; padding: 18px 22px; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; background: rgba(255,255,255,0.03); }
+    .mn-toc ol { margin: 0; padding: 0; list-style: none; counter-reset: ch; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 20px; }
+    .mn-toc li { counter-increment: ch; font-size: 13px; font-weight: 700; }
+    .mn-toc li::before { content: counter(ch, decimal-leading-zero); margin-right: 10px; color: var(--ca-orange); font-size: 11px; letter-spacing: 0.08em; }
+    .mn-toc a { color: var(--ca-bone); }
+    .mn-toc a:hover, .mn-toc a:focus-visible { color: var(--ca-orange); }
+
+    /* chakra key */
+    .mn-chakra { margin: 0 0 16px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; }
+    .mn-chakra li { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ca-ink-soft); }
+    .mn-chakra strong { color: var(--ca-ink); }
+    .mn-chip { width: 12px; height: 12px; border-radius: 2px; border: 1px solid rgba(0,0,0,0.35); }
+    .mn-chip--tai { background: #2ecc71; }
+    .mn-chip--blood { background: #e74c3c; }
+    .mn-chip--nin { background: #3498db; }
+    .mn-chip--gen { background: #ecf0f1; }
+    .mn-chip--random { background: #555; }
+    @media (max-width: 640px) { .mn-sheet { padding: 24px 20px 26px; } }
 
     /* footer */
     .mn-footer { background: #0a0a0a; border-top: 1px solid rgba(255,255,255,0.05); padding: 40px 24px 30px; text-align: center; }
@@ -197,42 +220,161 @@
     <div class="mn-bigtitle-wrap"><h1 class="mn-bigtitle">GAME MANUAL</h1></div>
     <p class="mn-subtitle">/ Everything you need before you step into the arena</p>
 
+    <nav class="mn-toc" aria-label="Manual chapters">
+      <ol>
+        <li><a href="#basics">The Basics</a></li>
+        <li><a href="#chakra">Chakra</a></li>
+        <li><a href="#characters-and-skills">Characters &amp; Skills</a></li>
+        <li><a href="#effects">Effects in Battle</a></li>
+        <li><a href="#match-types">Match Types</a></li>
+        <li><a href="#ninja-ladder">The Ninja Ladder</a></li>
+        <li><a href="#missions">Missions &amp; Unlocking</a></li>
+        <li><a href="#clans">Clans &amp; Clan Wars</a></li>
+        <li><a href="#tower">The Tower</a></li>
+        <li><a href="#rewards">Ryo, Blood &amp; Rewards</a></li>
+      </ol>
+    </nav>
 
     <section class="mn-sheet" id="basics" aria-labelledby="basics-h">
       <div class="mn-kicker">/ Chapter 01</div>
       <h2 id="basics-h">The Basics</h2>
-      <p>Before you start playing, it is important to understand the basics of the game. Naruto-Arena is a turn-based strategy battle: you bring a team of <strong>three characters</strong> into the arena and outwit your opponent by spending chakra on the right skills at the right time.</p>
+      <p>Naruto-Arena is a turn-based strategy game. You bring a team of <strong>three characters</strong> into the arena and outplay your opponent by spending chakra on the right skills at the right time.</p>
       <ul class="mn-list">
-        <li><strong>Turns.</strong> Players alternate turns. On your turn you choose which skills to use, assign their chakra cost, then end your turn to resolve them.</li>
-        <li><strong>Chakra.</strong> Each turn you gain chakra of different natures (Taijutsu, Ninjutsu, Genjutsu, Bloodline). Skills require specific chakra to activate, so managing your reserves is half the battle.</li>
-        <li><strong>Characters.</strong> Your three shinobi each bring a unique kit. Team composition and synergy decide how a match flows.</li>
-        <li><strong>Skills.</strong> Every skill lists its chakra cost, classes (Physical, Instant, Melee, and so on) and effect. Reading a skill's details — shown on every character page — is the core of building a winning plan.</li>
-        <li><strong>Cooldowns.</strong> Powerful skills go on cooldown after use and cannot be reused until it expires, so timing matters.</li>
-        <li><strong>Targeting.</strong> Skills target a single enemy, all enemies, an ally, or yourself. Choosing the right target wins fights.</li>
-        <li><strong>Winning a match.</strong> Reduce all three of your opponent's characters to zero health to claim victory.</li>
+        <li><strong>Build a team.</strong> In the game menu, pick three different characters. Saved teams are ready the next time you play.</li>
+        <li><strong>Take turns.</strong> Players alternate turns. On your turn, choose skills for your characters and their targets, then press <em>End Turn</em>. Each character can use one skill per turn.</li>
+        <li><strong>Watch the clock.</strong> A turn lasts <strong>60 seconds</strong>. When time runs out, your turn ends with whatever you have queued. A few skills add or take away turn time.</li>
+        <li><strong>Skills resolve in order.</strong> Queued skills take effect when you end your turn, in the order you queued them. You can cancel or reorder them before ending your turn.</li>
+        <li><strong>Health.</strong> Characters usually start with 100 health. A character at 0 health is defeated and can no longer act.</li>
+        <li><strong>Winning.</strong> Defeat all three of your opponent's characters. You can also surrender from the battle screen, which counts as a loss.</li>
       </ul>
+      <p>Every skill's description says exactly what it does. When this manual and a skill's text differ, the skill's text is correct.</p>
       <a class="mn-cta" href="selection.html">Start Playing ›</a>
     </section>
 
-    <section class="mn-sheet" id="characters-and-skills" aria-labelledby="cs-h">
+    <section class="mn-sheet" id="chakra" aria-labelledby="chakra-h">
       <div class="mn-kicker">/ Chapter 02</div>
+      <h2 id="chakra-h">Chakra</h2>
+      <p>Skills cost chakra. There are four kinds, and a fifth cost symbol that accepts any of them:</p>
+      <ul class="mn-chakra">
+        <li><span class="mn-chip mn-chip--tai" aria-hidden="true"></span><strong>Taijutsu</strong></li>
+        <li><span class="mn-chip mn-chip--blood" aria-hidden="true"></span><strong>Bloodline</strong></li>
+        <li><span class="mn-chip mn-chip--nin" aria-hidden="true"></span><strong>Ninjutsu</strong></li>
+        <li><span class="mn-chip mn-chip--gen" aria-hidden="true"></span><strong>Genjutsu</strong></li>
+        <li><span class="mn-chip mn-chip--random" aria-hidden="true"></span><strong>Random</strong> &mdash; paid with any kind</li>
+      </ul>
+      <ul class="mn-list">
+        <li><strong>Gaining chakra.</strong> Each turn you receive one chakra of a random kind for every living character on your team. Losing characters means less chakra.</li>
+        <li><strong>Going first.</strong> The player who moves first starts the match with just one chakra, so going first is not a free advantage.</li>
+        <li><strong>Paying random costs.</strong> When you end your turn with skills that cost random chakra, you choose which of your chakra pays for them.</li>
+        <li><strong>Exchanging.</strong> If you are short of one kind, you can trade <strong>5 chakra of any kinds for 1 chakra of the kind you choose</strong> during your turn.</li>
+        <li><strong>Saving.</strong> Unspent chakra carries over to your next turn. Some skills drain or steal chakra from the enemy, or give extra chakra.</li>
+      </ul>
+    </section>
+
+    <section class="mn-sheet" id="characters-and-skills" aria-labelledby="cs-h">
+      <div class="mn-kicker">/ Chapter 03</div>
       <h2 id="cs-h">Characters &amp; Skills</h2>
-      <p>Naruto-Arena focuses on characters and skills. This section gives an overview of all characters available in the game and how their skills are presented — each character's chakra costs, cooldowns, and classes.</p>
-      <p>The full, browsable roster lives on its own page, where you can open any shinobi to study their complete skill set before you queue up.</p>
+      <p>Each character has their own skills, usually four, and some also have a <strong>passive</strong> that works on its own, such as a quest that awakens a stronger form. A skill shows its chakra cost, its cooldown and its classes.</p>
+      <ul class="mn-list">
+        <li><strong>Cooldown.</strong> After use, a skill can't be used again for that many turns. A cooldown of 0 means it can be used every turn.</li>
+        <li><strong>Targets.</strong> A skill may target one enemy, all enemies, one ally, yourself, or other combinations. The game highlights only the characters a skill can be used on right now.</li>
+      </ul>
+      <p>Classes describe what kind of skill it is. Other effects check them: a stun on Physical skills only stops Physical skills, for example.</p>
+      <dl class="mn-faq">
+        <div><dt>Physical / Chakra</dt><dd>What kind of attack the skill is. Stuns, invulnerability and damage reduction can be limited to one kind.</dd></div>
+        <div><dt>Affliction</dt><dd>Affliction damage gets past defenses that stop ordinary damage. The skill's description says which.</dd></div>
+        <div><dt>Piercing</dt><dd>Piercing damage ignores damage reduction.</dd></div>
+        <div><dt>Instant</dt><dd>Takes effect once, right when it resolves.</dd></div>
+        <div><dt>Action / Control</dt><dd>Lasts over several turns. These ongoing effects follow rules described on the skill.</dd></div>
+        <div><dt>Strategic</dt><dd>A helpful, defensive or setup skill rather than a direct attack.</dd></div>
+        <div><dt>Unique</dt><dd>Can't be copied by skills that copy an enemy's skill.</dd></div>
+      </dl>
       <a class="mn-cta" href="charactersandskills.html">Browse all characters &amp; skills ›</a>
     </section>
 
-    <section class="mn-sheet" id="ninja-ladder" aria-labelledby="nl-h">
-      <div class="mn-kicker">/ Chapter 03</div>
-      <h2 id="nl-h">The Ninja Ladder</h2>
-      <p>This section explains the ladder system for players who want to compete globally. When you play <strong>ladder games</strong>, your results are tracked on the international Ninja Ladder — an ongoing ranking that represents your individual skill against every other player.</p>
+    <section class="mn-sheet" id="effects" aria-labelledby="effects-h">
+      <div class="mn-kicker">/ Chapter 04</div>
+      <h2 id="effects-h">Effects in Battle</h2>
+      <p>Skills often leave effects on characters. Hover over the small icons under a character to read every effect on them and how many turns it lasts.</p>
+      <dl class="mn-faq">
+        <div><dt>Stun</dt><dd>The character can't use skills, or can't use skills of the stunned classes, while it lasts.</dd></div>
+        <div><dt>Invulnerable</dt><dd>Enemy skills can't target the character. Some invulnerability only covers certain classes, and a few skills ignore it.</dd></div>
+        <div><dt>Damage reduction</dt><dd>Incoming damage is lowered by a set amount or a percentage. Piercing damage ignores it.</dd></div>
+        <div><dt>Destructible defense</dt><dd>A shield that absorbs damage before health does, until it breaks.</dd></div>
+        <div><dt>Counter &amp; reflect</dt><dd>A counter stops an enemy skill used on that character; a reflect sends it back. Many are hidden until they trigger.</dd></div>
+        <div><dt>Damage over time &amp; healing</dt><dd>Some effects deal damage or heal at the end of each turn while they last.</dd></div>
+        <div><dt>Removal</dt><dd>Some skills remove harmful effects from allies, or helpful effects from enemies. Effects marked as permanent can't be removed.</dd></div>
+      </dl>
+    </section>
+
+    <section class="mn-sheet" id="match-types" aria-labelledby="mt-h">
+      <div class="mn-kicker">/ Chapter 05</div>
+      <h2 id="mt-h">Match Types</h2>
       <ul class="mn-list">
-        <li><strong>Ladder games.</strong> Ranked matches that count toward your ladder standing. Wins raise your rank; losses lower it.</li>
-        <li><strong>Rankings.</strong> Players are ordered by performance, so climbing the ladder is a direct measure of skill.</li>
-        <li><strong>Progression.</strong> Levels, win streaks and fame accumulate as you play, unlocking new milestones along the way.</li>
-        <li><strong>Competitive play.</strong> Clans compete on their own ladder, and each season culminates in the Road to Hokage and the Hall of Fame.</li>
+        <li><strong>Ranked Match.</strong> Counts on the Ninja Ladder: you gain or lose ladder standing and earn experience, Ryo and mission progress.</li>
+        <li><strong>Quick Match.</strong> A casual game against another player. It pays some Ryo and counts for missions and quests, but leaves your ladder record alone.</li>
+        <li><strong>Private Match.</strong> Challenge a player you choose by name.</li>
+        <li><strong>The Tower.</strong> A solo mode with its own rules. See <a href="#tower">Chapter 09</a>.</li>
+      </ul>
+      <p>If you get disconnected, open the game again: you can resume a match that's still running.</p>
+    </section>
+
+    <section class="mn-sheet" id="ninja-ladder" aria-labelledby="nl-h">
+      <div class="mn-kicker">/ Chapter 06</div>
+      <h2 id="nl-h">The Ninja Ladder</h2>
+      <p>Ranked results go on the Ninja Ladder, an ongoing ranking of every player.</p>
+      <ul class="mn-list">
+        <li><strong>Experience &amp; levels.</strong> Ranked wins earn experience. Beating higher-level opponents earns more. Levels run from 1 to 80.</li>
+        <li><strong>Ranks.</strong> Your level sets your rank, starting at Academy Student and climbing through Genin, Chuunin, Jounin and beyond. Your rank hat shows on your profile and in battle.</li>
+        <li><strong>Streaks.</strong> Your win/loss record and current streak show next to your name.</li>
+        <li><strong>Ladders.</strong> Besides the Ninja Ladder, the Road to Hokage, the Hall of Fame and the Clan Ladder track the top players and clans.</li>
       </ul>
       <a class="mn-cta" href="leaderboards.html#ninja-ladder">View the live ladders ›</a>
+    </section>
+
+    <section class="mn-sheet" id="missions" aria-labelledby="ms-h">
+      <div class="mn-kicker">/ Chapter 07</div>
+      <h2 id="ms-h">Missions &amp; Unlocking</h2>
+      <p>You start with a set of characters. Most others are unlocked by completing their <strong>mission</strong>.</p>
+      <ul class="mn-list">
+        <li><strong>Ranks.</strong> Missions come in D &amp; C, B, A and S ranks. Higher ranks need a higher level to start.</li>
+        <li><strong>Goals.</strong> A mission asks for things like wins with certain characters, or wins in a row. Its page lists each goal and your progress.</li>
+        <li><strong>Buying instead.</strong> If you'd rather not play a mission, you can buy its character with Ryo. Higher-rank characters cost more.</li>
+      </ul>
+      <a class="mn-cta" href="missions.html">See all missions ›</a>
+    </section>
+
+    <section class="mn-sheet" id="clans" aria-labelledby="cl-h">
+      <div class="mn-kicker">/ Chapter 08</div>
+      <h2 id="cl-h">Clans &amp; Clan Wars</h2>
+      <ul class="mn-list">
+        <li><strong>Clans.</strong> Create a clan or accept an invitation from the Clan Panel in your account menu. Clan leaders invite members, create ranks for them and set the clan avatar.</li>
+        <li><strong>Clan Ladder.</strong> Your clan climbs its own ladder as its members play.</li>
+        <li><strong>Clan Wars.</strong> A clan leader can declare war on another clan. Members then challenge enemy members for clan experience and Ryo.</li>
+      </ul>
+    </section>
+
+    <section class="mn-sheet" id="tower" aria-labelledby="tw-h">
+      <div class="mn-kicker">/ Chapter 09</div>
+      <h2 id="tw-h">The Tower</h2>
+      <p>The Tower is a solo mode to play between ranked matches, or when nobody is online. It uses the same battle rules, but nothing in it touches your ladder record, missions or win rate.</p>
+      <ul class="mn-list">
+        <li><strong>Runs and Acts.</strong> A run climbs floor by floor through an Act. Each floor offers a choice of nodes: battles, elites, a boss, the ramen stand, a merchant, or a recruit.</li>
+        <li><strong>Your team carries over.</strong> Damage and wounds stay with your characters between floors. Rest at the ramen stand to recover.</li>
+        <li><strong>Forbidden Scrolls.</strong> Rewards in Genin, Jōnin and Kage tiers that change how your team plays for the rest of the run.</li>
+      </ul>
+    </section>
+
+    <section class="mn-sheet" id="rewards" aria-labelledby="rw-h">
+      <div class="mn-kicker">/ Chapter 10</div>
+      <h2 id="rw-h">Ryo, Blood &amp; Rewards</h2>
+      <ul class="mn-list">
+        <li><strong>Ryo</strong> is earned from battles, quests, achievements, daily login rewards and the daily spin. Spend it on characters and items in the store.</li>
+        <li><strong>Quests</strong> reset daily and weekly. <strong>Achievements</strong> are one-time goals. Both are claimed from the game menu.</li>
+        <li><strong>Blood</strong> buys character skins and a few characters in the Black Market. It comes with Patreon support and from Refer-a-Friend.</li>
+        <li><strong>Refer-a-Friend.</strong> Share your invite link from the account menu. When your friend finishes their first 10 ladder or quick battles, you each get Blood.</li>
+      </ul>
+      <p>Questions? Ask on <a href="https://discord.gg/D7GyJVfHPM" target="_blank" rel="noopener">our Discord</a>.</p>
     </section>
   </main>
 
@@ -240,53 +382,22 @@
   <footer class="mn-footer">
     <div class="mn-footer-social">
       <span class="mn-footer-icon" aria-hidden="true">NA</span>
-      <a class="mn-footer-icon" href="#" aria-label="Join our Discord">D</a>
+      <a class="mn-footer-icon" href="https://discord.gg/D7GyJVfHPM" target="_blank" rel="noopener" aria-label="Join our Discord">D</a>
+      <a class="mn-footer-icon" href="https://www.patreon.com/cw/narenalive" target="_blank" rel="noopener" aria-label="Support us on Patreon">P</a>
     </div>
     <nav class="mn-footer-links" aria-label="Legal">
-      <a href="#">Privacy Notice<sup>05</sup></a>
-      <a href="#">Terms of Service<sup>06</sup></a>
-      <a href="#">Copyright<sup>06</sup></a>
+      <a href="legal.html#privacy">Privacy Notice</a>
+      <a href="legal.html#terms">Terms of Service</a>
+      <a href="legal.html#copyright">Copyright</a>
     </nav>
-    <p class="mn-footer-copy">Naruto-Arena 2026. &nbsp; All Rights Reserved.</p>
+    <p class="mn-footer-copy">&copy; 2026 Naruto-Arena, a fan-made game. Naruto &copy; Masashi Kishimoto / Shueisha. Not affiliated with or endorsed by the rights holders.</p>
   </footer>
 
-  <script src="./index.js" defer></script>
+  <script src="./site.js" defer></script>
   <script src="./nav.js" defer></script>
 
   <!-- Naruto-Arena nav account sync + dropdown toggle -->
-  <script>
-    (function () {
-      var trigger = document.getElementById('ca-account-trigger');
-      var menu = document.getElementById('ca-account-menu');
-      var navGuest = document.getElementById('ca-nav-guest');
-      var navUser = document.getElementById('ca-nav-user');
-      var navUsername = document.getElementById('ca-nav-username');
-      var accountPanel = document.getElementById('account-panel');
-      var accountUsername = document.getElementById('account-username');
-      function syncNav() {
-        var loggedIn = accountPanel && !accountPanel.hidden;
-        if (navGuest) navGuest.hidden = loggedIn;
-        if (navUser) navUser.hidden = !loggedIn;
-        if (loggedIn && navUsername && accountUsername) {
-          navUsername.textContent = accountUsername.textContent || '';
-        }
-      }
-      if (accountPanel) {
-        new MutationObserver(syncNav).observe(accountPanel, { attributes: true, attributeFilter: ['hidden', 'style'] });
-      }
-      syncNav();
-      function closeMenu() { if (menu) { menu.hidden = true; } if (trigger) trigger.setAttribute('aria-expanded', 'false'); }
-      function openMenu() { if (menu) { menu.hidden = false; } if (trigger) trigger.setAttribute('aria-expanded', 'true'); }
-      if (trigger && menu) {
-        trigger.addEventListener('click', function (e) { e.stopPropagation(); if (menu.hidden) openMenu(); else closeMenu(); });
-        menu.addEventListener('click', function (e) { if (e.target.closest('.account-action')) closeMenu(); });
-        document.addEventListener('click', function (e) {
-          if (!menu.hidden && !menu.contains(e.target) && !trigger.contains(e.target)) closeMenu();
-        });
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
-      }
-    })();
-  </script>
+  <script src="nav-account.js"></script>
 
 </body>
 </html>

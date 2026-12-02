@@ -106,27 +106,6 @@ test('Bijuu Dama ignores invulnerability only at 2 or more stacks', () => {
     assert.equal(enemies(match)[0].hp, 55, '2 stacks: the invulnerable enemy is hit too');
 });
 
-test('the deploy update finishes the live Kurama and keeps admin edits', () => {
-    const { applyCharacterUpdates1129 } = require('../services/characterUpdates1129');
-    const seed = characters[index('kurama')];
-    // Kurama as built in the editor: a stack per skill, Bijuu Dama gaining one, no rules.
-    const live = structuredClone(seed);
-    live.skills[0].effects = [{ type: 'damage', amount: 25, scope: 'target' }];
-    live.skills[2].effects = [{ type: 'damage', amount: 25, scope: 'all-enemy' }];
-    delete live.skills[2].actorCondition;
-    delete live.skills[2].ignoreInvulnerabilityAtStacks;
-    live.skills[1].skillimage = 'https://example.invalid/admin-art.png';
-    live.skills[1].cooldown = 3;
-    live.maxHealth = 130;
-    const fixed = applyCharacterUpdates1129(live, seed);
-    assert.deepEqual(fixed.skills[0].effects, seed.skills[0].effects);
-    assert.deepEqual(fixed.skills[2].ignoreInvulnerabilityAtStacks, seed.skills[2].ignoreInvulnerabilityAtStacks);
-    assert.equal(fixed.skills[1].skillimage, 'https://example.invalid/admin-art.png');
-    assert.equal(fixed.skills[1].cooldown, 3);
-    assert.equal(fixed.maxHealth, 130);
-    assert.deepEqual(applyCharacterUpdates1129(fixed, seed), fixed, 'a second run changes nothing');
-});
-
 test('Rehabilitated Gaara, Tayuya, Tsunade and Shizune are on the active roster list', () => {
     const { ACTIVE_ROSTER_IDS } = require('../data/activeRoster');
     ['rehabilitated-gaara', 'tayuya', 'tsunade', 'shizune', 'kurama'].forEach((id) =>

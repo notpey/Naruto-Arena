@@ -46,6 +46,8 @@
 .recovery-status { min-height: 24px; overflow-wrap: anywhere; }
 .account-recovery-link { display: inline-block; padding: 12px 4px; color: inherit; font-size: 16px; }
 .login .account-recovery-link { position: absolute; bottom: 6px; left: 30%; color: #15110b; }
+.auth-terms-note { margin: 6px 0 0; font-size: 12px; line-height: 1.45; opacity: 0.85; }
+.auth-terms-note a { color: inherit; text-decoration: underline; }
 @media (max-width: 600px) {
     body:has(.login-form) { margin: 0; min-width: 0; }
     body:has(.login-form) .background { width: 100%; min-height: 100dvh; height: auto; background-size: cover; }

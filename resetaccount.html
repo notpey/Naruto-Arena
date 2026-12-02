@@ -877,44 +877,12 @@
 
 
   </div>
-  <script src="./index.js" defer></script>
+  <script src="./site.js" defer></script>
   <script src="./nav.js" defer></script>
 
   
   <!-- Shinobi-Arena nav account sync (injected): mirrors #account-panel into the nav + dropdown toggle -->
-  <script>
-    (function () {
-      var trigger = document.getElementById('ca-account-trigger');
-      var menu = document.getElementById('ca-account-menu');
-      var navGuest = document.getElementById('ca-nav-guest');
-      var navUser = document.getElementById('ca-nav-user');
-      var navUsername = document.getElementById('ca-nav-username');
-      var accountPanel = document.getElementById('account-panel');
-      var accountUsername = document.getElementById('account-username');
-      function syncNav() {
-        var loggedIn = accountPanel && !accountPanel.hidden;
-        if (navGuest) navGuest.hidden = loggedIn;
-        if (navUser) navUser.hidden = !loggedIn;
-        if (loggedIn && navUsername && accountUsername) {
-          navUsername.textContent = accountUsername.textContent || '';
-        }
-      }
-      if (accountPanel) {
-        new MutationObserver(syncNav).observe(accountPanel, { attributes: true, attributeFilter: ['hidden', 'style'] });
-      }
-      syncNav();
-      function closeMenu() { if (menu) { menu.hidden = true; } if (trigger) trigger.setAttribute('aria-expanded', 'false'); }
-      function openMenu() { if (menu) { menu.hidden = false; } if (trigger) trigger.setAttribute('aria-expanded', 'true'); }
-      if (trigger && menu) {
-        trigger.addEventListener('click', function (e) { e.stopPropagation(); if (menu.hidden) openMenu(); else closeMenu(); });
-        menu.addEventListener('click', function (e) { if (e.target.closest('.account-action')) closeMenu(); });
-        document.addEventListener('click', function (e) {
-          if (!menu.hidden && !menu.contains(e.target) && !trigger.contains(e.target)) closeMenu();
-        });
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
-      }
-    })();
-  </script>
+  <script src="nav-account.js"></script>
 
 </body>
 </html>

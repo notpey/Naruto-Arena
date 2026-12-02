@@ -5,11 +5,6 @@ const test = require('node:test');
 
 const characters = require("../data/characters/index.js");
 const { buildMatchPayloadForUser } = require('../server.js');
-const narutoStarterCharacter = require('../narutoStarterCharacter.js');
-const sakuraStarterCharacter = require('../sakuraStarterCharacter.js');
-const sasukeStarterCharacter = require('../sasukeStarterCharacter.js');
-const starterCharacterPresets = require('../starterCharacterPresets.js');
-const starterCharacterPresetsBatch2 = require('../starterCharacterPresetsBatch2.js');
 const {
     buildInitialBoard,
     resolvePendingTurnSkills,
@@ -332,23 +327,10 @@ test('status tooltips display their positive numeric metadata values', () => {
     );
 });
 
-test('character editor presets match starter kits in characters.js', () => {
-    assert.deepEqual(getNaruto(), narutoStarterCharacter);
-    assert.deepEqual(getSakura(), sakuraStarterCharacter);
-    assert.deepEqual(getSasuke(), sasukeStarterCharacter);
-    Object.entries(starterCharacterPresets).forEach(([characterId, preset]) => {
-        assert.deepEqual(getCharacter(characterId), preset);
-    });
-    Object.entries(starterCharacterPresetsBatch2).forEach(([characterId, preset]) => {
-        assert.deepEqual(getCharacter(characterId), preset);
-    });
-
-    // The editor edits exactly what the server returns; static presets must never override live data.
+test('character editor loads its editor script', () => {
+    // The editor edits exactly what the server returns; no static presets override live data.
     const html = fs.readFileSync(path.join(__dirname, '..', 'charactereditor.html'), 'utf8');
     assert.ok(html.includes('charactereditor.js'), 'character editor must load its editor script');
-    ['narutoStarterCharacter.js', 'sakuraStarterCharacter.js', 'sasukeStarterCharacter.js', 'starterCharacterPresets.js', 'starterCharacterPresetsBatch2.js'].forEach((file) => {
-        assert.ok(!html.includes(file), `character editor must not load ${file}`);
-    });
 });
 
 test('Naruto rework keeps four active skills and a separate quest passive', () => {

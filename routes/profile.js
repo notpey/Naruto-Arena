@@ -26,7 +26,8 @@ module.exports = function(context) {
         battleBotEnabled: Joi.boolean().required(),
     });
 
-    const backgroundUpdateSchema = Joi.object({
+    // The server passes its own schema (direct http/https links only); this fallback is for tests.
+    const backgroundUpdateSchema = context?.backgroundUpdateSchema || Joi.object({
         selectionUrl: Joi.string().trim().allow('').max(2048).default(''),
         ingameUrl: Joi.string().trim().allow('').max(2048).default(''),
     });

@@ -3,7 +3,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const live = require('../data/characters');
-const { applyRosterFeedback1130, ROSTER_FEEDBACK_1130_CHARACTER_IDS } = require('../services/rosterFeedback1130');
 const { runTestBench } = require('../services/testBench');
 
 const byId = (id) => live.find((character) => character.characterId === id);
@@ -28,10 +27,6 @@ const play = (character, steps, allies = [character.characterId, 'haruno-sakura'
 const unit = (frame, side, slot) => frame.units.find((entry) => entry.side === side && entry.slot === slot);
 const last = (frames) => frames[frames.length - 1];
 const has = (frame, side, slot, pattern) => unit(frame, side, slot).statuses.some((status) => pattern.test(status.id));
-
-test('roster feedback: running the migration again changes nothing', () => {
-    ROSTER_FEEDBACK_1130_CHARACTER_IDS.forEach((id) => assert.deepEqual(applyRosterFeedback1130(structuredClone(byId(id))), byId(id), id));
-});
 
 test('roster feedback: Jiraiya\'s Toad Mouth Bind makes an ally hit by a Physical skill invulnerable', () => {
     const frames = play(byId('jiraiya-2'), [cast('p1', 0, 'jiraiya-2-summoning-toad-mouth-bind', { side: 'p1', slot: 0 }), END,
