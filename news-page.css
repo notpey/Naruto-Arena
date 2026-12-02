@@ -26,16 +26,16 @@ body.news-page { margin: 0; background: #101620 !important; color: #eee9e3 !impo
 .news-archive-link[aria-current="true"] { box-shadow: inset 2px 0 #eaa052; }
 .news-archive-date { color: #b9afa5; font-size: 11px; }
 .news-archive-title { font-size: 14px; font-weight: 700; line-height: 1.35; }
-.news-reading-layout { min-width: 0; display: grid; grid-template-columns: minmax(0, 760px) minmax(130px, 180px); gap: clamp(25px, 2.5vw, 42px); align-items: start; }
+.news-reading-layout { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, 180px); gap: clamp(25px, 2.5vw, 42px); align-items: start; }
 .news-article { min-width: 0; }
 .news-article-back { display: none; margin-bottom: 20px; color: #e6a662; font-size: 13px; text-decoration: none; }
 .news-article-title { margin: 0 0 14px; color: #f5f0e9 !important; font-size: clamp(30px, 3.2vw, 46px); line-height: 1.12; letter-spacing: -.025em !important; text-shadow: none !important; overflow-wrap: anywhere; }
 .news-article-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 22px; margin: 0 0 28px; padding-bottom: 20px; border-bottom: 1px solid #45434b; color: #bdb4aa !important; font-size: 13px; }
 .news-article-date { color: #bdb4aa; font-size: 13px; font-variant-numeric: tabular-nums; }
 .news-article-body { color: #e4ddd5; font-size: 16px; line-height: 1.75; }
-.news-article-body > p { max-width: 72ch; margin: 0 0 22px; color: #e4ddd5 !important; font-weight: 400 !important; }
+.news-article-body > p { margin: 0 0 22px; color: #e4ddd5 !important; font-weight: 400 !important; }
 .news-article-body h2 { scroll-margin-top: 24px; margin: 48px 0 18px; padding-bottom: 9px; border-bottom: 1px solid #6d5644; color: #f1cf9e !important; font-size: 27px; line-height: 1.3; letter-spacing: -.015em !important; text-shadow: none !important; }
-.news-article-body ul { max-width: 72ch; display: grid; gap: 7px; margin: 0 0 24px; padding-left: 24px; }
+.news-article-body ul { display: grid; gap: 7px; margin: 0 0 24px; padding-left: 24px; }
 .news-article-body li::marker { color: #e6a662; }
 .news-article-body hr { height: 1px; margin: 34px 0; border: 0; background: #5b4a3c; }
 .news-article-body .news-changes-heading { margin-top: 52px; }

@@ -3956,7 +3956,8 @@ body:not(.selection-client-page):not(.ingame-client-page) {
   line-height: 1.65;
 }
 .news-post .news-article-list li::marker { color: #e2a867; }
-.news-post .mainsection-body { max-width: 78ch; font-size: 15px; line-height: 1.75; }
+/* The body fills the post, matching the title and author line above it. */
+.news-post .mainsection-body { max-width: none; font-size: 15px; line-height: 1.75; }
 .news-post .mainsection-body > p { margin-bottom: 18px; }
 .news-post .news-change-list { gap: 20px; }
 .news-post .news-change-group { grid-template-columns: 76px minmax(0, 1fr); gap: 16px; padding: 16px; }
