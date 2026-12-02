@@ -5,6 +5,7 @@ module.exports = function(context) {
     const router = express.Router();
     
     const {
+        referralService = null,
         loginLimiter,
         registerLimiter,
         loginSchema,
@@ -87,7 +88,7 @@ module.exports = function(context) {
                 return res.status(400).json({ error: 'Invalid registration details.' });
             }
     
-            const { username, password, confirmPassword, email } = value;
+            const { username, password, confirmPassword, email, referralCode } = value;
             if (password !== confirmPassword) {
                 return res.status(400).json({ error: 'Passwords do not match.' });
             }
@@ -105,6 +106,15 @@ module.exports = function(context) {
                 return res.status(409).json({ error: 'Email is already in use.' });
             }
     
+            // Refer-a-Friend: a bad or unknown code never blocks sign-up; it is just ignored.
+            let referral = null;
+            if (referralCode && referralService) {
+                referral = await referralService.resolveSignupReferral(referralCode).catch((error) => {
+                    console.error('Referral lookup at sign-up failed:', error.name);
+                    return null;
+                });
+            }
+
             const passwordHash = await bcrypt.hash(password, 10);
             const createdAt = new Date();
             const profile = buildDefaultUserProfile({ createdAt });
@@ -117,6 +127,7 @@ module.exports = function(context) {
                 createdAt,
                 savedTeamIndices: [],
                 profile,
+                ...(referral ? { referral } : {}),
             };
     
             const result = await usersCollection.insertOne(newUser);

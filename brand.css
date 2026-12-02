@@ -2188,6 +2188,26 @@ button {
   background: rgba(215, 149, 58, 0.09);
 }
 
+/* Refer-a-Friend: the one account link set in gold, so players find it
+   (in the nav dropdown and in the home page's account panel). */
+.account-action.is-referral,
+.ca-account-menu .account-action.is-referral {
+  color: var(--ca-gold);
+  font-weight: 800;
+}
+
+.account-action.is-referral svg,
+.ca-account-menu .account-action.is-referral svg {
+  opacity: 0.95;
+}
+
+.account-action.is-referral:hover,
+.account-action.is-referral.active,
+.ca-account-menu .account-action.is-referral:hover,
+.ca-account-menu .account-action.is-referral.active {
+  color: #f6d48a;
+}
+
 .ca-account-menu .ca-logout-action,
 .ca-account-menu #logout-button {
   margin-top: 6px;

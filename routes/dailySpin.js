@@ -1,19 +1,21 @@
 const express = require('express');
 const crypto = require('node:crypto');
 const { isOnSale } = require('../services/cosmeticsRules.js');
+const { isBlackMarketCharacter } = require('../services/blackMarketCharacters.js');
 
 // Wheel slices in display order, clockwise from the top. Weights are relative chances.
 // A prize slice the player can't use (they own everything in it) pays its fallback Ryo instead.
 const WHEEL = [
-    { id: 'ryo-50', kind: 'ryo', ryo: 50, weight: 20, label: '50 Ryo' },
-    { id: 'avatar', kind: 'avatars', weight: 16, label: 'Avatar', fallbackRyo: 100 },
-    { id: 'ryo-100', kind: 'ryo', ryo: 100, weight: 14, label: '100 Ryo' },
-    // Was a Title slice; titles are now given by admins, so it pays what it used to fall back to.
-    { id: 'ryo-150-bonus', kind: 'ryo', ryo: 150, weight: 12, label: '150 Ryo' },
-    { id: 'ryo-150', kind: 'ryo', ryo: 150, weight: 8, label: '150 Ryo' },
-    { id: 'border', kind: 'borders', weight: 10, label: 'Border', fallbackRyo: 200 },
-    { id: 'ryo-75', kind: 'ryo', ryo: 75, weight: 15, label: '75 Ryo' },
-    { id: 'character', kind: 'character', weight: 5, label: 'Character', fallbackRyo: 300 },
+    { id: 'ryo-1000', kind: 'ryo', ryo: 1000, weight: 25, label: '1,000 Ryo' },
+    { id: 'avatar', kind: 'avatars', weight: 15, label: 'Avatar', fallbackRyo: 3000 },
+    { id: 'ryo-3000', kind: 'ryo', ryo: 3000, weight: 20, label: '3,000 Ryo' },
+    // A title won here is shown under the player's name right away. Players with a title an
+    // admin gave them get the fallback instead, so a special title is never replaced.
+    { id: 'title', kind: 'titles', weight: 10, label: 'Title', fallbackRyo: 3000 },
+    { id: 'ryo-5000', kind: 'ryo', ryo: 5000, weight: 15, label: '5,000 Ryo' },
+    { id: 'character', kind: 'character', weight: 5, label: 'Character', fallbackRyo: 10000 },
+    { id: 'ryo-10000', kind: 'ryo', ryo: 10000, weight: 8, label: '10,000 Ryo' },
+    { id: 'ryo-25000', kind: 'ryo', ryo: 25000, weight: 2, label: '25,000 Ryo' },
 ];
 
 const todayKey = (now = new Date()) => now.toISOString().slice(0, 10);
@@ -49,17 +51,23 @@ module.exports = function(context) {
         const catalog = await loadCatalog();
         const inventory = profile.inventory || {};
         const pools = {};
-        ['avatars', 'borders'].forEach((category) => {
+        ['avatars', 'borders', 'titles'].forEach((category) => {
             const owned = new Set(Array.isArray(inventory[category]) ? inventory[category] : []);
             pools[category] = (Array.isArray(catalog[category]) ? catalog[category] : [])
                 .filter((item) => item && item.id && isOnSale(item) && !owned.has(item.id));
         });
+        // A shown title that isn't one of the wheel's titles was given by an admin: keep it.
+        const shownTitle = String(profile.equippedTitle || '').trim();
+        const wheelTitleNames = new Set((Array.isArray(catalog.titles) ? catalog.titles : []).map((item) => item?.name));
+        if (shownTitle && !wheelTitleNames.has(shownTitle)) pools.titles = [];
         const policies = await (characterRankAccess?.getPolicies?.() || Promise.resolve({}));
         const lockedCharacterIds = await getMissionLockedCharacterIds();
         const characters = characterService ? characterService.getCharacters() : [];
         pools.character = (Array.isArray(characters) ? characters : []).filter((character) => {
             const characterId = normalizeCharacterId(character?.characterId);
             if (!characterId || typeof getCharacterAvailability !== 'function') return false;
+            // Black Market characters are only sold for Blood.
+            if (isBlackMarketCharacter(characterId)) return false;
             const access = getCharacterAvailability({ policies, user, profile, characterId, lockedCharacterIds });
             return !access.hidden && !access.unlocked;
         });
@@ -143,6 +151,8 @@ module.exports = function(context) {
                     item: { id: item.id, name: item.name || item.id, category: slice.kind, rarity: item.rarity || 'common', imageUrl: item.imageUrl || '', description: item.description || '' },
                 };
                 update.$addToSet = { [`profile.inventory.${slice.kind}`]: item.id };
+                // Players can't choose their own title, so a won title is shown straight away.
+                if (slice.kind === 'titles') update.$set['profile.equippedTitle'] = item.name || item.id;
             }
 
             update.$set['profile.dailySpin.lastSpinDate'] = today;

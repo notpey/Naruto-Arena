@@ -194,7 +194,7 @@
             var row = el("li", "daily-spin-odd is-" + key);
             row.appendChild(el("span", "daily-spin-swatch"));
             var text = el("span", "daily-spin-odd-text");
-            text.appendChild(el("strong", "", key === "ryo" ? "Ryo (50–150)" : (key === "character" ? "Unowned character" : "Unowned " + PRIZE_LABELS[key].toLowerCase())));
+            text.appendChild(el("strong", "", key === "ryo" ? "Ryo (1,000–25,000)" : (key === "character" ? "Unowned character" : "Unowned " + PRIZE_LABELS[key].toLowerCase())));
             if (group.slice.exhausted) text.appendChild(el("small", "", "You own them all, so this pays " + formatNumber(group.slice.fallbackRyo) + " Ryo"));
             row.appendChild(text);
             row.appendChild(el("span", "daily-spin-odd-chance", group.chance + "%"));
@@ -251,6 +251,7 @@
             text.appendChild(el("span", "daily-spin-kicker", (reward.item.rarity ? capitalize(reward.item.rarity) + " " : "") + PRIZE_LABELS[reward.kind].toLowerCase()));
             text.appendChild(el("strong", "daily-spin-result-name", reward.item.name));
             if (reward.item.description) text.appendChild(el("p", "daily-spin-muted", reward.item.description));
+            if (reward.kind === "titles") text.appendChild(el("p", "daily-spin-muted", "Now shown under your name."));
         }
         card.appendChild(text);
         if (fresh) card.appendChild(resultActions(reward));
@@ -264,7 +265,7 @@
 
     function resultActions(reward) {
         var actions = el("div", "daily-spin-actions");
-        if (reward.kind === "avatars" || reward.kind === "borders" || reward.kind === "titles") {
+        if (reward.kind === "avatars" || reward.kind === "borders") {
             var equip = el("button", "store-button store-button-primary", "Equip now");
             equip.type = "button";
             equip.addEventListener("click", function () {

@@ -16,7 +16,7 @@
         avatars: ["avatar", "avatars"],
         borders: ["border", "borders"],
         titles: ["title", "titles"],
-        blackmarket: ["skin", "skins"]
+        blackmarket: ["item", "items"]
     };
     var EQUIP_TYPES = { avatars: "avatar", borders: "border" };
 
@@ -329,31 +329,61 @@
     function getCharacterItems() {
         if (!window.ArenaRoster) return null;
         return window.ArenaRoster.getCharacters().filter(function (character) {
-            return character && character.hidden !== true && (character.characterId || character.id);
-        }).map(function (character) {
-            var arc = window.ArenaRoster.getArc(character);
-            var price = Number(character.purchasePrice);
-            return {
-                key: character.characterId || character.id,
-                category: "characters",
-                name: character.name || "Unknown shinobi",
-                description: character.characterdeescription || character.description || "",
-                // The Ryo shop sells the character, so it shows the original art even under a skin.
-                imageUrl: character.baseFacePicture || character.facePicture || "",
-                price: Number.isFinite(price) ? Math.max(0, price) : 1000,
-                owned: character.unlocked !== false,
+            // Black Market characters are sold for Blood, so the Ryo shop leaves them out.
+            return character && character.hidden !== true && (character.characterId || character.id) &&
+                character.blackMarketPrice == null;
+        }).map(characterItem);
+    }
+
+    function characterItem(character) {
+        var arc = window.ArenaRoster.getArc(character);
+        var price = Number(character.purchasePrice);
+        return {
+            key: character.characterId || character.id,
+            category: "characters",
+            name: character.name || "Unknown shinobi",
+            description: character.characterdeescription || character.description || "",
+            // The Ryo shop sells the character, so it shows the original art even under a skin.
+            imageUrl: character.baseFacePicture || character.facePicture || "",
+            price: Number.isFinite(price) ? Math.max(0, price) : 1000,
+            owned: character.unlocked !== false,
+            equipped: false,
+            rarity: "",
+            arcLabel: arc ? arc.series + " / " + arc.label : "",
+            requiredMissionId: character.requiredMissionId || "",
+            skills: (window.ArenaSkillVisibility
+                ? window.ArenaSkillVisibility.previewSkills(character.skills)
+                : (Array.isArray(character.skills) ? character.skills : []).filter(function (skill) {
+                    return skill && !skill.omitFromSelectionViewer;
+                })).slice(0, 4).map(function (skill) {
+                    return skill && skill.baseSkillimage ? Object.assign({}, skill, { skillimage: skill.baseSkillimage }) : skill;
+                })
+        };
+    }
+
+    // A character sold in the Black Market, drawn like a Ryo shop character but paid in Blood.
+    function isCharacterItem(item) {
+        return item.category === "characters" || item.kind === "character";
+    }
+
+    function getMarketCharacterItems() {
+        return (Array.isArray(state.market.characters) ? state.market.characters : []).map(function (entry) {
+            var character = rosterCharacter(entry.characterId);
+            var base = character && window.ArenaRoster ? characterItem(character) : { skills: [], arcLabel: "", description: "", imageUrl: "" };
+            return Object.assign({}, base, {
+                key: "character:" + entry.characterId,
+                category: "blackmarket",
+                kind: "character",
+                characterId: entry.characterId,
+                characterName: entry.name || base.name || "",
+                name: entry.name || base.name || "Unknown shinobi",
+                description: base.description || entry.description || "",
+                imageUrl: base.imageUrl || entry.facePicture || "",
+                price: Math.max(0, Number(entry.price) || 0),
+                owned: Boolean(entry.owned) || Boolean(character && character.unlocked !== false),
                 equipped: false,
-                rarity: "",
-                arcLabel: arc ? arc.series + " / " + arc.label : "",
-                requiredMissionId: character.requiredMissionId || "",
-                skills: (window.ArenaSkillVisibility
-                    ? window.ArenaSkillVisibility.previewSkills(character.skills)
-                    : (Array.isArray(character.skills) ? character.skills : []).filter(function (skill) {
-                        return skill && !skill.omitFromSelectionViewer;
-                    })).slice(0, 4).map(function (skill) {
-                        return skill && skill.baseSkillimage ? Object.assign({}, skill, { skillimage: skill.baseSkillimage }) : skill;
-                    })
-            };
+                rarity: ""
+            });
         });
     }
 
@@ -373,6 +403,10 @@
 
     function getMarketItems() {
         if (!state.market) return null;
+        return getMarketCharacterItems().concat(getMarketSkinItems());
+    }
+
+    function getMarketSkinItems() {
         return (Array.isArray(state.market.skins) ? state.market.skins : []).map(function (skin) {
             var character = rosterCharacter(skin.characterId);
             return {
@@ -437,9 +471,9 @@
     function renderShopSummary() {
         if (!shopSummary) return;
         if (state.category === "blackmarket") {
-            var skins = getMarketItems() || [];
-            var ownedSkins = skins.filter(function (item) { return item.owned; }).length;
-            shopSummary.textContent = skins.length ? ownedSkins + " of " + skins.length + " skins collected" : "";
+            var marketItems = getMarketItems() || [];
+            var ownedMarket = marketItems.filter(function (item) { return item.owned; }).length;
+            shopSummary.textContent = marketItems.length ? ownedMarket + " of " + marketItems.length + " collected" : "";
             return;
         }
         var cosmetics = ["avatars", "borders"].reduce(function (all, category) {
@@ -457,7 +491,7 @@
     var shopIntro = shopPanel.querySelector(".selection-hub-env-header > div > p");
     var SHOP_HEADINGS = {
         shop: [shopTitle ? shopTitle.textContent : "", shopIntro ? shopIntro.textContent : ""],
-        market: ["The Black Market", "Rare character skins, paid for in Blood. New looks for battle, the same skills."]
+        market: ["The Black Market", "Rare characters and skins, paid for in Blood. Characters here are sold nowhere else."]
     };
 
     function renderBloodStrip() {
@@ -472,7 +506,13 @@
         if (!inMarket) return;
         bloodStrip.appendChild(el("span", "black-market-balance-label", "Your Blood"));
         bloodStrip.appendChild(coin(getBlood(), "is-large", "blood"));
-        bloodStrip.appendChild(el("span", "black-market-balance-note", "Skins change how a character looks in battle, never how they play."));
+        var note = el("span", "black-market-balance-note", "Earn Blood by inviting friends: ");
+        var invite = el("a", "black-market-balance-link", "Refer-a-Friend");
+        invite.href = "referafriend.html";
+        invite.target = "_blank";
+        invite.rel = "noopener";
+        note.appendChild(invite);
+        bloodStrip.appendChild(note);
     }
 
     function renderShop() {
@@ -551,7 +591,7 @@
         if (item.category === "titles") {
             art.classList.add("is-title");
             art.appendChild(el("span", "store-tile-title-text", item.name));
-        } else if (item.category === "blackmarket") {
+        } else if (item.category === "blackmarket" && item.kind !== "character") {
             art.classList.add("is-skin");
             var skinImg = el("img", "store-tile-img");
             skinImg.alt = "";
@@ -588,15 +628,17 @@
         tile.appendChild(buildTileArt(item));
         var body = el("span", "store-tile-body");
         if (item.category !== "titles") body.appendChild(el("span", "store-tile-name", item.name));
-        if (item.category === "blackmarket" && item.characterName) body.appendChild(el("span", "store-tile-sub", item.characterName));
+        if (item.category === "blackmarket" && item.characterName) {
+            body.appendChild(el("span", "store-tile-sub", item.kind === "character" ? "Character" : item.characterName));
+        }
         var foot = el("span", "store-tile-foot");
         if (item.equipped) foot.appendChild(el("span", "store-tile-state is-equipped", "Equipped"));
-        else if (item.owned) foot.appendChild(el("span", "store-tile-state", item.category === "characters" ? "Unlocked" : "Owned"));
+        else if (item.owned) foot.appendChild(el("span", "store-tile-state", isCharacterItem(item) ? "Unlocked" : "Owned"));
         else foot.appendChild(coin(item.price, "", currencyFor(item.category)));
         if (item.rarity) foot.appendChild(el("span", "store-rarity-dot", "")).setAttribute("title", capitalize(item.rarity));
         body.appendChild(foot);
         tile.appendChild(body);
-        tile.setAttribute("aria-label", item.name + (item.characterName ? " (" + item.characterName + ")" : "") +
+        tile.setAttribute("aria-label", item.name + (item.characterName && item.kind !== "character" ? " (" + item.characterName + ")" : "") +
             (item.equipped ? ", equipped" : item.owned ? ", owned" : ", " + formatNumber(item.price) + " " + currencyName(item.category)));
         return tile;
     }
@@ -749,26 +791,28 @@
             shopWorkspace.setAttribute("data-detail-open", "false");
         });
         shopDetail.appendChild(back);
-        shopDetail.appendChild(item.category === "characters" ? buildCharacterStage(item)
+        shopDetail.appendChild(isCharacterItem(item) ? buildCharacterStage(item)
             : item.category === "blackmarket" ? buildSkinStage(item) : buildCosmeticStage(item));
 
         var info = el("div", "store-detail-info");
         var kicker = item.category === "characters"
             ? (item.arcLabel || "Character")
+            : item.kind === "character"
+                ? "Character · Black Market only"
             : item.category === "blackmarket"
                 ? "Skin · " + (item.characterName || "Character")
                 : capitalize(item.rarity) + " " + CATEGORY_NOUNS[item.category][0];
         info.appendChild(el("span", "store-detail-kicker" + (item.rarity ? " rarity-" + item.rarity : ""), kicker));
         info.appendChild(el("h2", "store-detail-title", item.name));
         if (item.description) info.appendChild(el("p", "store-detail-desc", item.description));
-        if (item.category === "blackmarket") {
+        if (item.category === "blackmarket" && item.kind !== "character") {
             info.appendChild(el("p", "store-detail-hint", "Cosmetic only: " + (item.characterName || "the character") + " plays exactly the same. Your opponent sees the skin too."));
             if (!item.characterUnlocked) {
                 info.appendChild(el("p", "store-detail-hint", "You haven't unlocked " + (item.characterName || "this character") + " yet. The skin is yours to keep and shows once you play them."));
             }
             if (item.retired && item.owned) info.appendChild(el("p", "store-detail-hint", "No longer sold. You keep it forever."));
         }
-        if (item.category === "characters" && item.skills.length) {
+        if (isCharacterItem(item) && item.skills.length) {
             var skillPanel = el("div", "store-skill-panel");
             skillPanel.id = "store-skill-panel";
             skillPanel.setAttribute("aria-live", "polite");
@@ -785,7 +829,7 @@
         }
         shopDetail.appendChild(info);
         shopDetail.appendChild(buildPurchaseBox(item));
-        if (item.category === "characters") showStoreSkill(item);
+        if (isCharacterItem(item)) showStoreSkill(item);
     }
 
     function buildPurchaseBox(item) {
@@ -830,7 +874,7 @@
                     if (confirmButton) confirmButton.focus();
                 }));
             }
-        } else if (item.category === "characters") {
+        } else if (isCharacterItem(item)) {
             actions.appendChild(button("store-button store-button-primary", "Build a team", function () {
                 var playTab = document.querySelector('.selection-hub-tabs [data-hub-view="play"]');
                 if (playTab) playTab.click();
@@ -881,7 +925,16 @@
         state.busyKey = item.key;
         state.selected[item.category] = item.key;
         renderShop();
-        var request = item.category === "blackmarket"
+        var request = item.kind === "character"
+            ? postJson("/api/black-market/buy-character", { characterId: item.characterId }).then(function (data) {
+                state.market = data;
+                if (!Array.isArray(data.unlockedCharacterIds) || data.unlockedCharacterIds.indexOf(item.characterId) === -1) {
+                    throw new Error("Purchase went through, but the roster could not confirm it. Refresh the page.");
+                }
+                if (window.ArenaRoster) window.ArenaRoster.markUnlocked(item.characterId, getRyo());
+                return item.name + " joined your roster.";
+            })
+            : item.category === "blackmarket"
             ? postJson("/api/black-market/purchase", { skinId: item.key }).then(function (data) {
                 state.market = data;
                 return "Purchased " + item.name + ". Equip it to wear it in battle.";
@@ -1518,6 +1571,11 @@
         state.view = event.detail && event.detail.view;
         if (state.view === "shop") openShop();
         if (state.view === "profile") openProfile();
+    });
+
+    // Other hub screens can send the player to a Shop tab (the roster sends Black Market characters here).
+    document.addEventListener("arena:open-shop", function (event) {
+        goToShop(event.detail && event.detail.category);
     });
 
     document.addEventListener("arena:ryo-changed", function () {

@@ -26,6 +26,9 @@ const createSkinsService = require('./services/skinsService');
 const { createPresenceTracker } = require('./services/presence');
 const { createAdminStatistics } = require('./services/adminStatistics');
 const { skinView, applySkinToCharacter } = require('./services/skinRules');
+const { resolveMatchRyo, resolveEliteBounty, readMatchPerformance } = require('./services/matchRyo');
+const { BLACK_MARKET_CHARACTER_IDS, findBlackMarketCharacter } = require('./services/blackMarketCharacters');
+const { createReferralService } = require('./services/referrals');
 const { ACTIVE_ROSTER_IDS, isActiveCharacter } = require('./data/activeRoster');
 const { createRosterVersions, diffRosters } = require('./services/rosterVersions');
 const { createCharacterHistory } = require('./services/characterHistory');
@@ -310,6 +313,7 @@ const { NEW_MISSION_IDS_V6 } = DEFAULT_MISSION_CATALOG;
 
 let mongoClient;
 let usersCollection;
+const referralService = createReferralService({ getUsersCollection: () => usersCollection });
 let matchesCollection;
 let appStateCollection;
 const characterRankAccess = createCharacterRankAccessService({
@@ -455,10 +459,6 @@ const DEFAULT_CLAN_RANK_NAMES = {
 
 const LADDER_MAX_LEVEL = 80;
 const LADDER_MAX_EXPERIENCE_POINTS = 120000;
-const LADDER_WIN_RYO = 50;
-const LADDER_LOSS_RYO = 15;
-const QUICK_WIN_RYO = 25;
-const QUICK_LOSS_RYO = 8;
 const DEFAULT_LADDER_RANK_TIERS = [
     { minLevel: 76, rank: '#1 Shinobi', hatUrl: 'hats/hokage.png' },
     { minLevel: 71, rank: 'Sage of Six Paths', hatUrl: 'hats/hokage.png' },
@@ -648,15 +648,22 @@ const deriveLadderStateFromExperience = (experiencePoints) => {
     };
 };
 
-// Ladder EXP and ryo for one player's result. Elite encounters double a win's EXP and
-// ryo and make a loss free: no EXP, ryo, loss, or streak reset.
-const resolveLadderRewardsForResult = ({ elite = false, didWin, hasWinner, playerLevel, opponentLevel }) => {
-    if (!hasWinner) return { expChange: 0, ryoDelta: 0, recordsResult: false };
-    if (elite && !didWin) return { expChange: 0, ryoDelta: 0, recordsResult: false };
+// Ladder EXP and ryo for one player's result (ryo rules: services/matchRyo.js). Elite
+// encounters double a win's EXP and pay a bounty on top of double ryo. An elite loss costs
+// nothing (no EXP, loss, or streak reset) and still pays an ordinary loss's ryo.
+const resolveLadderRewardsForResult = ({
+    elite = false, eliteBounty = 0, didWin, hasWinner, playerLevel, opponentLevel,
+    turns = 0, knockouts = 0, flawless = false,
+}) => {
+    if (!hasWinner) return { expChange: 0, ryoDelta: 0, ryoParts: [], recordsResult: false };
+    const { ryo, parts } = resolveMatchRyo({
+        mode: 'ladder', didWin, hasWinner, opponentLevel, turns, knockouts, flawless,
+        elite: elite ? { bounty: eliteBounty } : null,
+    });
+    if (elite && !didWin) return { expChange: 0, ryoDelta: ryo, ryoParts: parts, recordsResult: false };
     const multiplier = elite ? ELITE_ENCOUNTER_REWARD_MULTIPLIER : 1;
     const expChange = resolveLadderExperienceDelta({ playerLevel, opponentLevel, didWin }) * multiplier;
-    const ryoDelta = (didWin ? LADDER_WIN_RYO : LADDER_LOSS_RYO) * multiplier;
-    return { expChange, ryoDelta, recordsResult: true };
+    return { expChange, ryoDelta: ryo, ryoParts: parts, recordsResult: true };
 };
 
 const resolveLadderExperienceDelta = ({ playerLevel, opponentLevel, didWin }) => {
@@ -1795,6 +1802,8 @@ const getMissionLockedCharacterIds = async () => {
         : await getStoredMissionCatalog();
     const locked = new Set((Array.isArray(catalog) ? catalog : [])
         .flatMap(getMissionRewardCharacterIds));
+    // Black Market characters stay locked until bought with Blood.
+    BLACK_MARKET_CHARACTER_IDS.forEach((id) => locked.add(id));
     // Also lock any character that has requiredMissionId set directly on the character
     (Array.isArray(charactersData) ? charactersData : []).forEach((character) => {
         if (character && typeof character.requiredMissionId === 'string' && character.requiredMissionId.trim()) {
@@ -2465,14 +2474,16 @@ const getPlayerDisplayName = (player) => {
     return isGameBotUsername(username) ? GAME_BOT_DISPLAY_NAME : username;
 };
 
-const recordRecentQuickGameForUsers = async ({ players, winnerUsername, endedAt }) => {
+// Records the game in each player's recent quick games and pays their Ryo.
+// Returns each player's result for the battle-end screen.
+const recordRecentQuickGameForUsers = async ({ match = null, players, winnerUsername, endedAt }) => {
     const usernames = Array.isArray(players)
         ? players
               .map((player) => (typeof player?.username === 'string' ? player.username : ''))
               .filter(Boolean)
         : [];
     if (usernames.length < 2) {
-        return;
+        return null;
     }
 
     const endedDate = endedAt instanceof Date ? endedAt : new Date(endedAt || Date.now());
@@ -2489,6 +2500,8 @@ const recordRecentQuickGameForUsers = async ({ players, winnerUsername, endedAt 
             }
         )
         .toArray();
+    const profilesByUsername = new Map(existingUsers.map((user) => [user.username, normalizeUserProfile(user)]));
+    const results = {};
 
     await Promise.all(
         existingUsers.map(async (user) => {
@@ -2499,11 +2512,22 @@ const recordRecentQuickGameForUsers = async ({ players, winnerUsername, endedAt 
             const winnerPlayer = (Array.isArray(players) ? players : []).find(
                 (player) => player?.username && player.username === winnerUsername
             );
-            const profile = normalizeUserProfile(user);
+            const profile = profilesByUsername.get(user.username) || normalizeUserProfile(user);
             const didWin = Boolean(winnerUsername) && winnerUsername === user.username;
-            profile.ryo =
-                Math.max(0, Number(profile.ryo) || 0) +
-                (didWin ? QUICK_WIN_RYO : winnerUsername ? QUICK_LOSS_RYO : 0);
+            const opponentLevel =
+                Number(profilesByUsername.get(opponentPlayer?.username)?.ladder?.level) ||
+                Number(opponentPlayer?.ladderLevel) ||
+                Number(profile.ladder?.level) ||
+                1;
+            const { ryo, parts } = resolveMatchRyo({
+                mode: 'quick',
+                didWin,
+                hasWinner: Boolean(winnerUsername),
+                opponentLevel,
+                ...readMatchPerformance(match, user.username),
+            });
+            profile.ryo = Math.max(0, Number(profile.ryo) || 0) + ryo;
+            results[user.username] = { didWin, ryoDelta: ryo, ryoParts: parts };
             profile.recentQuickGames = normalizeRecentQuickGames([
                 {
                     playedAt: endedDate,
@@ -2522,6 +2546,7 @@ const recordRecentQuickGameForUsers = async ({ players, winnerUsername, endedAt 
             );
         })
     );
+    return results;
 };
 
 const recordRecentPrivateGameForUsers = async ({ players, winnerUsername, endedAt }) => {
@@ -3248,6 +3273,24 @@ const recordQuestMatchResults = async (match, winnerUsername) => {
     }));
 };
 
+// Refer-a-Friend: each finished ladder or quick battle counts toward a referred player's payout.
+// A failure here must never stop the match from ending.
+const recordReferralBattles = async (match) => {
+    if (!['ladder', 'quick'].includes(match?.mode)) return;
+    await Promise.all((Array.isArray(match.players) ? match.players : []).map(async (player) => {
+        if (!player?.username || player.isBot || isGameBotUsername(player.username)) return;
+        try {
+            await referralService.recordBattle({
+                mode: match.mode,
+                username: player.username,
+                turns: readMatchPerformance(match, player.username).turns,
+            });
+        } catch (error) {
+            console.error('Referral battle count error:', error);
+        }
+    }));
+};
+
 const applyMatchCompletionRewards = async (match, winnerUsername, endedAt) => {
     if (!match || !Array.isArray(match.players) || match.players.length < 2) {
         return null;
@@ -3299,12 +3342,18 @@ const applyMatchCompletionRewards = async (match, winnerUsername, endedAt) => {
     }
 
     if (match.mode !== 'ladder') {
-        await recordRecentQuickGameForUsers({
+        const quickResults = await recordRecentQuickGameForUsers({
+            match,
             players: match.players || [],
             winnerUsername: winnerUsername || '',
             endedAt,
         });
-        return null;
+        await recordReferralBattles(match);
+        if (!quickResults) return null;
+        Object.keys(quickResults).forEach((username) => {
+            quickResults[username].missionResult = missionResults?.[username] || null;
+        });
+        return quickResults;
     }
 
     const usernames = match.players
@@ -3360,12 +3409,14 @@ const applyMatchCompletionRewards = async (match, winnerUsername, endedAt) => {
         }
 
         const didWin = Boolean(winnerUsername) && winnerUsername === username;
-        const { expChange, ryoDelta, recordsResult } = resolveLadderRewardsForResult({
+        const { expChange, ryoDelta, ryoParts, recordsResult } = resolveLadderRewardsForResult({
             elite: isEliteEncounterMatch(match),
+            eliteBounty: Number(match.eliteEncounter?.bounty) || 0,
             didWin,
             hasWinner: Boolean(winnerUsername),
             playerLevel: profile.ladder.level,
             opponentLevel: opponentProfile.ladder.level,
+            ...readMatchPerformance(match, username),
         });
         const previousExperiencePoints = profile.ladder.experiencePoints;
         const nextExperiencePoints = Math.min(
@@ -3436,6 +3487,7 @@ const applyMatchCompletionRewards = async (match, winnerUsername, endedAt) => {
             expDelta,
             clanExpDelta,
             ryoDelta,
+            ryoParts,
             missionResult: missionResults?.[username] || null,
             previousExperiencePoints,
             previousLevel: initialProfiles.get(username)?.ladder?.level || 1,
@@ -3457,6 +3509,7 @@ const applyMatchCompletionRewards = async (match, winnerUsername, endedAt) => {
             expDelta: prelim.expDelta,
             clanExpDelta: prelim.clanExpDelta || 0,
             ryoDelta: prelim.ryoDelta || 0,
+            ryoParts: prelim.ryoParts || [],
             missionResult: prelim.missionResult || null,
             previousExperiencePoints: prelim.previousExperiencePoints,
             currentExperiencePoints: finalProfile.ladder.experiencePoints,
@@ -3469,6 +3522,7 @@ const applyMatchCompletionRewards = async (match, winnerUsername, endedAt) => {
         };
     });
 
+    await recordReferralBattles(match);
     return results;
 };
 
@@ -3539,10 +3593,10 @@ const getMissionRankKey = (mission = {}) => {
 
 const getCharacterPriceForMissionRank = (rankKey = 'dc') => {
     const prices = {
-        dc: 500,
-        b: 1000,
-        a: 2500,
-        s: 5000,
+        dc: 5000,
+        b: 10000,
+        a: 25000,
+        s: 50000,
     };
     return prices[rankKey] || prices.dc;
 };
@@ -6728,6 +6782,7 @@ const buildBattleBotMatch = async ({ username, team, mode, playerProfile, elite 
                   eliteEncounter: {
                       bossName: botPlayer.displayName,
                       rewardMultiplier: ELITE_ENCOUNTER_REWARD_MULTIPLIER,
+                      bounty: resolveEliteBounty(botPlayer.ladderLevel),
                       hpCap: board[botPlayer.username]?.[0]?.hpCap || null,
                   },
               }
@@ -8317,6 +8372,8 @@ async function initDb() {
     await usersCollection.createIndex({ 'profile.ladder.ladderRank': 1 });
     await usersCollection.createIndex({ 'profile.ladder.wins': -1, 'profile.ladder.losses': 1 });
     await usersCollection.createIndex({ createdAt: -1 });
+    await usersCollection.createIndex({ referralCode: 1 }, { unique: true, partialFilterExpression: { referralCode: { $type: 'string' } } });
+    await usersCollection.createIndex({ 'referral.referrerId': 1 }, { partialFilterExpression: { 'referral.referrerId': { $exists: true } } });
     await matchesCollection.createIndex({ matchId: 1 }, { unique: true });
     await matchesCollection.createIndex({ status: 1, createdAt: -1 });
     await matchesCollection.createIndex({ mode: 1, status: 1, createdAt: -1 });
@@ -8349,6 +8406,7 @@ async function initDb() {
 
     // Initialize routers after DB is ready
     const authRouter = require('./routes/auth.js')({
+        referralService,
         loginLimiter,
         registerLimiter,
         loginSchema,
@@ -8847,12 +8905,19 @@ async function initDb() {
         skinsService,
         normalizeUserProfile,
         requireSession,
+        getCharacterAccess: async (user, profile, characterId) => getCharacterAvailability({
+            policies: await characterRankAccess.getPolicies(),
+            user, profile, characterId,
+            lockedCharacterIds: await getMissionLockedCharacterIds(),
+        }),
         getCharacter: (characterId) => {
             const character = findRosterCharacter(characterId);
             return character && !isRetiredCharacter(character) ? localizeArtwork(character) : null;
         },
     });
     app.use(blackMarketRouter);
+
+    app.use(require('./routes/referrals.js')({ referralService, requireSession, usersCollection }));
 
     const dailySpinRouter = require('./routes/dailySpin.js')({
         usersCollection,
@@ -8971,6 +9036,8 @@ const registerSchema = Joi.object({
     password: Joi.string().min(8).max(128).required(),
     confirmPassword: Joi.string().required(),
     email: Joi.string().trim().lowercase().email({ tlds: { allow: false } }).max(254).required(),
+    // Refer-a-Friend: the code from the invitation link, if the player arrived through one.
+    referralCode: Joi.string().trim().allow('').max(32).optional(),
 });
 
 const teamSchema = Joi.array()
@@ -10279,6 +10346,8 @@ app.get('/api/characters', async (req, res) => {
                     purchasePrice: requiredMissionId
                         ? getCharacterPriceForMissionId(requiredMissionId, missionCatalog)
                         : 1000,
+                    // Sold for Blood in the Black Market instead of the Ryo shop.
+                    blackMarketPrice: findBlackMarketCharacter(characterId)?.price ?? null,
                 };
             }),
         });
@@ -11872,6 +11941,7 @@ module.exports = {
     awardMissionCompletion,
     buildDefaultUserProfile,
     getCharacterAvailability,
+    getMissionLockedCharacterIds,
     createBattleBotPlayer,
     getBattleBotQueueWaitMs,
     pickBattleBotQueueWaitMs,

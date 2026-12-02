@@ -1624,6 +1624,15 @@
 }
 .game-remaster .battle-end-reward-label { color: #becacb; }
 .game-remaster .battle-end-reward-value { color: #f0c58d; font-weight: 700; }
+.game-remaster .battle-end-reward-detail {
+    padding: 4px 0 6px;
+    border-bottom: 1px solid #465962;
+    color: #8fa0a5;
+    font-size: 13px;
+    line-height: 1.4;
+}
+.game-remaster .battle-end-reward-row:has(+ .battle-end-reward-detail) { border-bottom: 0; }
+.game-remaster .battle-end-reward-row.is-bonus .battle-end-reward-label { color: #f0c58d; }
 .game-remaster .battle-end-unlocks {
     min-height: 0;
     padding: 0;

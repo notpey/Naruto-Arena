@@ -78,31 +78,60 @@ test('a cosmetic slice grants a random unowned, live item', async () => {
 });
 
 test('owning everything in a slice pays its Ryo fallback instead', async () => {
-    const { user, call } = harness({ profile: { ryo: 10, inventory: { borders: ['border_b'] } }, rolls: [rollFor('border')] });
+    const { user, call } = harness({ profile: { ryo: 10, inventory: { avatars: ['avatar_a'] } }, rolls: [rollFor('avatar')] });
     const spun = await call('post');
-    assert.deepEqual(spun.body.reward, { kind: 'ryo', ryo: 200, fallback: true, prize: 'borders' });
-    assert.equal(user.profile.ryo, 210);
-    assert.equal(spun.body.ryo, 210);
+    assert.deepEqual(spun.body.reward, { kind: 'ryo', ryo: 3000, fallback: true, prize: 'avatars' });
+    assert.equal(user.profile.ryo, 3010);
+    assert.equal(spun.body.ryo, 3010);
 });
 
-test('the wheel no longer hands out titles: the old Title slice pays 150 Ryo', async () => {
-    assert.ok(!WHEEL.some((slice) => slice.kind === 'titles'));
-    const { user, call } = harness({ profile: { ryo: 0, inventory: { titles: [] } }, rolls: [rollFor('ryo-150-bonus')] });
+test('the title slice grants an unowned title and shows it under the player name', async () => {
+    const { user, call } = harness({ profile: { ryo: 0, inventory: { titles: [] }, equippedTitle: '' }, rolls: [rollFor('title'), 0] });
     const spun = await call('post');
-    assert.deepEqual(spun.body.reward.kind, 'ryo');
-    assert.equal(user.profile.ryo, 150);
+    assert.equal(spun.body.reward.kind, 'titles');
+    assert.equal(spun.body.reward.item.id, 'title_c');
+    assert.deepEqual(user.profile.inventory.titles, ['title_c']);
+    assert.equal(user.profile.equippedTitle, 'The Yellow Flash');
+});
+
+test('a wheel title can replace an earlier wheel title', async () => {
+    const extra = { id: 'title_d', name: 'Shadow Operative' };
+    catalog.titles.push(extra);
+    try {
+        const { user, call } = harness({ profile: { ryo: 0, inventory: { titles: ['title_c'] }, equippedTitle: 'The Yellow Flash' }, rolls: [rollFor('title'), 0] });
+        const spun = await call('post');
+        assert.equal(spun.body.reward.item.id, 'title_d');
+        assert.equal(user.profile.equippedTitle, 'Shadow Operative');
+    } finally {
+        catalog.titles.pop();
+    }
+});
+
+test('a player with an admin-given title gets Ryo instead of a wheel title', async () => {
+    const { user, call } = harness({ profile: { ryo: 0, inventory: { titles: [] }, equippedTitle: 'Founder' }, rolls: [rollFor('title')] });
+    const spun = await call('post');
+    assert.deepEqual(spun.body.reward, { kind: 'ryo', ryo: 3000, fallback: true, prize: 'titles' });
+    assert.equal(user.profile.equippedTitle, 'Founder');
     assert.deepEqual(user.profile.inventory.titles, []);
+    const status = await call('get');
+    assert.equal(status.body.wheel.find((slice) => slice.id === 'title').exhausted, true);
+});
+
+test('the wheel pays the new Ryo amounts', () => {
+    const amounts = WHEEL.filter((slice) => slice.kind === 'ryo').map((slice) => slice.ryo);
+    assert.deepEqual(amounts.sort((a, b) => a - b), [1000, 3000, 5000, 10000, 25000]);
+    assert.deepEqual(WHEEL.filter((slice) => slice.kind !== 'ryo').map((slice) => slice.kind).sort(), ['avatars', 'character', 'titles']);
 });
 
 test('players can only spin once per UTC day', async () => {
-    const { user, call } = harness({ profile: { ryo: 0 }, rolls: [rollFor('ryo-100'), rollFor('ryo-100')] });
+    const { user, call } = harness({ profile: { ryo: 0 }, rolls: [rollFor('ryo-3000'), rollFor('ryo-3000')] });
     assert.equal((await call('post')).status, 200);
     const again = await call('post');
     assert.equal(again.status, 409);
-    assert.equal(user.profile.ryo, 100);
+    assert.equal(user.profile.ryo, 3000);
     const status = await call('get');
     assert.equal(status.body.available, false);
-    assert.equal(status.body.lastResult.ryo, 100);
+    assert.equal(status.body.lastResult.ryo, 3000);
     assert.equal(status.body.nextSpinAt, '2026-11-03T00:00:00.000Z');
 });
 
@@ -115,11 +144,11 @@ test('the character slice unlocks a character the player is missing', async () =
 });
 
 test('the wheel marks slices the player has exhausted', async () => {
-    const { call } = harness({ profile: { inventory: { borders: ['border_b'] } }, unlocked: ['haku', 'gato'] });
+    const { call } = harness({ profile: { inventory: { titles: ['title_c'] } }, unlocked: ['haku', 'gato'] });
     const { body } = await call('get');
     assert.equal(body.available, true);
     const byId = Object.fromEntries(body.wheel.map((slice) => [slice.id, slice]));
-    assert.equal(byId.border.exhausted, true);
+    assert.equal(byId.title.exhausted, true);
     assert.equal(byId.character.exhausted, true);
     assert.equal(byId.avatar.exhausted, false);
     assert.equal(body.wheel.reduce((sum, slice) => sum + slice.chance, 0), 100);

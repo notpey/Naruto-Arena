@@ -2963,8 +2963,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                             showBattleEndOverlay({
                                 outcomeText: data.winner === currentPlayerUsername ? 'YOUR OPPONENT SURRENDERED' : 'YOU SURRENDERED',
                                 didWin: data.winner === currentPlayerUsername,
-                                rewards: data.ladderResult?.rewards || null,
-                                unlocks: data.missionResult?.unlockedCharacters || null,
+                                expDelta: data.ladderResult?.expDelta,
+                                clanExpDelta: data.ladderResult?.clanExpDelta,
+                                ryoDelta: data.ladderResult?.ryoDelta,
+                                ryoParts: data.ladderResult?.ryoParts,
+                                missionResult: data.ladderResult?.missionResult || data.missionResult,
                             });
                         } else {
                             window.location.href = getMatchExitUrl();
@@ -3029,6 +3032,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 // Storage is optional; the intro may simply show again after a reload.
             }
             const multiplier = Math.max(2, Number(encounter.rewardMultiplier) || 2);
+            const bounty = Math.max(0, Number(encounter.bounty) || 0);
+            const bountyText = bounty
+                ? ` Bounty: ${bounty.toLocaleString()} Ryo, half again if none of your shinobi fall.`
+                : '';
             const band = document.createElement('div');
             band.className = 'elite-encounter-band';
             band.setAttribute('role', 'status');
@@ -3037,7 +3044,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 '<div class="elite-band-copy">' +
                 '<span class="elite-band-kicker">Elite encounter</span>' +
                 `<strong class="elite-band-name">${escapeHtml(encounter.bossName || 'Unknown shinobi')}</strong>` +
-                `<span class="elite-band-stakes">Win for ${multiplier}× EXP, ryo and mission progress. Lose and nothing is taken.</span>` +
+                `<span class="elite-band-stakes">Win for ${multiplier}× EXP, ryo and mission progress.${escapeHtml(bountyText)} Lose and nothing is taken.</span>` +
                 '</div>';
             const dismiss = () => {
                 band.classList.add('is-leaving');
@@ -3150,6 +3157,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             expDelta = null,
             clanExpDelta = null,
             ryoDelta = null,
+            ryoParts = null,
             missionResult = null,
         }) => {
             if (!battleEndOverlayEl || battleEndShown) return;
@@ -3181,7 +3189,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ? towerOutcomeText
                 : isElite
                 ? didWin
-                    ? `You defeated ${opponent}, an elite encounter. Your rewards are doubled.`
+                    ? `You defeated ${opponent}, an elite encounter. Your rewards are doubled and the bounty is yours.`
                     : `${opponent} held its ground. An elite loss costs nothing: your EXP, record and streak are unchanged.`
                 : didWin
                 ? isLadderMatch
@@ -3219,17 +3227,34 @@ document.addEventListener('DOMContentLoaded', async () => {
                     value: `+${normalizedClanExpDelta.toLocaleString()}`,
                 });
             }
-            if (normalizedRyoDelta > 0) {
+            // The server lists what the Ryo was paid for. The elite bounty gets rows of its own.
+            const ryoLines = (Array.isArray(ryoParts) ? ryoParts : [])
+                .map((part) => ({ label: String(part?.label || ''), ryo: Math.max(0, Number(part?.ryo) || 0) }))
+                .filter((part) => part.label && part.ryo > 0);
+            const bonusLabels = ['Elite bounty', 'Flawless victory'];
+            const matchLines = ryoLines.filter((part) => !bonusLabels.includes(part.label));
+            const bonusLines = ryoLines.filter((part) => bonusLabels.includes(part.label));
+            const matchRyo = ryoLines.length
+                ? matchLines.reduce((sum, part) => sum + part.ryo, 0)
+                : normalizedRyoDelta;
+            if (matchRyo > 0) {
                 rewardRows.push({
                     label: rewardLabel('Ryo'),
-                    value: `+${normalizedRyoDelta.toLocaleString()}`,
+                    value: `+${matchRyo.toLocaleString()}`,
+                    detail: matchLines
+                        .map((part) => `${part.label} +${part.ryo.toLocaleString()}`)
+                        .join(' · '),
                 });
             }
+            bonusLines.forEach((part) => {
+                rewardRows.push({ label: part.label, value: `+${part.ryo.toLocaleString()} Ryo`, bonus: true });
+            });
             const rewardsHtml = rewardRows.length
                 ? `<div class="battle-end-rewards">${rewardRows
                       .map(
                           (row) =>
-                              `<div class="battle-end-reward-row"><span class="battle-end-reward-label">${escapeHtml(row.label)}</span><span class="battle-end-reward-value">${escapeHtml(row.value)}</span></div>`
+                              `<div class="battle-end-reward-row${row.bonus ? ' is-bonus' : ''}"><span class="battle-end-reward-label">${escapeHtml(row.label)}</span><span class="battle-end-reward-value">${escapeHtml(row.value)}</span></div>` +
+                              (row.detail ? `<div class="battle-end-reward-detail">${escapeHtml(row.detail)}</div>` : '')
                       )
                       .join('')}</div>`
                 : '';
@@ -4354,6 +4379,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     expDelta: data.ladderResult?.expDelta,
                     clanExpDelta: data.ladderResult?.clanExpDelta,
                     ryoDelta: data.ladderResult?.ryoDelta,
+                    ryoParts: data.ladderResult?.ryoParts,
                     missionResult: data.ladderResult?.missionResult || data.missionResult,
                 });
                 return;
@@ -5742,6 +5768,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     expDelta: data.ladderResult?.expDelta,
                     clanExpDelta: data.ladderResult?.clanExpDelta,
                     ryoDelta: data.ladderResult?.ryoDelta,
+                    ryoParts: data.ladderResult?.ryoParts,
                     missionResult: data.ladderResult?.missionResult || data.missionResult,
                 });
             } catch (error) {
@@ -6522,13 +6549,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (unlockActionEl) {
             const locked = character.unlocked === false;
             unlockActionEl.hidden = !locked;
-            const price = Number.isFinite(Number(character.purchasePrice))
-                ? Math.max(0, Number(character.purchasePrice)) : 1000;
-            if (unlockPriceEl) unlockPriceEl.textContent = price.toLocaleString('en-US');
+            // Black Market characters are bought with Blood in the Shop, not here with Ryo.
+            const blackMarket = character.blackMarketPrice != null;
+            const price = blackMarket
+                ? Math.max(0, Number(character.blackMarketPrice) || 0)
+                : Number.isFinite(Number(character.purchasePrice))
+                    ? Math.max(0, Number(character.purchasePrice)) : 1000;
+            if (unlockPriceEl) {
+                unlockPriceEl.textContent = price.toLocaleString('en-US');
+                const label = unlockPriceEl.parentElement;
+                if (label) {
+                    label.textContent = '';
+                    label.append(blackMarket ? 'Black Market: ' : 'Unlock for ', unlockPriceEl, blackMarket ? ' Blood' : ' Ryo');
+                }
+            }
             if (unlockErrorEl) unlockErrorEl.textContent = '';
             if (unlockBuyBtn) {
-                unlockBuyBtn.disabled = locked && rosterRyoBalance < price;
-                unlockBuyBtn.textContent = locked && rosterRyoBalance < price ? 'Not enough Ryo' : 'Purchase character';
+                const short = !blackMarket && locked && rosterRyoBalance < price;
+                unlockBuyBtn.disabled = short;
+                unlockBuyBtn.textContent = blackMarket ? 'Open the Black Market' : short ? 'Not enough Ryo' : 'Purchase character';
             }
         }
         if (portraitEl) {
@@ -7105,6 +7144,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             const purchasedIndex = currentCharacterIndex;
             const character = roster[purchasedIndex];
             if (!character || character.unlocked !== false) return;
+            if (character.blackMarketPrice != null) {
+                document.dispatchEvent(new CustomEvent('arena:open-shop', { detail: { category: 'blackmarket' } }));
+                return;
+            }
             const characterId = character.characterId || character.id;
             unlockBuyBtn.disabled = true;
             unlockBuyBtn.textContent = 'Purchasing...';

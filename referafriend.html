@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Naruto-Arena — Refer-a-Friend</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="brand.css" />
+  <style>
+    :root {
+      --bg: #000;
+      --panel: #050505;
+      --line: #181818;
+      --card: #101010;
+      --soft: #262626;
+      --text: #f4f4f4;
+      --muted: #a0a0a0;
+      --accent: #ffb84d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        url("https://i.postimg.cc/x11QM8NQ/476467.png"),
+        radial-gradient(circle at 12% 18%, rgba(255, 149, 0, 0.3), transparent 24%),
+        radial-gradient(circle at 88% 12%, rgba(255, 106, 0, 0.18), transparent 22%),
+        radial-gradient(circle at 50% 78%, rgba(255, 184, 77, 0.08), transparent 28%),
+        linear-gradient(145deg, #1a0700 0%, #090909 38%, #000000 68%, #2f0d00 100%);
+      background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+      background-size: 120px 120px, auto, auto, auto, auto;
+      background-position: 0 0, center, center, center, center;
+      color: var(--text);
+      font-family: "Outfit", system-ui, sans-serif;
+      animation: bodyPatternDrift 18s linear infinite;
+    }
+
+    @keyframes bodyPatternDrift {
+      from {
+        background-position: 0 0, center, center, center, center;
+      }
+
+      to {
+        background-position: 120px 0, center, center, center, center;
+      }
+    }
+
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .app {
+      width: min(1500px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 270px;
+
+    }
+
+    .sidebar,
+    .aside {
+      padding: 18px 22px;
+      background: rgba(0, 0, 0, 0.94);
+    }
+
+    .sidebar {
+      position: relative;
+      overflow: hidden;
+      border-right: 1px solid var(--line);
+      background:
+        linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.9) 100%),
+        var(--sidebar-backdrop, none) center/cover no-repeat,
+        rgba(0, 0, 0, 0.94);
+    }
+
+    .sidebar::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(3, 3, 3, 0.2) 0%, rgba(0, 0, 0, 0.68) 45%, rgba(0, 0, 0, 0.9) 100%),
+        radial-gradient(circle at top left, rgba(241, 117, 34, 0.12), transparent 30%);
+      pointer-events: none;
+    }
+
+    .sidebar > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .aside {
+      border-left: 1px solid var(--line);
+    }
+
+    .brand {
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+      margin-bottom: 34px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .brand-mark {
+      width: 54px;
+      height: auto;
+      max-height: 42px;
+      display: block;
+      object-fit: contain;
+    }
+
+    .brand-name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-copy {
+      display: grid;
+      gap: 4px;
+      justify-items: center;
+      text-align: center;
+    }
+
+    .brand-tagline {
+      font-size: 11px;
+      line-height: 1.35;
+      color: #8f8f8f;
+    }
+
+    .group {
+      margin-bottom: 28px;
+    }
+
+    .group-title {
+      margin: 0 0 14px;
+      color: #f8f8f8;
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .nav {
+      display: grid;
+      gap: 6px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 8px 0;
+      color: #d7d7d7;
+      font-size: 15px;
+      font-weight: 400;
+      position: relative;
+    }
+
+    .nav-link:hover {
+      color: var(--accent);
+    }
+
+    .nav-link svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      flex: 0 0 auto;
+    }
+
+    .nav-link.active {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .nav-link.active::before {
+      content: "";
+      position: absolute;
+      left: -22px;
+      top: 9px;
+      bottom: 9px;
+      width: 4px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .play-now {
+      width: 100%;
+      height: 42px;
+      margin-bottom: 8px;
+      border: 0;
+      border-radius: 100px;
+      background: linear-gradient(160deg, #ffb84d 0%, #ff8c1a 100%);
+      color: #101010;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(255, 140, 26, 0.2);
+    }
+
+    .auth-form {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .auth-description {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .auth-input {
+      width: 100%;
+      height: 38px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 100px;
+      background: rgba(8, 8, 8, 0.7);
+      color: #f3f3f3;
+      padding: 0 12px;
+      font: inherit;
+      outline: none;
+    }
+
+    .auth-input::placeholder {
+      color: #8e8e8e;
+    }
+
+    .auth-input:focus {
+      border-color: #ffb84d;
+      box-shadow: 0 0 0 3px rgba(241, 169, 34, 0.12);
+    }
+
+    .auth-button {
+      width: 100%;
+      height: 40px;
+      border: 0;
+      border-radius: 100px;
+      background: linear-gradient(90deg, #ffb84d 0%, #ff8c1a 100%);
+      color: #000000;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(241, 134, 34, 0.22);
+    }
+
+    .auth-switch {
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: #ffd392;
+      font: inherit;
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .auth-status {
+      min-height: 18px;
+      margin: 0;
+      color: #d2d2d2;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .auth-status[data-state="error"] {
+      color: #ff8f8f;
+    }
+
+    .auth-status[data-state="success"] {
+      color: #9ce2a1;
+    }
+
+    .account-panel[hidden] {
+      display: none;
+    }
+
+    .account-greeting {
+      margin: 0;
+      color: #f6f6f6;
+      font-size: 15px;
+      line-height: 1.45;
+      font-weight: 500;
+    }
+
+    .account-name {
+      color: #ffd392;
+      font-weight: 700;
+    }
+
+    .account-actions {
+      display: grid;
+      gap: 6px;
+      margin-top: 14px;
+    }
+
+    .account-action {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      min-height: 36px;
+      border: 0;
+      background: transparent;
+      color: #d7d7d7;
+      padding: 8px 0;
+      font: inherit;
+      font-size: 15px;
+      text-align: left;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .account-action svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      flex: 0 0 auto;
+    }
+
+    .account-action:hover {
+      color: var(--accent);
+    }
+
+    .account-action.active {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .account-action.active::before {
+      content: "";
+      position: absolute;
+      left: -22px;
+      top: 9px;
+      bottom: 9px;
+      width: 4px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .main {
+      padding: 18px 26px 26px;
+    }
+
+    .reset-panel {
+      display: grid;
+      gap: 18px;
+      padding: 26px 24px;
+      border: 1px solid #171717;
+      border-radius: 14px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01)),
+        #0a0a0a;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.24);
+    }
+
+    .reset-panel-title {
+      margin: 0;
+      color: #ffac38;
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1.05;
+    }
+
+    .reset-copy {
+      margin: 0;
+      color: #d0d0d0;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .reset-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .reset-button {
+      min-width: 150px;
+      height: 40px;
+      border: 0;
+      border-radius: 999px;
+      padding: 0 18px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .reset-button.primary {
+      background: linear-gradient(90deg, #ffb84d 0%, #ff8c1a 100%);
+      color: #000;
+    }
+
+    .reset-button.secondary {
+      background: #2a2a2a;
+      color: #f0f0f0;
+    }
+
+    .reset-confirm {
+      display: none;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .reset-confirm.visible {
+      display: grid;
+    }
+
+    .reset-status {
+      min-height: 18px;
+      margin: 0;
+      color: #d2d2d2;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .reset-status[data-state="error"] {
+      color: #ff8f8f;
+    }
+
+    .reset-status[data-state="success"] {
+      color: #9ce2a1;
+    }
+
+    .aside-top {
+      padding-bottom: 16px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .ladder,
+    .stats-panel {
+      margin-bottom: 16px;
+      padding: 14px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.015) 100%),
+        rgba(8, 8, 8, 0.9);
+      color: #f0f0f0;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .ladder-title,
+    .stats-title {
+      margin: 0 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ffcf8c;
+    }
+
+    .ladder-list,
+    .stats-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .ladder-row {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 8px 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .ladder-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .ladder-rank {
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 11px;
+      font-weight: 800;
+      color: #b8b8b8;
+      line-height: 1;
+    }
+
+    .ladder-name {
+      margin-bottom: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #f4f4f4;
+    }
+
+    .ladder-name a,
+    .stats-list a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .ladder-name a:hover,
+    .stats-list a:hover {
+      color: #ffcf8c;
+    }
+
+    .ladder-bar {
+      height: 18px;
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: #ffffff;
+      position: relative;
+      overflow: hidden;
+      border-radius: 999px;
+    }
+
+    .ladder-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ffb84d 0%, #ff8c1a 100%);
+      box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.08);
+    }
+
+    .ladder-score {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      font-weight: 800;
+      color: #000000;
+      letter-spacing: 0.03em;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+    }
+
+    .search {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: #1e1e1e;
+      color: #7f7f7f;
+      font-size: 14px;
+    }
+
+    .stats-group + .stats-group {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .stats-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: #d8d8d8;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .stats-list li {
+      padding: 7px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .search svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      flex: 0 0 auto;
+    }
+
+    .aside-title {
+      margin: 0 0 18px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .stack {
+      display: grid;
+      gap: 18px;
+    }
+
+    .stack-item {
+      display: grid;
+      grid-template-columns: 102px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .stack-thumb {
+      width: 102px;
+      height: 148px;
+      border-radius: 10px;
+      background-size: cover;
+      background-position: center;
+      box-shadow: 0 16px 28px rgba(0, 0, 0, 0.3);
+    }
+
+    .stack-name {
+      margin: 2px 0 6px;
+      font-size: 18px;
+      font-weight: 500;
+      line-height: 1.15;
+    }
+
+    .stack-meta {
+      color: #bcbcbc;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .see-more {
+      width: 100%;
+      height: 34px;
+      margin: 18px 0 26px;
+      border: 0;
+      border-radius: 999px;
+      background: #292929;
+      color: #ededed;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    #referral-page [hidden] {
+      display: none !important;
+    }
+
+    .referral-link-box {
+      gap: 10px;
+    }
+
+    .referral-label {
+      color: #d0d0d0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .referral-link-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .referral-link-input {
+      flex: 1 1 280px;
+      min-width: 0;
+      height: 40px;
+      padding: 0 14px;
+      border: 1px solid #3a3225;
+      border-radius: 6px;
+      background: #0a0d16;
+      color: #f4f4f4;
+      font: inherit;
+      font-size: 14px;
+    }
+
+    .referral-link-input:focus {
+      outline: 2px solid #ffae42;
+      outline-offset: 2px;
+    }
+
+    .referral-link-input::selection {
+      background: rgba(255, 174, 66, 0.35);
+      color: #ffffff;
+    }
+
+    /* brand.css inks strong, h2 and li text for parchment sheets; this sheet is dark. */
+    #referral-page .referral-summary strong {
+      color: #ffcf8c !important;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #referral-page .referral-list-title {
+      margin: 6px 0 0;
+      color: #ffae42 !important;
+      font-size: 18px;
+      line-height: 1.2;
+    }
+
+    #referral-page .referral-list > li {
+      color: #d0c8b8 !important;
+    }
+
+    .referral-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .referral-friend {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(150px, 220px) minmax(110px, auto);
+      gap: 14px;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 8px;
+    }
+
+    .referral-friend-name {
+      display: block;
+      color: #f4f4f4;
+      font-size: 15px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .referral-friend-name:hover {
+      color: #ffcf8c;
+    }
+
+    .referral-friend-meta {
+      display: block;
+      margin-top: 3px;
+      color: #a0a0a0;
+      font-size: 12px;
+    }
+
+    .referral-progress {
+      display: grid;
+      gap: 6px;
+    }
+
+    .referral-progress-track {
+      height: 8px;
+      overflow: hidden;
+      border: 1px solid #3a3225;
+      border-radius: 999px;
+      background: #0a0d16;
+    }
+
+    .referral-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #d7953a 0%, #ffae42 100%);
+    }
+
+    #referral-page .referral-progress-text {
+      color: #d0c8b8 !important;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #referral-page .referral-friend-state {
+      color: #a0a0a0;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    #referral-page .referral-friend-state[data-state="paid"] {
+      color: #9ce2a1;
+    }
+
+    .referral-empty {
+      margin: 0;
+      padding: 14px;
+      border-radius: 8px;
+    }
+
+    .referral-rules {
+      font-size: 13px;
+    }
+
+    @media (max-width: 1180px) {
+      .app {
+        grid-template-columns: 220px minmax(0, 1fr);
+      }
+
+      .aside {
+        display: none;
+      }
+
+      .poster-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 860px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .nav-link.active::before {
+        left: -12px;
+      }
+
+    }
+
+    @media (max-width: 560px) {
+      .main,
+      .sidebar {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .reset-panel-title {
+        font-size: 24px;
+      }
+
+      .referral-friend {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      #referral-page .referral-friend-state {
+        text-align: left;
+      }
+
+      .referral-link-row .reset-button {
+        width: 100%;
+      }
+    }
+  </style>
+    <link rel="stylesheet" href="account.css?v=1">
+    <script src="character-images.js?v=1"></script>
+    <script src="account-client.js?v=1"></script>
+</head>
+<body class="na-legacy-light">
+  
+  <!-- --- SHINOBI-ARENA SHARED NAV (injected) ------------------- -->
+  <nav class="ca-nav">
+    <div class="ca-nav-inner">
+      <a class="ca-nav-seal" href="index.html" aria-label="Naruto-Arena home">
+        <svg class="ca-seal-svg" viewBox="0 0 40 46" fill="none" aria-hidden="true">
+          <polygon points="20,2 38,12 38,34 20,44 2,34 2,12" stroke="#e8801a" stroke-width="1.5" fill="rgba(232,128,26,0.06)"/>
+          <text x="20" y="29" text-anchor="middle" fill="#7c4dff" font-size="13" font-weight="900" letter-spacing="-0.5" font-family="system-ui,sans-serif">N·A</text>
+        </svg>
+      </a>
+      <ul class="ca-nav-links" role="list">
+        <li class="ca-nav-item"><a class="ca-nav-link" href="index.html" data-nav="index.html">Home</a></li>
+        <li class="ca-nav-item"><a class="ca-nav-link" href="selection.html" data-nav="selection.html selection-login.html" data-game-window>Start Playing</a></li>
+        <li class="ca-nav-item ca-has-menu">
+          <button class="ca-nav-toggle" type="button" aria-haspopup="true" aria-expanded="false" data-nav="manual.html charactersandskills.html">Game Manual<span class="ca-caret" aria-hidden="true">&#9662;</span></button>
+          <ul class="ca-nav-menu" role="menu" aria-label="Game Manual">
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="manual.html#basics">The Basics</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="charactersandskills.html">Characters &amp; Skills</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="manual.html#ninja-ladder">The Ninja Ladder</a></li>
+          </ul>
+        </li>
+        <li class="ca-nav-item ca-has-menu">
+          <button class="ca-nav-toggle" type="button" aria-haspopup="true" aria-expanded="false" data-nav="leaderboards.html">Ladders<span class="ca-caret" aria-hidden="true">&#9662;</span></button>
+          <ul class="ca-nav-menu" role="menu" aria-label="Ladders">
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="leaderboards.html#road-to-hokage">Road to Hokage</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="leaderboards.html#hall-of-fame">Hall of Fame</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="leaderboards.html#ninja-ladder">Ninja Ladder</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="leaderboards.html#clan-ladder">Clan Ladder</a></li>
+          </ul>
+        </li>
+        <li class="ca-nav-item ca-has-menu">
+          <button class="ca-nav-toggle" type="button" aria-haspopup="true" aria-expanded="false" data-nav="missions.html">Ninja Missions<span class="ca-caret" aria-hidden="true">&#9662;</span></button>
+          <ul class="ca-nav-menu" role="menu" aria-label="Ninja Missions">
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="missions.html">Overview &mdash; All Ranks</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="missions.html?rank=dc">D &amp; C Rank Missions</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="missions.html?rank=b">B Rank Missions</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="missions.html?rank=a">A Rank Missions</a></li>
+            <li role="none"><a role="menuitem" class="ca-nav-menu-link" href="missions.html?rank=s">S Rank Missions</a></li>
+          </ul>
+        </li>
+      </ul>
+
+      <div class="ca-nav-account" id="ca-nav-account">
+        <button class="ca-nav-play" type="button" id="play-now-button">› PLAY NOW</button>
+        <div class="ca-account-menu-wrap">
+          <button class="ca-account-trigger" type="button" id="ca-account-trigger" aria-haspopup="true" aria-expanded="false">
+            <span id="ca-nav-guest" class="ca-nav-guest">Login / Register</span>
+            <span id="ca-nav-user" class="ca-nav-user" hidden>
+              <span class="ca-nav-avatar" aria-hidden="true"></span>
+              <span class="ca-nav-welcome">Welcome, <strong id="ca-nav-username"></strong></span>
+            </span>
+            <span class="ca-account-caret" aria-hidden="true">v</span>
+          </button>
+          <div class="ca-account-menu" id="ca-account-menu" hidden>
+<section class="group" id="auth-panel">
+        <h2 class="group-title" id="auth-title">Login</h2>
+        <div id="guest-auth-view">
+          <p class="auth-description" id="auth-description">Sign in with your Naruto-Arena account.</p>
+          <form class="auth-form" id="auth-form">
+            <input class="auth-input" type="text" name="username" placeholder="Username" autocomplete="username" required />
+            <input class="auth-input" type="password" name="password" placeholder="Password" autocomplete="current-password" required />
+            <input class="auth-input" type="password" name="confirmPassword" placeholder="Confirm Password" autocomplete="new-password" hidden />
+            <input class="auth-input" type="email" name="email" placeholder="Email" autocomplete="email" hidden />
+            <button class="auth-button" type="submit" id="auth-submit">Login</button>
+            <button class="auth-switch" type="button" id="auth-toggle">Need an account? Register</button>
+            <a class="account-recovery-link" href="recover.html">Forgot password?</a>
+            <p class="auth-status" id="auth-status" aria-live="polite"></p>
+          </form>
+        </div>
+        <div class="account-panel" id="account-panel" hidden>
+          <p class="account-greeting">Welcome back, <span class="account-name" id="account-username">Player</span>!</p>
+          <div class="account-actions">
+            <button class="account-action" type="button" id="view-profile-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.25" /><path d="M5 19c.9-3 3.6-4.5 7-4.5S18.1 16 19 19" /></svg>
+              <span>View Profile</span>
+            </button>
+            <button class="account-action" type="button" id="change-avatar-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v6" /><path d="M9 6h6" /><path d="M5 21c1.2-3.2 4-4.8 7-4.8s5.8 1.6 7 4.8" /></svg>
+              <span>Change Avatar</span>
+            </button>
+            <button class="account-action" type="button" id="clan-panel-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V6l8-3 8 3v12l-8 3z" /><path d="M8 10h8" /><path d="M8 14h5" /></svg>
+              <span>Clan Panel</span>
+            </button>
+            <button class="account-action" type="button" id="change-backgrounds-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 14c2.5-3 5.5-4.5 8-4.5s5.5 1.5 8 4.5" /></svg>
+              <span>Custom Background</span>
+            </button>
+            <button class="account-action" type="button" id="reset-account-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14" /><path d="M8 7V5h8v2" /><path d="M9 11v5" /><path d="M15 11v5" /><path d="M7 7l1 12h8l1-12" /></svg>
+              <span>Reset Account</span>
+            </button>
+            <button class="account-action is-referral active" type="button" id="refer-friend-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.25" /><path d="M3 19c.9-3 3.3-4.5 6-4.5s5.1 1.5 6 4.5" /><path d="M18 8v6" /><path d="M15 11h6" /></svg>
+              <span>Refer-a-Friend</span>
+            </button>
+            <section class="group" id="admin-panel-section" hidden>
+              <h2 class="group-title">Admin Panel</h2>
+              <nav class="nav">
+                <a class="nav-link" href="statistics.html">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16" /><path d="M7 14V9" /><path d="M12 14V6" /><path d="M17 14v-3" /></svg>
+                  <span>Statistics</span>
+                </a>
+                <a class="nav-link" href="charactereditor.html">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16" /><path d="M6 16 18 4" /><path d="m14 4 4 4" /><path d="M6 16l-1 4 4-1" /></svg>
+                  <span>Character Editor</span>
+                </a>
+                <a class="nav-link" href="playeraccounts.html">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="2.5" /><circle cx="16.5" cy="9.5" r="2" /><path d="M4.5 18c.8-2.7 3-4 5.5-4s4.7 1.3 5.5 4" /><path d="M14 17c.5-1.7 1.8-2.8 3.8-2.8 1.5 0 2.9.8 3.7 2.3" /></svg>
+                  <span>Player Accounts</span>
+                </a>
+                <a class="nav-link" href="newspost.html">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14" /><path d="M5 11.5h14" /><path d="M5 16.5h9" /><rect x="4" y="4" width="16" height="16" rx="2" /></svg>
+                  <span>News Post</span>
+                </a>
+              </nav></section>
+            <button class="account-action" type="button" id="logout-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5" /><path d="M15 12H4" /><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /></svg>
+              <span>Log Out</span>
+            </button>
+          </div>
+          <p class="auth-status" id="account-status" aria-live="polite"></p>
+        </div>
+      </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <header class="ca-hero " aria-label="Naruto-Arena banner">
+    <div class="ca-hero-inner">
+      <div class="ca-hero-arrow ca-hero-arrow--left" aria-hidden="true">&lt;</div>
+      <div class="ca-hero-center">
+        <a class="ca-hero-play" href="selection.html">&gt; PLAY NOW</a>
+        <div class="ca-hero-wordmark" aria-label="Naruto-Arena">
+          <span class="ca-hero-word">NARUTO</span>
+          <svg class="ca-hero-seal" viewBox="0 0 40 46" fill="none" aria-hidden="true">
+            <polygon points="20,2 38,12 38,34 20,44 2,34 2,12" stroke="#e8801a" stroke-width="1.5" fill="rgba(232,128,26,0.12)"/>
+            <text x="20" y="29" text-anchor="middle" fill="#7c4dff" font-size="12" font-weight="900" font-family="system-ui,sans-serif">N</text>
+          </svg>
+          <span class="ca-hero-word">ARENA</span>
+        </div>
+        <p class="ca-hero-tagline">YOUR #1 ONLINE SHINOBI STRATEGY GAME</p>
+      </div>
+      <div class="ca-hero-arrow ca-hero-arrow--right" aria-hidden="true">&gt;</div>
+    </div>
+  </header>
+<div class="app">
+    
+
+    <main class="main">
+
+      <section class="reset-panel" id="referral-page">
+        <h1 class="reset-panel-title ca-subpage-title">Refer-a-Friend</h1>
+        <p class="reset-copy">
+          Invite a friend with your link. When they make an account and finish 10 ladder or quick battles,
+          you each get 1 Blood to spend in the Black Market. 1 Blood buys Kurama.
+        </p>
+
+        <p class="reset-copy" id="referral-guest" hidden>Log in or register to get your invitation link.</p>
+
+        <div class="reset-confirm visible referral-link-box" id="referral-link-box" hidden>
+          <label class="referral-label" for="referral-link">Your invitation link</label>
+          <div class="referral-link-row">
+            <input class="referral-link-input" type="text" id="referral-link" readonly value="" />
+            <button class="reset-button primary" type="button" id="referral-copy">Copy Link</button>
+          </div>
+          <p class="reset-status" id="referral-status" aria-live="polite"></p>
+        </div>
+
+        <p class="reset-copy referral-summary" id="referral-summary" hidden></p>
+
+        <h2 class="referral-list-title" id="referral-list-title" hidden>Your friends</h2>
+        <ol class="referral-list" id="referral-list" hidden></ol>
+
+        <p class="reset-copy referral-rules">
+          A battle counts once your friend has taken at least 3 turns in it. Your friend always gets their Blood.
+          You're paid for up to 10 friends a month; friends past that still get theirs.
+        </p>
+      </section>
+
+      <div aria-hidden="true" style="display:none;">
+        <img id="release-face-1" alt="" />
+        <img id="release-face-2" alt="" />
+        <img id="release-face-3" alt="" />
+        <div id="release-label-1"></div>
+        <div id="release-label-2"></div>
+        <div id="release-label-3"></div>
+      </div>
+
+    </main>
+
+
+  </div>
+  <script src="./index.js" defer></script>
+  <script src="./nav.js" defer></script>
+
+  
+  <!-- Shinobi-Arena nav account sync (injected): mirrors #account-panel into the nav + dropdown toggle -->
+  <script>
+    (function () {
+      var trigger = document.getElementById('ca-account-trigger');
+      var menu = document.getElementById('ca-account-menu');
+      var navGuest = document.getElementById('ca-nav-guest');
+      var navUser = document.getElementById('ca-nav-user');
+      var navUsername = document.getElementById('ca-nav-username');
+      var accountPanel = document.getElementById('account-panel');
+      var accountUsername = document.getElementById('account-username');
+      function syncNav() {
+        var loggedIn = accountPanel && !accountPanel.hidden;
+        if (navGuest) navGuest.hidden = loggedIn;
+        if (navUser) navUser.hidden = !loggedIn;
+        if (loggedIn && navUsername && accountUsername) {
+          navUsername.textContent = accountUsername.textContent || '';
+        }
+      }
+      if (accountPanel) {
+        new MutationObserver(syncNav).observe(accountPanel, { attributes: true, attributeFilter: ['hidden', 'style'] });
+      }
+      syncNav();
+      function closeMenu() { if (menu) { menu.hidden = true; } if (trigger) trigger.setAttribute('aria-expanded', 'false'); }
+      function openMenu() { if (menu) { menu.hidden = false; } if (trigger) trigger.setAttribute('aria-expanded', 'true'); }
+      if (trigger && menu) {
+        trigger.addEventListener('click', function (e) { e.stopPropagation(); if (menu.hidden) openMenu(); else closeMenu(); });
+        menu.addEventListener('click', function (e) { if (e.target.closest('.account-action')) closeMenu(); });
+        document.addEventListener('click', function (e) {
+          if (!menu.hidden && !menu.contains(e.target) && !trigger.contains(e.target)) closeMenu();
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+      }
+    })();
+  </script>
+
+</body>
+</html>

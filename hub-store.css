@@ -754,6 +754,9 @@ body.selection-client-page.game-remaster .hub-store.is-black-market { background
 .black-market-balance[hidden] { display: none; }
 .black-market-balance-label { color: #f0b3ab; font: 700 11px/1 'Libre Franklin', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
 .black-market-balance-note { margin-left: auto; color: #cfa9a4; font-size: 11px; line-height: 1.4; }
+.black-market-balance-link { color: #f4c98f; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.black-market-balance-link:hover { color: #ffe0b0; }
+.black-market-balance-link:focus-visible { outline: 2px solid #e3ad68; outline-offset: 2px; border-radius: 2px; }
 
 /* Blood: a placeholder drop until it has its own art. */
 .store-coin.is-blood {

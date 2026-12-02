@@ -25,8 +25,8 @@ test('roughly one ladder bot match in ten is an elite encounter, never in quick'
     assert.equal(rollEliteEncounter('private', () => 0), false);
 });
 
-test('an elite win doubles EXP and ryo; an elite loss changes nothing', () => {
-    const levels = { playerLevel: 20, opponentLevel: 20 };
+test('an elite win doubles EXP and ryo and pays a bounty; an elite loss costs nothing', () => {
+    const levels = { playerLevel: 20, opponentLevel: 20, turns: 10, knockouts: 3 };
     const normalWin = resolveLadderRewardsForResult({ didWin: true, hasWinner: true, ...levels });
     const normalLoss = resolveLadderRewardsForResult({ didWin: false, hasWinner: true, ...levels });
     const eliteWin = resolveLadderRewardsForResult({ elite: true, didWin: true, hasWinner: true, ...levels });
@@ -34,15 +34,18 @@ test('an elite win doubles EXP and ryo; an elite loss changes nothing', () => {
 
     assert.ok(normalWin.expChange > 0 && normalWin.ryoDelta > 0 && normalWin.recordsResult);
     assert.ok(normalLoss.expChange < 0 && normalLoss.recordsResult, 'an ordinary loss still costs EXP');
-    assert.deepEqual(eliteWin, {
-        expChange: normalWin.expChange * 2,
-        ryoDelta: normalWin.ryoDelta * 2,
-        recordsResult: true,
-    });
-    assert.deepEqual(eliteLoss, { expChange: 0, ryoDelta: 0, recordsResult: false });
+    assert.equal(eliteWin.expChange, normalWin.expChange * 2);
+    assert.equal(eliteWin.recordsResult, true);
+    // 1,500 + 25 per boss level
+    assert.equal(eliteWin.ryoDelta, normalWin.ryoDelta * 2 + 2000);
+    assert.equal(eliteLoss.expChange, 0);
+    assert.equal(eliteLoss.recordsResult, false);
+    assert.equal(eliteLoss.ryoDelta, normalLoss.ryoDelta, 'an elite loss still pays an ordinary loss');
+    const flawless = resolveLadderRewardsForResult({ elite: true, didWin: true, hasWinner: true, flawless: true, ...levels });
+    assert.equal(flawless.ryoDelta, eliteWin.ryoDelta + 1000);
     assert.deepEqual(
         resolveLadderRewardsForResult({ elite: true, didWin: false, hasWinner: false, ...levels }),
-        { expChange: 0, ryoDelta: 0, recordsResult: false }
+        { expChange: 0, ryoDelta: 0, ryoParts: [], recordsResult: false }
     );
 });
 
@@ -143,7 +146,7 @@ test('elite mission progress: a win counts double and a loss counts for nothing'
     }
 });
 
-test('elite ladder results: a loss leaves the record, streak, EXP and ryo untouched', async () => {
+test('elite ladder results: a loss leaves the record, streak and EXP untouched', async () => {
     const { applyMatchCompletionRewards } = server;
     const run = async ({ elite, didWin }) => {
         const user = {
@@ -177,19 +180,22 @@ test('elite ladder results: a loss leaves the record, streak, EXP and ryo untouc
         const eliteWin = await run({ elite: true, didWin: true });
         assert.equal(eliteWin.result.elite, true);
         assert.equal(eliteWin.result.expDelta, normalWin.result.expDelta * 2);
-        assert.equal(eliteWin.result.ryoDelta, normalWin.result.ryoDelta * 2);
+        assert.equal(eliteWin.result.ryoDelta, normalWin.result.ryoDelta * 2 + 2000);
+        assert.ok(eliteWin.result.ryoParts.some((part) => part.label === 'Elite bounty' && part.ryo === 2000));
         assert.equal(eliteWin.after.ladder.wins, 13);
         assert.equal(eliteWin.after.ladder.streak, 5);
 
         const eliteLoss = await run({ elite: true, didWin: false });
         assert.equal(eliteLoss.result.expDelta, 0);
-        assert.equal(eliteLoss.result.ryoDelta, 0);
+        const normalLossRyo = (await run({ elite: false, didWin: false })).result.ryoDelta;
+        assert.ok(normalLossRyo > 0);
+        assert.equal(eliteLoss.result.ryoDelta, normalLossRyo);
         assert.equal(eliteLoss.result.clanExpDelta, 0);
         assert.equal(eliteLoss.after.ladder.wins, 12);
         assert.equal(eliteLoss.after.ladder.losses, 9);
         assert.equal(eliteLoss.after.ladder.streak, 4);
         assert.equal(eliteLoss.after.ladder.experiencePoints, 20000);
-        assert.equal(eliteLoss.after.ryo, 500);
+        assert.equal(eliteLoss.after.ryo, 500 + normalLossRyo);
 
         const normalLoss = await run({ elite: false, didWin: false });
         assert.equal(normalLoss.after.ladder.losses, 10);

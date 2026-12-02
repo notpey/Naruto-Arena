@@ -26,6 +26,11 @@
   var clanPanelButton = document.getElementById("clan-panel-button");
   var changeBackgroundsButton = document.getElementById("change-backgrounds-button");
   var resetAccountButton = document.getElementById("reset-account-button");
+  var referFriendButton = document.getElementById("refer-friend-button");
+  var referralPage = document.getElementById("referral-page");
+  // Refer-a-Friend: the invitation this visitor arrived with, if any ({ code, referrer, savedAt }).
+  var referralInvite = null;
+  var referralMenuPending = false;
   var adminPanelSection = document.getElementById("admin-panel-section");
   var releaseFaces = [
     document.getElementById("release-face-1"),
@@ -3804,6 +3809,15 @@
     isRegisterMode = false;
     setText(clanRegisterCreator, "Player");
     updateMode();
+    // Arrived through an invitation link: open the sign-up form so the friend can register.
+    if (referralInvite && referralMenuPending) {
+      referralMenuPending = false;
+      isRegisterMode = true;
+      updateMode();
+      var accountTrigger = document.getElementById("ca-account-trigger");
+      var accountMenu = document.getElementById("ca-account-menu");
+      if (accountTrigger && accountMenu && accountMenu.hidden) accountTrigger.click();
+    }
   }
 
   function showAccountView(username) {
@@ -3860,7 +3874,10 @@
   function updateMode() {
     if (isRegisterMode) {
       authTitle.textContent = "Register";
-      authDescription.textContent = "Create an account to start playing.";
+      authDescription.textContent = referralInvite
+        ? (referralInvite.referrer ? referralInvite.referrer + " invited you to Naruto-Arena. " : "You were invited to Naruto-Arena. ") +
+          "Create your account and finish 10 ladder or quick battles: you and your friend each get 1 Blood."
+        : "Create an account to start playing.";
       authSubmit.textContent = "Register";
       authToggle.textContent = "Already registered? Login";
       passwordInput.autocomplete = "new-password";
@@ -4084,6 +4101,7 @@
       endpoint = "/api/register";
       payload.confirmPassword = confirmPassword;
       payload.email = email;
+      if (referralInvite) payload.referralCode = referralInvite.code;
     }
 
     authSubmit.disabled = true;
@@ -4105,6 +4123,9 @@
       if (!response.ok) {
         setStatus(data.error || "Authentication failed.", "error");
         return;
+      }
+      if (endpoint === "/api/register" && referralInvite) {
+        forgetReferralInvite();
       }
 
       var sessionCheck = await window.ArenaSession.fetch('/api/me');
@@ -4176,6 +4197,12 @@
   if (resetAccountButton) {
     resetAccountButton.addEventListener("click", function () {
       window.location.href = "resetaccount.html";
+    });
+  }
+
+  if (referFriendButton) {
+    referFriendButton.addEventListener("click", function () {
+      window.location.href = "referafriend.html";
     });
   }
 
@@ -5227,6 +5254,232 @@
   loadAdminMissionsForCharEditor();
   loadPublicNews();
   loadAdminNewsPosts();
+  // ---------- Refer-a-Friend ----------
+  // The server owns codes, progress and payouts. This keeps the code from an invitation link
+  // until the visitor registers, and draws the Refer-a-Friend page.
+  var REFERRAL_CODE_PATTERN = /^[A-HJ-KM-NP-Z2-9]{8}$/;
+  var REFERRAL_STORAGE_KEY = "narutoReferralInvite";
+  var REFERRAL_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+  function referralStorage() {
+    return window.ArenaSession && window.ArenaSession.storage ? window.ArenaSession.storage : window.localStorage;
+  }
+
+  function saveReferralInvite(invite) {
+    try {
+      referralStorage().setItem(REFERRAL_STORAGE_KEY, JSON.stringify(invite));
+    } catch (error) {}
+  }
+
+  function forgetReferralInvite() {
+    referralInvite = null;
+    try {
+      referralStorage().removeItem(REFERRAL_STORAGE_KEY);
+    } catch (error) {}
+  }
+
+  function readReferralInvite() {
+    try {
+      var saved = JSON.parse(referralStorage().getItem(REFERRAL_STORAGE_KEY) || "null");
+      if (saved && REFERRAL_CODE_PATTERN.test(String(saved.code || "")) &&
+          Date.now() - Number(saved.savedAt || 0) < REFERRAL_MAX_AGE_MS) {
+        return saved;
+      }
+    } catch (error) {}
+    return null;
+  }
+
+  (function captureReferralLink() {
+    var params;
+    try {
+      params = new URLSearchParams(window.location.search);
+    } catch (error) {
+      return;
+    }
+    var code = String(params.get("ref") || "").trim().toUpperCase();
+    if (!REFERRAL_CODE_PATTERN.test(code)) {
+      referralInvite = readReferralInvite();
+      return;
+    }
+    referralInvite = { code: code, referrer: "", savedAt: Date.now() };
+    referralMenuPending = true;
+    saveReferralInvite(referralInvite);
+    // Keep the address bar clean once the code is saved.
+    try {
+      params.delete("ref");
+      var query = params.toString();
+      window.history.replaceState(null, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
+    } catch (error) {}
+    window.ArenaSession.fetch("/api/referrals/invite/" + encodeURIComponent(code)).then(function (response) {
+      if (response.status === 404) {
+        forgetReferralInvite();
+        if (isRegisterMode) updateMode();
+        return null;
+      }
+      return response.ok ? response.json() : null;
+    }).then(function (data) {
+      if (!data || !data.referrer || !referralInvite || referralInvite.code !== code) return;
+      referralInvite.referrer = String(data.referrer);
+      saveReferralInvite(referralInvite);
+      if (isRegisterMode) updateMode();
+    }).catch(function () {});
+  })();
+
+  if (referralPage) {
+    var referralGuest = document.getElementById("referral-guest");
+    var referralLinkBox = document.getElementById("referral-link-box");
+    var referralLinkInput = document.getElementById("referral-link");
+    var referralCopyButton = document.getElementById("referral-copy");
+    var referralStatus = document.getElementById("referral-status");
+    var referralSummary = document.getElementById("referral-summary");
+    var referralListTitle = document.getElementById("referral-list-title");
+    var referralList = document.getElementById("referral-list");
+
+    var setReferralStatus = function (message, state) {
+      referralStatus.textContent = message || "";
+      if (state) referralStatus.dataset.state = state;
+      else delete referralStatus.dataset.state;
+    };
+
+    var formatReferralDate = function (value) {
+      var date = value ? new Date(value) : null;
+      if (!date || Number.isNaN(date.getTime())) return "";
+      return date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+    };
+
+    var referralElement = function (tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+
+    var buildReferralFriend = function (friend, needed) {
+      var row = referralElement("li", "info-row referral-friend");
+      var who = referralElement("div", "");
+      var name = referralElement("a", "referral-friend-name", friend.username);
+      name.href = "profile.html?user=" + encodeURIComponent(friend.username);
+      who.appendChild(name);
+      var joined = formatReferralDate(friend.joinedAt);
+      who.appendChild(referralElement("span", "referral-friend-meta", joined ? "Joined " + joined : "Joined"));
+      row.appendChild(who);
+
+      var battles = Math.max(0, Math.min(needed, Number(friend.battles) || 0));
+      var progress = referralElement("div", "referral-progress");
+      var track = referralElement("div", "referral-progress-track");
+      track.setAttribute("role", "progressbar");
+      track.setAttribute("aria-valuemin", "0");
+      track.setAttribute("aria-valuemax", String(needed));
+      track.setAttribute("aria-valuenow", String(battles));
+      track.setAttribute("aria-label", friend.username + ": " + battles + " of " + needed + " battles");
+      var fill = referralElement("div", "referral-progress-fill");
+      fill.style.width = (needed ? (battles / needed) * 100 : 100) + "%";
+      track.appendChild(fill);
+      progress.appendChild(track);
+      progress.appendChild(referralElement("span", "referral-progress-text", battles + " / " + needed + " battles"));
+      row.appendChild(progress);
+
+      var paid = friend.status === "paid";
+      var stateText = !paid ? "In progress"
+        : friend.referrerPaid ? "+1 Blood each"
+        : "Friend paid (monthly limit)";
+      var stateNode = referralElement("span", "referral-friend-state", stateText);
+      stateNode.dataset.state = paid ? "paid" : "pending";
+      if (paid && friend.paidAt) stateNode.title = "Paid " + formatReferralDate(friend.paidAt);
+      row.appendChild(stateNode);
+      return row;
+    };
+
+    var renderReferralSummary = function (totals, rules) {
+      referralSummary.textContent = "";
+      var parts = [
+        [String(totals.joined), totals.joined === 1 ? " friend joined" : " friends joined"],
+        [String(totals.paid), " finished " + rules.battlesNeeded + " battles"],
+        [String(totals.bloodEarned), " Blood earned"],
+        [String(totals.monthlyRemaining), " paid " + (totals.monthlyRemaining === 1 ? "friend" : "friends") + " left this month"]
+      ];
+      parts.forEach(function (part, index) {
+        if (index) referralSummary.appendChild(document.createTextNode(" · "));
+        referralSummary.appendChild(referralElement("strong", "", part[0]));
+        referralSummary.appendChild(document.createTextNode(part[1]));
+      });
+      referralSummary.hidden = false;
+    };
+
+    var renderReferralPage = function (data) {
+      var rules = data.rules || { battlesNeeded: 10 };
+      referralGuest.hidden = true;
+      referralLinkBox.hidden = false;
+      referralLinkInput.value = window.location.origin + "/?ref=" + encodeURIComponent(data.code);
+      renderReferralSummary(data.totals || { joined: 0, paid: 0, bloodEarned: 0, monthlyRemaining: 0 }, rules);
+      referralListTitle.hidden = false;
+      referralList.hidden = false;
+      referralList.textContent = "";
+      var friends = Array.isArray(data.friends) ? data.friends : [];
+      if (!friends.length) {
+        referralList.appendChild(referralElement("li", "info-row referral-empty reset-copy",
+          "No one has joined with your link yet. Share it in Discord, a group chat or a forum post."));
+        return;
+      }
+      friends.forEach(function (friend) {
+        referralList.appendChild(buildReferralFriend(friend, Number(rules.battlesNeeded) || 10));
+      });
+    };
+
+    var showReferralGuest = function (message) {
+      referralGuest.textContent = message;
+      referralGuest.hidden = false;
+      referralLinkBox.hidden = true;
+      referralSummary.hidden = true;
+      referralListTitle.hidden = true;
+      referralList.hidden = true;
+    };
+
+    var loadReferralPage = function () {
+      window.ArenaSession.fetch("/api/referrals", { credentials: "same-origin", cache: "no-store" }).then(function (response) {
+        if (response.status === 401) {
+          showReferralGuest("Log in or register to get your invitation link.");
+          return null;
+        }
+        return response.json().catch(function () { return {}; }).then(function (data) {
+          if (!response.ok || !data.code) throw new Error(data.error || "Unable to load your referrals.");
+          return data;
+        });
+      }).then(function (data) {
+        if (data) renderReferralPage(data);
+      }).catch(function (error) {
+        showReferralGuest(error.message || "Unable to load your referrals. Refresh the page to try again.");
+      });
+    };
+
+    referralCopyButton.addEventListener("click", function () {
+      var link = referralLinkInput.value;
+      if (!link) return;
+      var copied = function () { setReferralStatus("Link copied. Send it to a friend.", "success"); };
+      var fallback = function () {
+        referralLinkInput.focus();
+        referralLinkInput.select();
+        var ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (error) {}
+        if (ok) copied();
+        else setReferralStatus("Copy didn't work here. The link is selected: press Ctrl+C (or long-press) to copy it.", "error");
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(copied, fallback);
+      } else {
+        fallback();
+      }
+    });
+
+    referralLinkInput.addEventListener("focus", function () {
+      referralLinkInput.select();
+    });
+
+    loadReferralPage();
+  }
+
   loadCharacterCatalog();
   loadAdminLatestReleases();
   loadMaintenanceMode();

@@ -3,7 +3,9 @@
 const STATE_KEY = 'character_rank_access';
 // Version 3 (December 2026): Ino is no longer hidden; she gets the same Member access as the
 // rest of Team 10 (Shikamaru's setting).
-const POLICY_VERSION = 3;
+// Version 4 (December 2026): Kurama goes on sale in the Black Market, so players can see him.
+// He stays locked until bought (see services/blackMarketCharacters.js).
+const POLICY_VERSION = 4;
 const ROLES = ['admin', 'global_moderator', 'moderator', 'player'];
 const STAFF_ROLES = new Set(['admin', 'global_moderator', 'moderator']);
 // early_access: Jonin+ supporters (and staff) play it in quick and private battles; everyone else
@@ -105,10 +107,14 @@ const createCharacterRankAccessService = ({ getCollection, getCharacters }) => {
                 knownIds()
             );
             if (collection && (!stored || !(Number(stored.version) >= POLICY_VERSION))) {
-                // Ino matches the rest of Team 10: Shikamaru's Member setting, or none.
-                const team10Policy = policies['nara-shikamaru'];
-                if (team10Policy) policies['yamanaka-ino'] = { player: { ...team10Policy.player } };
-                else delete policies['yamanaka-ino'];
+                const storedVersion = stored ? Number(stored.version) || 0 : 0;
+                if (storedVersion < 3) {
+                    // Ino matches the rest of Team 10: Shikamaru's Member setting, or none.
+                    const team10Policy = policies['nara-shikamaru'];
+                    if (team10Policy) policies['yamanaka-ino'] = { player: { ...team10Policy.player } };
+                    else delete policies['yamanaka-ino'];
+                }
+                if (storedVersion < 4) delete policies.kurama;
                 await collection.updateOne(
                     { key: STATE_KEY },
                     { $set: { key: STATE_KEY, version: POLICY_VERSION, policies,

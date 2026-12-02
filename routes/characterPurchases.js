@@ -1,4 +1,5 @@
 const express = require('express');
+const { findBlackMarketCharacter } = require('../services/blackMarketCharacters');
 
 module.exports = function(context) {
     const router = express.Router();
@@ -40,6 +41,9 @@ module.exports = function(context) {
             );
             if (!characterEntry) {
                 return res.status(400).json({ error: 'Character not found.' });
+            }
+            if (findBlackMarketCharacter(characterId)) {
+                return res.status(400).json({ error: `${characterEntry.name || 'This character'} is sold in the Black Market for Blood.` });
             }
 
             const requiredMissionId =

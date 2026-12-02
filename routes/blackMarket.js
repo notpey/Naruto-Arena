@@ -1,10 +1,11 @@
 const express = require('express');
 const { isSkinOnSale, skinView } = require('../services/skinRules');
+const { BLACK_MARKET_CHARACTERS, findBlackMarketCharacter } = require('../services/blackMarketCharacters');
 
 const LEDGER_LIMIT = 50;
 const SAFE_ID = /^[a-z0-9][a-z0-9_-]{0,127}$/i;
 
-// The Black Market: character skins bought with Blood. The server owns prices, balances,
+// The Black Market: character skins, and a few characters, bought with Blood. The server owns prices, balances,
 // ownership and what is equipped; the shop only renders it and sends the player's choices.
 module.exports = function createBlackMarketRouter(context = {}) {
     const router = express.Router();
@@ -14,6 +15,8 @@ module.exports = function createBlackMarketRouter(context = {}) {
         normalizeUserProfile = (user) => user?.profile || {},
         // Returns the roster character (with display-ready images) or null.
         getCharacter = () => null,
+        // { hidden, unlocked } for this player and character (Character Access and ownership).
+        getCharacterAccess = async () => ({ hidden: true, unlocked: false }),
     } = context;
     const requireSession = typeof context.requireSession === 'function' ? context.requireSession : (req, res, next) => next();
 
@@ -47,6 +50,26 @@ module.exports = function createBlackMarketRouter(context = {}) {
         };
     };
 
+    // Characters sold here, unless Character Access hides them from this player.
+    const describeCharacters = async (user, profile) => {
+        const listed = [];
+        for (const entry of BLACK_MARKET_CHARACTERS) {
+            const character = getCharacter(entry.characterId);
+            if (!character) continue;
+            const access = await getCharacterAccess(user, profile, entry.characterId);
+            if (access.hidden) continue;
+            listed.push({
+                characterId: entry.characterId,
+                name: character.name || entry.characterId,
+                description: character.characterdeescription || character.description || '',
+                facePicture: character.facePicture || '',
+                price: entry.price,
+                owned: Boolean(access.unlocked),
+            });
+        }
+        return listed;
+    };
+
     const buildPayload = async (user) => {
         const profile = normalizeUserProfile(user);
         const owned = new Set(profile.inventory?.skins || []);
@@ -54,7 +77,7 @@ module.exports = function createBlackMarketRouter(context = {}) {
             // Drafts stay hidden; retired skins only appear for the players who own them.
             .filter((skin) => skin && skin.id && getCharacter(skin.characterId) && (isSkinOnSale(skin) || owned.has(skin.id)))
             .map((skin) => describeSkin(skin, profile));
-        return { ok: true, blood: profile.blood || 0, skins };
+        return { ok: true, blood: profile.blood || 0, skins, characters: await describeCharacters(user, profile) };
     };
 
     const loadUser = (req) => usersCollection.findOne({ username: req.authUser.username });
@@ -107,6 +130,52 @@ module.exports = function createBlackMarketRouter(context = {}) {
             return res.json({ ...(await buildPayload(updated)), purchased: { id: skin.id, name: skin.name, price } });
         } catch (error) {
             console.error('Black Market purchase error:', error);
+            return res.status(500).json({ error: 'Unable to complete the purchase.' });
+        }
+    });
+
+    router.post('/api/black-market/buy-character', requireSession, async (req, res) => {
+        try {
+            const characterId = String(req.body?.characterId || '').trim();
+            const entry = SAFE_ID.test(characterId) ? findBlackMarketCharacter(characterId) : null;
+            const character = entry ? getCharacter(entry.characterId) : null;
+            if (!entry || !character) {
+                return res.status(404).json({ error: 'That character is not sold in the Black Market.' });
+            }
+            const user = await loadUser(req);
+            if (!user) return res.status(404).json({ error: 'User not found.' });
+            const profile = normalizeUserProfile(user);
+            const access = await getCharacterAccess(user, profile, entry.characterId);
+            if (access.hidden) {
+                return res.status(404).json({ error: 'That character is not sold in the Black Market.' });
+            }
+            const name = character.name || entry.characterId;
+            if (access.unlocked) return res.status(400).json({ error: `${name} is already in your roster.` });
+            const price = entry.price;
+            if ((profile.blood || 0) < price) {
+                return res.status(400).json({ error: `Not enough Blood. ${name} costs ${price} Blood.` });
+            }
+            const balanceGuard = price > 0 ? { 'profile.blood': { $gte: price } } : {};
+            const result = await usersCollection.updateOne(
+                { _id: user._id, ...balanceGuard, 'profile.missions.unlockedCharacterIds': { $ne: entry.characterId } },
+                {
+                    $inc: { 'profile.blood': -price },
+                    $addToSet: { 'profile.missions.unlockedCharacterIds': entry.characterId },
+                    $push: { bloodLedger: { $each: [{ at: new Date(), amount: -price, reason: `Bought ${name}`, characterId: entry.characterId }], $slice: -LEDGER_LIMIT } },
+                    $set: { updatedAt: new Date() },
+                }
+            );
+            if (result.modifiedCount !== 1) {
+                return res.status(409).json({ error: 'Your Blood or roster changed. Refresh the Black Market and try again.' });
+            }
+            const updated = await usersCollection.findOne({ _id: user._id });
+            return res.json({
+                ...(await buildPayload(updated)),
+                purchased: { characterId: entry.characterId, name, price },
+                unlockedCharacterIds: normalizeUserProfile(updated).missions?.unlockedCharacterIds || [],
+            });
+        } catch (error) {
+            console.error('Black Market character purchase error:', error);
             return res.status(500).json({ error: 'Unable to complete the purchase.' });
         }
     });
