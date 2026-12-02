@@ -10228,23 +10228,38 @@ app.get('/api/news', async (req, res) => {
     }
 });
 
+// A mission is listed only when the viewer can see every character it rewards: each one is on
+// the live roster, not retired, and not hidden from them in Character Access. Staff and early
+// access supporters see the missions of characters still hidden from everyone else.
+const filterMissionsForViewer = ({ missions, user = null, profile = null, policies = {}, lockedCharacterIds = new Set() }) =>
+    (Array.isArray(missions) ? missions : []).filter((mission) =>
+        getMissionRewardCharacterIds(mission).every((characterId) => {
+            if (!findRosterCharacter(characterId)) return false;
+            return !getCharacterAvailability({ policies, user, profile, characterId, lockedCharacterIds }).hidden;
+        }));
+
 app.get('/api/missions', async (req, res) => {
     try {
-        const missions = (await getStoredMissionCatalog()).filter((mission) => {
-            const rewardCharacterIds = getMissionRewardCharacterIds(mission);
-            return rewardCharacterIds.every((id) => activeRosterOrder.has(id));
-        });
         let missionState = createDefaultMissionState();
+        let authUser = null;
+        let normalizedProfile = null;
         try {
             const token = req.cookies?.[SESSION_COOKIE_NAME];
-            const authUser = token ? await getSessionUserFromToken(token) : null;
+            authUser = token ? await getSessionUserFromToken(token) : null;
             if (authUser) {
-                const normalizedProfile = normalizeUserProfile(authUser);
+                normalizedProfile = normalizeUserProfile(authUser);
                 missionState = normalizeMissionState(normalizedProfile.missions);
             }
         } catch (sessionError) {
             console.warn('Mission session lookup failed:', sessionError);
         }
+        const missions = filterMissionsForViewer({
+            missions: await getStoredMissionCatalog(),
+            user: authUser,
+            profile: normalizedProfile || {},
+            policies: await characterRankAccess.getPolicies(),
+            lockedCharacterIds: await getMissionLockedCharacterIds(),
+        });
         const visibleProgress = Object.fromEntries(missions
             .filter((mission) => missionState.progressByMissionId[mission.missionId])
             .map((mission) => [mission.missionId, getProgressForMissionRevision(
@@ -11942,6 +11957,7 @@ module.exports = {
     buildDefaultUserProfile,
     getCharacterAvailability,
     getMissionLockedCharacterIds,
+    filterMissionsForViewer,
     createBattleBotPlayer,
     getBattleBotQueueWaitMs,
     pickBattleBotQueueWaitMs,
