@@ -548,6 +548,10 @@
           if (!wins || (anyNames.length < 2 && anyIds.length < 2 && !groupLabel)) return null;
           return { type: type, character_names: anyNames, group_label: groupLabel, wins: wins };
         }
+        // Goals the server describes itself (several skills, kills, healing...).
+        if (type !== "text" && wins && s.summary && (type !== "use_skill" || Array.isArray(s.skill_ids))) {
+          return { type: "summary", summary: String(s.summary), wins: wins };
+        }
         if (type === "use_skill") {
           var skillId = String(s.skill_id || s.skillId || "").trim().toLowerCase();
           var skillName = String(s.skill_name || s.skillName || "").trim();
@@ -584,6 +588,9 @@
             characterName: String(src.characterName || "").trim(),
             portrait: String(src.portrait || "").trim(),
             requirements: Array.isArray(src.requirements) ? src.requirements.map(function (e) { return String(e || "").trim(); }).filter(Boolean) : [],
+            required_mission_ids: Array.isArray(src.required_mission_ids) ? src.required_mission_ids.map(slug).filter(Boolean) : [],
+            excluded_character_ids: Array.isArray(src.excluded_character_ids) ? src.excluded_character_ids.map(String) : [],
+            excluded_label: String(src.excluded_label || "").trim(),
             goals: Array.isArray(src.goals) ? src.goals.map(normalizeMissionGoal).filter(Boolean) : [],
             available: src.available !== false,
             sortOrder: Number.isFinite(Number(src.sortOrder)) ? Number(src.sortOrder) : index + 1
@@ -650,7 +657,13 @@
         if (n.type === "win_matches_all_team_tag") return "Win " + n.wins + " battles with all three teammates from " + n.character_name + ". (" + Math.min(c, n.wins) + "/" + n.wins + ")";
         if (n.type === "win_matches_tag_members") return "Earn " + n.wins + " winning-team credits with " + n.character_name + " (one per teammate). (" + Math.min(c, n.wins) + "/" + n.wins + ")";
         if (n.type === "use_skill") return "Use " + (n.character_name ? n.character_name + "'s " : "") + "\"" + (n.skill_name || n.skill_id) + "\" " + n.wins + " times. (" + Math.min(c, n.wins) + "/" + n.wins + ")";
+        if (n.type === "summary") return n.summary + " (" + Math.min(c, n.wins) + "/" + n.wins + ")";
         return n.text || "";
+      }
+      function getRequiredMissions(m) {
+        return (m && Array.isArray(m.required_mission_ids) ? m.required_mission_ids : [])
+          .map(function (id) { return missionMap.get(id); })
+          .filter(Boolean);
       }
       function getModeText(m) {
         var modes = (m && m.mode_restriction && Array.isArray(m.mode_restriction.allowed_modes)) ? m.mode_restriction.allowed_modes : [];
@@ -665,6 +678,12 @@
         var sw = m && m.win_streak ? m.win_streak : null;
         if (sw && sw.wins > 0 && sw.character_name) lines.push("Win " + sw.wins + " battles in a row with " + sw.character_name + ".");
         (Array.isArray(m && m.requirements) ? m.requirements : []).forEach(function (r) { if (r && lines.indexOf(r) === -1) lines.push(r); });
+        getRequiredMissions(m).forEach(function (required) {
+          lines.push("Requires: " + required.title + (isMissionCompleted(required.missionId) ? " (completed)." : "."));
+        });
+        if (m && m.excluded_character_ids && m.excluded_character_ids.length) {
+          lines.push("Battles won with " + (m.excluded_label || "the excluded characters") + " on your team don't count.");
+        }
         return lines;
       }
       function getRewardText(m) {
@@ -677,6 +696,7 @@
         if (isMissionCompleted(m.missionId)) return "completed";
         if (m.available === false) return "locked";
         if (getLevelRequirementValue(m) > currentPlayerLevel) return "locked";
+        if (getRequiredMissions(m).some(function (required) { return !isMissionCompleted(required.missionId); })) return "locked";
         return "available";
       }
 

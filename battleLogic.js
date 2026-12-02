@@ -30,6 +30,41 @@ const fireSuccessEvent = (match, event, info) => {
     ruleRunner().fireBoard({ match, event, usernames: [info.actorUsername], info });
 };
 
+// Mission tracking (read by the server when a match ends). Record-only: nothing here changes a
+// battle. Kept on unit.state like skillUses, so it survives a restart and is never sent to players.
+const getUnitMissionStats = (unit) => {
+    if (!unit || typeof unit !== 'object') return null;
+    if (!unit.state || typeof unit.state !== 'object') return null;
+    const stats = unit.state.missionStats && typeof unit.state.missionStats === 'object'
+        ? unit.state.missionStats : {};
+    if (!Array.isArray(stats.uses)) stats.uses = [];
+    if (!Array.isArray(stats.kills)) stats.kills = [];
+    stats.healsReceived = Math.max(0, Number(stats.healsReceived) || 0);
+    stats.healthReceived = Math.max(0, Number(stats.healthReceived) || 0);
+    stats.antiHeals = Math.max(0, Number(stats.antiHeals) || 0);
+    unit.state.missionStats = stats;
+    return stats;
+};
+const findBoardSlotForState = (match, targetState) => {
+    for (const [username, units] of Object.entries(match?.board || {})) {
+        const slot = (Array.isArray(units) ? units : []).findIndex((unit) => unit?.state === targetState);
+        if (slot >= 0) return { username, slot };
+    }
+    return null;
+};
+// A status that stops or cuts healing, landed on an enemy: counted for the unit that applied it.
+const noteMissionAntiHeal = ({ targetState, statusId, metadata, sourceUsername, sourceSlot } = {}) => {
+    const match = activeResolution?.match;
+    const multiplier = Number(metadata?.healReceivedMultiplier);
+    if (!match?.board || !targetState || !sourceUsername || !Number.isInteger(sourceSlot)) return;
+    if (!Number.isFinite(multiplier) || multiplier >= 1) return;
+    if (!hasStatus(targetState, statusId)) return;
+    const target = findBoardSlotForState(match, targetState);
+    if (!target || target.username === sourceUsername) return;
+    const stats = getUnitMissionStats(match.board?.[sourceUsername]?.[sourceSlot]);
+    if (stats) stats.antiHeals += 1;
+};
+
 const DEFAULT_HP = 100;
 // A status lasting this many turns or more is permanent: it never counts down.
 const PERMANENT_STATUS_TURNS = 99;
@@ -2309,11 +2344,13 @@ const applyStatus = (args = {}) => {
         const result = applyStatusCore(next);
         noteInvulnerabilityGained(next);
         noteCooldownsFrozen(next);
+        noteMissionAntiHeal(next);
         return result;
     }
     const result = applyStatusCore(args);
     noteInvulnerabilityGained(args);
     noteCooldownsFrozen(args);
+    noteMissionAntiHeal(args);
     return result;
 };
 
@@ -4845,6 +4882,7 @@ const applyDamageToUnitCore = (unit, rawAmount, context = {}) => {
             sourceUsername: context?.sourceUsername || null,
             sourceSlot: Number.isInteger(context?.sourceSlot) ? context.sourceSlot : null,
             targetUsername: context.targetUsername,
+            targetUnit: unit,
             sourceSkillId: context?.sourceSkillId || null,
             sourceSkillClasses: skillClasses,
         });
@@ -5020,12 +5058,26 @@ const applyPassiveStunDamage = ({
     }
 };
 
+// Mission tracking: health a unit actually regained from a heal.
+const noteMissionHeal = (unit, healed) => {
+    if (!(Number(healed) > 0)) return;
+    const stats = getUnitMissionStats(unit);
+    if (!stats) return;
+    stats.healsReceived += 1;
+    stats.healthReceived += Number(healed);
+};
+
 const applyHealToUnit = (unit, rawAmount, options = {}) => {
     const match = activeResolution?.match || null;
     const tower = towerHooksFor(match);
-    if (!tower?.onHeal || !unit) return applyHealToUnitCore(unit, rawAmount, options);
+    if (!tower?.onHeal || !unit) {
+        const healed = applyHealToUnitCore(unit, rawAmount, options);
+        noteMissionHeal(unit, healed);
+        return healed;
+    }
     const hpBefore = Math.max(0, Number(unit.hp) || 0);
     const result = applyHealToUnitCore(unit, rawAmount, options);
+    noteMissionHeal(unit, result);
     tower.onHeal({ match, unit, rawAmount, hpBefore, hpAfter: Math.max(0, Number(unit.hp) || 0) });
     return result;
 };
@@ -5129,6 +5181,7 @@ const applyHealthLossToUnitCore = (unit, rawAmount, context = {}) => {
             sourceUsername: context?.sourceUsername || null,
             sourceSlot: Number.isInteger(context?.sourceSlot) ? context.sourceSlot : null,
             targetUsername: context.targetUsername,
+            targetUnit: unit,
             sourceSkillId: context?.sourceSkillId || null,
             sourceSkillClasses: Array.isArray(context?.skillClasses) ? context.skillClasses : [],
         });
@@ -5171,6 +5224,7 @@ const applyHealthCapLossToUnit = (unit, rawAmount, context = {}) => {
             sourceUsername: context?.sourceUsername || null,
             sourceSlot: Number.isInteger(context?.sourceSlot) ? context.sourceSlot : null,
             targetUsername: context.targetUsername,
+            targetUnit: unit,
             sourceSkillId: context?.sourceSkillId || null,
             sourceSkillClasses: Array.isArray(context?.skillClasses) ? context.skillClasses : [],
         });
@@ -5616,11 +5670,18 @@ const triggerSourceKillHooks = ({
     sourceUsername,
     sourceSlot = null,
     targetUsername = null,
+    targetUnit = null,
     sourceSkillId = null,
     sourceSkillClasses = [],
 }) => {
     if (!match || !sourceUsername || !Number.isInteger(sourceSlot)) return;
     const sourceUnit = match.board?.[sourceUsername]?.[Number(sourceSlot)] || null;
+    // Mission tracking: an enemy this unit defeated (counted even if the killer fell too).
+    const killedUnit = targetUnit;
+    if (killedUnit && targetUsername && targetUsername !== sourceUsername) {
+        const killerStats = getUnitMissionStats(sourceUnit);
+        if (killerStats) killerStats.kills.push(Number(killedUnit.rosterIndex));
+    }
     if (!sourceUnit || sourceUnit.alive === false) return;
     const sourceState = ensureUnitStateShape(sourceUnit);
     // Character Rules: "when the owner kills a unit".
@@ -6509,6 +6570,16 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
             }
             actorState.skillUses = skillUses;
             actorState.totalSkillUseCount = (Number(actorState.totalSkillUseCount) || 0) + 1;
+            // Mission tracking: one entry per use, with the skill's classes (Physical, Chakra...).
+            const missionStats = getUnitMissionStats(actorUnit);
+            if (missionStats) {
+                missionStats.uses.push({
+                    ids: altId && altId !== skill.id ? [skill.id, altId] : [skill.id],
+                    classes: (Array.isArray(skill.classes) ? skill.classes : [])
+                        .map((entry) => String(entry || '').toLowerCase().replace(/[^a-z]/g, ''))
+                        .filter(Boolean),
+                });
+            }
             const newUseCount = skillUses[skill.id];
             actorState.statuses = (Array.isArray(actorState.statuses) ? actorState.statuses : []).filter(
                 (existingStatus) => {

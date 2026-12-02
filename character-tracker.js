@@ -112,9 +112,10 @@
       case 'win_matches_same_team': return `Win ${wins} battles with ${(goal.character_ids || []).map(name).join(' and ')} on the same team.`;
       case 'win_streak': return `Win ${wins} battles in a row with ${name(goal.character_id)}.`;
       case 'win_streak_any': return `Win ${wins} battles in a row with ${group(goal.character_ids)}.`;
-      case 'use_skill': return `Use ${goal.character_id ? `${name(goal.character_id)}'s ` : ''}"${goal.skill_name || goal.skill_id}" ${wins} times.`;
+      case 'use_skill': return goal.skill_ids && goal.summary ? goal.summary
+        : `Use ${goal.character_id ? `${name(goal.character_id)}'s ` : ''}"${goal.skill_name || goal.skill_id}" ${wins} times.`;
       case 'reach_rank': return `Reach rank ${goal.rank}.`;
-      default: return goal.text || 'Custom goal.';
+      default: return goal.summary || goal.text || 'Custom goal.';
     }
   }
   async function loadLiveUnlocks() {

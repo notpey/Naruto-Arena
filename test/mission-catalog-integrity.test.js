@@ -15,7 +15,12 @@ const trackedTypes = new Set([
     'win_matches_same_team', 'reach_rank', 'use_skill',
     'win_matches_tag', 'win_matches_against_tag',
     'win_matches_all_team_tag', 'win_matches_tag_members',
+    'win_matches_against_any', 'kill_enemies', 'heal_allies', 'heal_health',
+    'use_anti_heal', 'use_skill_class',
 ]);
+// Reward characters with no code file yet: Yashamaru isn't built, Nidaime Hokage lives only in the
+// live (ACP-made) roster.
+const notInCodeRoster = new Set(['yashamaru', 'nidaime-hokage']);
 
 function goalCanUseRoster(goal, available) {
     if (goal.type === 'win_matches_all_team_tag') {
@@ -38,19 +43,25 @@ function goalCanUseRoster(goal, available) {
 test('every default mission has valid, trackable goals and a distinct character reward', () => {
     const missions = getDefaultMissionCatalog();
     const rewardIds = new Set();
-    assert.equal(missions.length, 21);
+    assert.equal(missions.length, 48);
     assert.deepEqual(missions.map((mission) => mission.level_requirement),
-        [1, 1, 1, 1, 6, 6, 11, 6, 6, 16, 11,
-            6, 6, 11, 11, 11, 11, 11, 11, 16, 26]);
+        [1, 1, 1, 1, 6, 6, 11, 6, 6, 21, 11,
+            6, 6, 11, 11, 11, 11, 11, 11, 16, 26,
+            6, 6, 6, 11, 11, 16, 16, 16, 16, 16, 16, 16, 16, 16, 21, 21,
+            21, 21, 21, 21, 21, 21, 26, 26, 26, 31, 31]);
+    const missionIds = new Set(missions.map((mission) => mission.missionId));
 
     for (const mission of missions) {
         const rewards = mission.reward_characters || [mission.reward_character];
         for (const id of rewards) {
-            assert.ok(characterIds.has(id), `${mission.missionId}: unknown reward ${id}`);
+            assert.ok(characterIds.has(id) || notInCodeRoster.has(id), `${mission.missionId}: unknown reward ${id}`);
             assert.ok(!rewardIds.has(id), `${mission.missionId}: duplicate reward ${id}`);
             rewardIds.add(id);
         }
         assert.ok(mission.goals.length > 0, `${mission.missionId}: no goals`);
+        for (const requiredId of mission.required_mission_ids) {
+            assert.ok(missionIds.has(requiredId), `${mission.missionId}: requires unknown mission ${requiredId}`);
+        }
         assert.ok(mission.mode_restriction.allowed_modes.some((mode) => mode === 'quick' || mode === 'ladder'), `${mission.missionId}: no playable mode`);
 
         for (const goal of mission.goals) {
@@ -63,28 +74,26 @@ test('every default mission has valid, trackable goals and a distinct character 
             }
             const references = [goal.character_id, ...(goal.character_ids || [])].filter(Boolean);
             for (const id of references) {
-                assert.ok(characterIds.has(id), `${mission.missionId}: unknown goal character ${id}`);
+                assert.ok(characterIds.has(id) || notInCodeRoster.has(id), `${mission.missionId}: unknown goal character ${id}`);
                 assert.ok(!rewards.includes(id), `${mission.missionId}: requires its own reward`);
             }
-            if (goal.type.endsWith('_any') || goal.type === 'win_matches_same_team') {
+            if (goal.type === 'win_matches_any' || goal.type === 'win_streak_any' || goal.type === 'win_matches_same_team') {
                 assert.ok(goal.character_ids.length >= 2, `${mission.missionId}: group goal needs two characters`);
             }
         }
     }
 });
 
-test('mission rewards are reachable except the Forest of Death team requiring hidden Ino', () => {
+test('mission rewards are reachable except drafts waiting on characters not built yet', () => {
     const missions = getDefaultMissionCatalog();
     const rewardIds = new Set(missions.flatMap((mission) => mission.reward_characters || [mission.reward_character]));
-    const available = new Set(['uzumaki-naruto', 'uchiha-sasuke', 'haruno-sakura',
+    const available = new Set(['uzumaki-naruto', 'uchiha-sasuke', 'haruno-sakura', 'yamanaka-ino',
         'aburame-shino', 'hyuuga-hinata', 'inuzuka-kiba', 'rock-lee', 'tenten', 'neji-hyuuga',
         'gaara-of-the-desert', 'kankuro', 'temari', 'akimichi-chouji', 'nara-shikamaru',
         'young-kakashi', 'uchiha-obito', 'nohara-rin',
-        // Characters made in the Character Editor without an unlock mission.
-        'tsunade', 'shizune', 'tayuya', 'rehabilitated-gaara', 'kurama', 'kid-gaara', 'orochimaru', 'jiraiya-2',
-        'cursed-seal-sasuke', 'kimimaro', 'sandaime-hokage', 'jirobo', 'kidomaru', 'hoshigaki-kisame', 'shodai-hokage', 'cursed-seal-sasuke-lvl-2-v2',
-        'maito-gai', 'uchiha-itachi']);
-    // Characters hidden from Members (Ino, and Pakkun while staff test him) aren't free starters.
+        // Made in the Character Editor without an unlock mission.
+        'kurama']);
+    // Characters hidden from Members (Pakkun while staff test him) aren't free starters.
     const hiddenFromMembers = new Set(Object.keys(INITIAL_POLICIES));
     assert.deepEqual(ACTIVE_ROSTER_IDS.filter((id) => !rewardIds.has(id) && !hiddenFromMembers.has(id)),
         [...available]);
@@ -102,8 +111,8 @@ test('mission rewards are reachable except the Forest of Death team requiring hi
         }
     } while (changed);
 
-    assert.deepEqual([...remaining.keys()], ['chuunin-exam-the-forest-of-death'],
-        'the Team 9 objective remains gated while Ino is hidden from Members');
+    assert.deepEqual([...remaining.keys()], ['the-beast-inside', 'the-search-for-tayuya', 'the-search-for-kimimaro'],
+        'only missions needing Yashamaru or Sakon & Ukon (not on the roster yet) wait');
 });
 
 test('new Members get the mission-free roster; staff see and use all active characters', () => {
@@ -114,14 +123,12 @@ test('new Members get the mission-free roster; staff see and use all active char
         policies: INITIAL_POLICIES, user: { role: 'player' }, profile,
         characterId, lockedCharacterIds,
     }).unlocked);
-    assert.deepEqual(member, ['uzumaki-naruto', 'uchiha-sasuke', 'haruno-sakura',
+    assert.deepEqual(member, ['uzumaki-naruto', 'uchiha-sasuke', 'haruno-sakura', 'yamanaka-ino',
         'aburame-shino', 'hyuuga-hinata', 'inuzuka-kiba', 'rock-lee', 'tenten', 'neji-hyuuga',
         'gaara-of-the-desert', 'kankuro', 'temari', 'akimichi-chouji', 'nara-shikamaru',
         'young-kakashi', 'uchiha-obito', 'nohara-rin',
-        // Characters made in the Character Editor without an unlock mission.
-        'tsunade', 'shizune', 'tayuya', 'rehabilitated-gaara', 'kurama', 'kid-gaara', 'orochimaru', 'jiraiya-2',
-        'cursed-seal-sasuke', 'kimimaro', 'sandaime-hokage', 'jirobo', 'kidomaru', 'hoshigaki-kisame', 'shodai-hokage', 'cursed-seal-sasuke-lvl-2-v2',
-        'maito-gai', 'uchiha-itachi']);
+        // Made in the Character Editor without an unlock mission.
+        'kurama']);
     const guest = ACTIVE_ROSTER_IDS.filter((characterId) => getCharacterAvailability({
         policies: INITIAL_POLICIES, user: null, profile: null,
         characterId, lockedCharacterIds,
@@ -134,9 +141,9 @@ test('new Members get the mission-free roster; staff see and use all active char
         }).unlocked);
         assert.deepEqual(accessible, ACTIVE_ROSTER_IDS);
     }
-    profile.missions.unlockedCharacterIds.push('yamanaka-ino', 'ebisu');
+    profile.missions.unlockedCharacterIds.push('pakkun', 'ebisu');
     assert.equal(getCharacterAvailability({ policies: INITIAL_POLICIES,
-        user: { role: 'player' }, profile, characterId: 'yamanaka-ino',
+        user: { role: 'player' }, profile, characterId: 'pakkun',
         lockedCharacterIds }).hidden, true);
     assert.equal(getCharacterAvailability({ policies: INITIAL_POLICIES,
         user: { role: 'player' }, profile, characterId: 'ebisu',
@@ -154,16 +161,16 @@ test('launch migration replaces the old mission catalog once and preserves later
         { missionId: 'old-mission', title: 'Old Mission', reward_character: 'rock-lee' },
     ] });
     assert.equal(old.migrate, true);
-    assert.equal(old.missions.length, 21);
+    assert.equal(old.missions.length, 48);
     const edited = resolveMissionCatalogState({ catalogVersion: 2, missions: [
         { missionId: 'edited', title: 'Edited', reward_character: 'ebisu',
             goals: [{ type: 'win_matches', character_id: 'uzumaki-naruto', wins: 2 }] },
     ] });
     assert.equal(edited.migrate, true);
     assert.equal(edited.missions[0].missionId, 'edited');
-    const latest = resolveMissionCatalogState({ catalogVersion: 5, missions: edited.missions });
+    const latest = resolveMissionCatalogState({ catalogVersion: 6, missions: edited.missions });
     assert.equal(latest.migrate, false);
-    assert.equal(edited.missions.length, 11, 'version 2 adds only the ten new missions');
+    assert.equal(edited.missions.length, 38, 'version 2 adds the ten new missions, version 6 the 27 after them');
 
     // Version 5 adds The Yellow Flash alone; missions an admin removed are not brought back.
     const withoutDoubleLucky = getDefaultMissionCatalog()
@@ -202,9 +209,9 @@ test('new missions preserve all rewards, ranks, and full team requirements', () 
     assert.deepEqual(forest.reward_characters, ['dosu-kinuta', 'zaku-abumi', 'tsuchi-kin']);
     assert.deepEqual(forest.goals.map((goal) => [goal.type, goal.wins, goal.character_tag]), [
         ['win_matches_all_team_tag', 3, 'exam-team-7'],
-        ['win_matches_all_team_tag', 3, 'exam-team-8'],
-        ['win_matches_all_team_tag', 3, 'exam-team-9'],
-        ['win_matches_all_team_tag', 3, 'exam-team-10'],
+        ['win_matches_all_team_tag', 3, 'team-8'],
+        ['win_matches_all_team_tag', 3, 'team-10'],
+        ['win_matches_all_team_tag', 3, 'team-9'],
     ]);
     assert.equal(forest.mission_rank, 'dc');
     assert.equal(forest.level_requirement, 11);

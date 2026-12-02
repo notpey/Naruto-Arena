@@ -1,7 +1,9 @@
 ﻿const { EARLY_ACCESS_TIER, hasSupporterTier } = require('./supporters');
 
 const STATE_KEY = 'character_rank_access';
-const POLICY_VERSION = 2;
+// Version 3 (December 2026): Ino is no longer hidden; she gets the same Member access as the
+// rest of Team 10 (Shikamaru's setting).
+const POLICY_VERSION = 3;
 const ROLES = ['admin', 'global_moderator', 'moderator', 'player'];
 const STAFF_ROLES = new Set(['admin', 'global_moderator', 'moderator']);
 // early_access: Jonin+ supporters (and staff) play it in quick and private battles; everyone else
@@ -9,7 +11,6 @@ const STAFF_ROLES = new Set(['admin', 'global_moderator', 'moderator']);
 const VISIBILITY_MODES = ['visible', 'hidden', 'early_access'];
 const UNLOCK_MODES = ['inherit', 'allow'];
 const INITIAL_POLICIES = {
-    'yamanaka-ino': { player: { visibility: 'hidden', unlock: 'inherit' } },
     // Staff-only test character, hidden on live; a new database starts the same way.
     'pakkun': { player: { visibility: 'hidden', unlock: 'inherit' } },
 };
@@ -104,8 +105,10 @@ const createCharacterRankAccessService = ({ getCollection, getCharacters }) => {
                 knownIds()
             );
             if (collection && (!stored || !(Number(stored.version) >= POLICY_VERSION))) {
-                // Preserve legacy Member overrides while restoring the staff-wide bypass.
-                policies['yamanaka-ino'] = INITIAL_POLICIES['yamanaka-ino'];
+                // Ino matches the rest of Team 10: Shikamaru's Member setting, or none.
+                const team10Policy = policies['nara-shikamaru'];
+                if (team10Policy) policies['yamanaka-ino'] = { player: { ...team10Policy.player } };
+                else delete policies['yamanaka-ino'];
                 await collection.updateOne(
                     { key: STATE_KEY },
                     { $set: { key: STATE_KEY, version: POLICY_VERSION, policies,

@@ -30,7 +30,7 @@ const { ACTIVE_ROSTER_IDS, isActiveCharacter } = require('./data/activeRoster');
 const { createRosterVersions, diffRosters } = require('./services/rosterVersions');
 const { createCharacterHistory } = require('./services/characterHistory');
 const { createCharacterArtStore, CharacterArtError } = require('./services/characterArt');
-const { getMissionCharacterTags } = require('./data/missionCharacterTags');
+const { getMissionCharacterTags, teamCoversGroupMembers } = require('./data/missionCharacterTags');
 const activeRosterOrder = new Map(ACTIVE_ROSTER_IDS.map((id, index) => [id, index]));
 const selectActiveRoster = (entries) => (Array.isArray(entries) ? entries : [])
     .filter(isActiveCharacter)
@@ -42,8 +42,6 @@ const towerBoss = require('./services/tower/towerBoss');
 const { buildScrollStatus, buildScrollBattleStartStatuses } = require('./services/tower/towerScrolls');
 // Registers the Tower-only augment hooks with battleLogic (consulted for mode 'tower' only).
 const towerAugmentEffects = require('./services/tower/towerAugmentEffects');
-const missionCharacterTagsById = new Map(canonicalCharacters.map((character) =>
-    [character.characterId, getMissionCharacterTags(character)]));
 let charactersData = selectActiveRoster(canonicalCharacters);
 const charactersBrowserScript = `const characters = ${JSON.stringify(localizeArtwork(charactersData))};\nif (typeof window !== 'undefined') window.characters = characters;`;
 
@@ -110,7 +108,7 @@ const LADDER_RANK_RULES_STATE_KEY = 'ladder_rank_rules';
 const DEFAULT_PROFILE_AVATAR = 'found-remaster.png';
 const LEGACY_DEFAULT_PROFILE_AVATAR = 'found-remaster.png';
 const MISSION_CATALOG_STATE_KEY = 'missions';
-const LAUNCH_MISSION_CATALOG_VERSION = 5;
+const LAUNCH_MISSION_CATALOG_VERSION = 6;
 let missionCatalogCache = null;
 const CHARACTERS_STATE_KEY = 'characters';
 const CHARACTER_MIGRATIONS_STATE_KEY = 'character_migrations';
@@ -308,6 +306,7 @@ const AUDIT_REBALANCE_CHARACTER_IDS = new Set([
     'teuchi',
 ]);
 const DEFAULT_MISSION_CATALOG = require('./data/launchMissions');
+const { NEW_MISSION_IDS_V6 } = DEFAULT_MISSION_CATALOG;
 
 let mongoClient;
 let usersCollection;
@@ -1009,6 +1008,55 @@ const normalizeMissionTextList = (entries = []) =>
         })
         .filter(Boolean);
 
+// Goal types that count something in a battle, beyond the win goals:
+//   win_matches_against_any  win against a team with any of character_ids
+//   kill_enemies             defeat enemies (by any of character_ids, if set; of group character_tag, if set)
+//   heal_allies              times your characters are healed
+//   heal_health              health your characters regain from heals
+//   use_anti_heal            statuses landed on enemies that stop or cut their healing
+//   use_skill_class          skills of one class used (physical, chakra...)
+const MISSION_COUNT_GOAL_TYPES = [
+    'win_matches_against_any', 'kill_enemies', 'heal_allies', 'heal_health',
+    'use_anti_heal', 'use_skill_class',
+];
+const MISSION_TAG_GOAL_TYPES = [
+    'win_matches_tag', 'win_matches_against_tag', 'win_matches_all_team_tag', 'win_matches_tag_members',
+];
+const capitalizeWord = (value) => String(value || '').charAt(0).toUpperCase() + String(value || '').slice(1);
+
+// The sentence players see for a goal. Pages that don't know a goal type show this instead.
+const describeMissionGoal = (goal) => {
+    const wins = Math.max(0, Number(goal?.wins) || 0);
+    const anyOf = (names) => (Array.isArray(names) ? names : []).filter(Boolean).join(' or ');
+    switch (goal?.type) {
+        case 'reach_rank': return `Reach rank ${goal.rank}.`;
+        case 'win_matches': return `Win ${wins} battles${goal.character_name ? ` with ${goal.character_name}` : ''}.`;
+        case 'win_streak': return `Win ${wins} battles in a row${goal.character_name ? ` with ${goal.character_name}` : ''}.`;
+        case 'win_matches_same_team':
+            return `Win ${wins} battles with ${anyOf(goal.character_names).replace(' or ', ' and ')} on the same team.`;
+        case 'win_matches_any': return `Win ${wins} battles with ${goal.character_name || anyOf(goal.character_names)}.`;
+        case 'win_streak_any': return `Win ${wins} battles in a row with ${goal.character_name || anyOf(goal.character_names)}.`;
+        case 'win_matches_tag': return `Win ${wins} battles with ${goal.character_name || goal.character_tag}.`;
+        case 'win_matches_against_tag': return `Win ${wins} battles against a team with ${goal.character_name || goal.character_tag}.`;
+        case 'win_matches_all_team_tag':
+            return `Win ${wins} battles with all three teammates from ${goal.character_name || goal.character_tag}.`;
+        case 'win_matches_tag_members':
+            return `Earn ${wins} winning-team credits with ${goal.character_name || goal.character_tag} (one per teammate).`;
+        case 'win_matches_against_any': return `Win ${wins} battles against ${goal.character_name}.`;
+        case 'kill_enemies':
+            return `Kill ${wins} ${goal.target_name || 'enemies'}${goal.character_name ? ` with ${goal.character_name}` : ''}.`;
+        case 'heal_allies': return `Heal allies ${wins} times.`;
+        case 'heal_health': return `Heal ${wins} health.`;
+        case 'use_anti_heal': return `Use ${wins} anti-heal effects.`;
+        case 'use_skill_class': return `Use ${wins} ${capitalizeWord(goal.skill_class)} skills.`;
+        case 'use_skill':
+            return goal.skill_ids
+                ? `Use ${goal.skill_name || 'these skills'} ${wins} times.`
+                : `Use ${goal.character_name ? `${goal.character_name}'s ` : ''}"${goal.skill_name || goal.skill_id}" ${wins} times.`;
+        default: return goal?.text || '';
+    }
+};
+
 const normalizeMissionGoalEntry = (entry = {}, index = 0) => {
     if (typeof entry === 'string') {
         const text = entry.trim();
@@ -1145,6 +1193,8 @@ const normalizeMissionGoalEntry = (entry = {}, index = 0) => {
                         ? type
                     : type === 'use_skill' || type === 'skill_uses' || type === 'use_skill_times'
                         ? 'use_skill'
+                    : MISSION_COUNT_GOAL_TYPES.includes(type)
+                        ? type
                 : 'text';
 
     if (normalizedType === 'win_matches' || normalizedType === 'win_streak') {
@@ -1298,9 +1348,11 @@ const normalizeMissionGoalEntry = (entry = {}, index = 0) => {
             0,
             Number(source.wins ?? source.count ?? source.target ?? source.goal ?? 0) || 0
         );
-        const skillId = String(source.skill_id ?? source.skillId ?? '')
-            .trim()
-            .toLowerCase();
+        // One skill (skill_id) or any of several (skill_ids), e.g. every Rasengan.
+        const skillIds = Array.from(new Set([
+            source.skill_id ?? source.skillId ?? '',
+            ...(Array.isArray(source.skill_ids) ? source.skill_ids : []),
+        ].map((value) => String(value || '').trim().toLowerCase()).filter(Boolean)));
         const characterId = normalizeCharacterId(
             source.character_id ?? source.characterId ?? source.character ?? ''
         );
@@ -1308,17 +1360,48 @@ const normalizeMissionGoalEntry = (entry = {}, index = 0) => {
             source.character_name ?? source.characterName ?? getCharacterDisplayNameById(characterId)
         ).trim();
         const skillName = String(source.skill_name ?? source.skillName ?? '').trim();
-        if (!wins || !skillId) {
+        if (!wins || !skillIds.length) {
             return null;
         }
         return {
             type: 'use_skill',
-            skill_id: skillId,
+            skill_id: skillIds[0],
+            ...(skillIds.length > 1 ? { skill_ids: skillIds } : {}),
             skill_name: skillName,
             character_id: characterId,
             character_name: characterName || getCharacterDisplayNameById(characterId),
             wins,
         };
+    }
+
+    if (MISSION_COUNT_GOAL_TYPES.includes(normalizedType)) {
+        const wins = Math.max(0, Number(source.wins ?? source.count ?? source.target ?? 0) || 0);
+        if (!wins) return null;
+        const characterIds = Array.from(new Set(normalizeMissionTextList(
+            Array.isArray(source.character_ids) ? source.character_ids : []
+        ).map((value) => normalizeCharacterId(value)).filter(Boolean)));
+        const characterName = String(source.character_name ?? source.characterName ?? '').trim();
+        if (normalizedType === 'win_matches_against_any') {
+            if (!characterIds.length) return null;
+            return { type: normalizedType, character_ids: characterIds,
+                character_name: characterName || characterIds.map(getCharacterDisplayNameById).join(' or '), wins };
+        }
+        if (normalizedType === 'kill_enemies') {
+            const characterTag = String(source.character_tag ?? source.characterTag ?? '').trim().toLowerCase();
+            return {
+                type: normalizedType, wins,
+                ...(characterIds.length ? { character_ids: characterIds,
+                    character_name: characterName || characterIds.map(getCharacterDisplayNameById).join(' or ') } : {}),
+                ...(characterTag ? { character_tag: characterTag,
+                    target_name: String(source.target_name ?? source.targetName ?? '').trim() || characterTag } : {}),
+            };
+        }
+        if (normalizedType === 'use_skill_class') {
+            const skillClass = String(source.skill_class ?? source.skillClass ?? '').toLowerCase().replace(/[^a-z]/g, '');
+            if (!skillClass) return null;
+            return { type: normalizedType, skill_class: skillClass, wins };
+        }
+        return { type: normalizedType, wins };
     }
 
     const text = normalizeMissionTextList([
@@ -1336,7 +1419,8 @@ const normalizeMissionGoalEntry = (entry = {}, index = 0) => {
 const normalizeMissionGoalList = (entries = []) =>
     (Array.isArray(entries) ? entries : [])
         .map((entry, index) => normalizeMissionGoalEntry(entry, index))
-        .filter(Boolean);
+        .filter(Boolean)
+        .map((goal) => (goal.type === 'text' ? goal : { ...goal, summary: describeMissionGoal(goal) }));
 
 const slugifyMissionId = (value) =>
     String(value || '')
@@ -1453,6 +1537,15 @@ const normalizeMissionCatalogEntry = (mission = {}, index = 0) => {
                 ? source.portraitAlt.trim()
                 : `${missionTitle} portrait`,
         requirements: requirementNotes,
+        // Missions that must be finished before this one counts any progress.
+        required_mission_ids: Array.from(new Set(normalizeMissionTextList(
+            Array.isArray(source.required_mission_ids) ? source.required_mission_ids : []
+        ).map(slugifyMissionId).filter((id) => id && id !== missionId))),
+        // Battles with any of these characters on the player's team count nothing for this mission.
+        excluded_character_ids: Array.from(new Set(normalizeMissionTextList(
+            Array.isArray(source.excluded_character_ids) ? source.excluded_character_ids : []
+        ).map((value) => normalizeCharacterId(value)).filter(Boolean))),
+        excluded_label: String(source.excluded_label ?? '').trim(),
         goals,
         sortOrder: Number.isFinite(Number(source.sortOrder)) ? Number(source.sortOrder) : index + 1,
     };
@@ -1557,6 +1650,42 @@ const getMissionForRewardCharacterId = (catalog, characterId) =>
     (Array.isArray(catalog) ? catalog : []).find((mission) =>
         getMissionRewardCharacterIds(mission).includes(characterId));
 
+// Version 6 (December 2026), changing only what it names:
+// - Hokage Hiruzen's "The God of the Shinobi" becomes "Leaf Village Overseer" (same ID, so
+//   progress is kept); the title now belongs to the new Sandaime Hokage mission.
+// - "Team 7 Fights as a Team" needs level 21.
+// - The Forest of Death goals name Teams 9 and 10 correctly (same people, same order).
+// - Adds the new missions, except any whose ID is already taken.
+const FOREST_OF_DEATH_TEAM_FIXES = {
+    'exam-team-8': { character_tag: 'team-8', character_name: 'Team 8 (Kiba, Shino, Hinata)' },
+    'exam-team-9': { character_tag: 'team-10', character_name: 'Team 10 (Shikamaru, Chouji, Ino)' },
+    'exam-team-10': { character_tag: 'team-9', character_name: 'Team 9 (Lee, Neji, Tenten)' },
+};
+const applyMissionCatalogVersion6 = (catalog, defaultCatalog) => {
+    const updated = catalog.map((mission) => {
+        if (mission.missionId === 'the-god-of-the-shinobi' && mission.title === 'The God of the Shinobi') {
+            return { ...mission, title: 'Leaf Village Overseer',
+                imageAlt: mission.imageAlt === 'The God of the Shinobi mission artwork'
+                    ? 'Leaf Village Overseer mission artwork' : mission.imageAlt };
+        }
+        if (mission.missionId === 'team-7-fights-as-a-team') {
+            return { ...mission, level_requirement: 21, rank: '21' };
+        }
+        if (mission.missionId === 'chuunin-exam-the-forest-of-death') {
+            return { ...mission, goals: (mission.goals || []).map((goal) =>
+                goal?.type === 'win_matches_all_team_tag' && FOREST_OF_DEATH_TEAM_FIXES[goal.character_tag]
+                    ? { ...goal, ...FOREST_OF_DEATH_TEAM_FIXES[goal.character_tag] } : goal) };
+        }
+        return mission;
+    });
+    const known = new Set(updated.map((mission) => mission.missionId));
+    const lastSortOrder = updated.reduce((max, mission) => Math.max(max, Number(mission.sortOrder) || 0), 0);
+    const added = defaultCatalog
+        .filter((mission) => NEW_MISSION_IDS_V6.includes(mission.missionId) && !known.has(mission.missionId))
+        .map((mission, index) => ({ ...mission, sortOrder: lastSortOrder + index + 1 }));
+    return normalizeMissionCatalog([...updated, ...added]);
+};
+
 const resolveMissionCatalogState = (storedState, defaultCatalog = getDefaultMissionCatalog()) => {
     if (!storedState || !Array.isArray(storedState.missions)) {
         return { missions: defaultCatalog, migrate: false };
@@ -1588,13 +1717,16 @@ const resolveMissionCatalogState = (storedState, defaultCatalog = getDefaultMiss
     if (!(Number(storedState.catalogVersion) >= 4)) {
         const known = new Set(catalog.map((mission) => mission.missionId));
         catalog.push(...defaultCatalog.filter((mission) => !known.has(mission.missionId) &&
-            mission.sortOrder > 11));
+            mission.sortOrder > 11 && !NEW_MISSION_IDS_V6.includes(mission.missionId)));
     }
     if (!(Number(storedState.catalogVersion) >= 5)) {
         // Version 5 adds only The Yellow Flash, so missions an admin removed stay removed.
         const known = new Set(catalog.map((mission) => mission.missionId));
         catalog.push(...defaultCatalog.filter((mission) => !known.has(mission.missionId) &&
             mission.missionId === 'the-yellow-flash'));
+    }
+    if (!(Number(storedState.catalogVersion) >= 6)) {
+        catalog = applyMissionCatalogVersion6(catalog, defaultCatalog);
     }
     if (!(Number(storedState.catalogVersion) >= LAUNCH_MISSION_CATALOG_VERSION)) {
         return { missions: catalog, migrate: true };
@@ -2467,9 +2599,16 @@ const getMissionTeamCharacters = (match, username) => {
         .filter(Boolean);
 };
 
+// Groups are worked out from the character as it is in this match's roster, so characters made
+// in the ACP Character Editor belong to their groups too.
 const countMissionTeamTag = (match, username, tag) =>
     getMissionTeamCharacters(match, username)
-        .filter((character) => missionCharacterTagsById.get(character.characterId)?.has(tag)).length;
+        .filter((character) => getMissionCharacterTags(character).has(tag)).length;
+
+const getMissionOpponentUsernames = (match, username) =>
+    (Array.isArray(match?.players) ? match.players : [])
+        .map((entry) => entry?.username)
+        .filter((entry) => entry && entry !== username);
 
 const getMissionTagGoalIncrement = (match, username, goal) => {
     const tag = String(goal?.character_tag || '').trim().toLowerCase();
@@ -2477,14 +2616,81 @@ const getMissionTagGoalIncrement = (match, username, goal) => {
     const team = getMissionTeamCharacters(match, username);
     const taggedCount = countMissionTeamTag(match, username, tag);
     if (goal.type === 'win_matches_against_tag') {
-        return (Array.isArray(match?.players) ? match.players : [])
-            .some((entry) => entry?.username !== username &&
-                countMissionTeamTag(match, entry.username, tag) > 0) ? 1 : 0;
+        return getMissionOpponentUsernames(match, username)
+            .some((opponent) => countMissionTeamTag(match, opponent, tag) > 0) ? 1 : 0;
     }
     if (goal.type === 'win_matches_all_team_tag') {
-        return team.length === 3 && taggedCount === 3 ? 1 : 0;
+        return team.length === 3 && taggedCount === 3 &&
+            teamCoversGroupMembers(tag, team.map((character) => character.characterId)) ? 1 : 0;
     }
     return goal.type === 'win_matches_tag_members' ? taggedCount : Math.min(1, taggedCount);
+};
+
+// What the battle engine recorded for one player's characters (battleLogic getUnitMissionStats).
+const getMissionUnitStats = (match, username) => {
+    const roster = rosterForMatch(match);
+    return (Array.isArray(match?.board?.[username]) ? match.board[username] : [])
+        .filter(Boolean)
+        .map((unit) => ({
+            characterId: roster[Number(unit.rosterIndex)]?.characterId || getRosterCharacterId(unit.rosterIndex),
+            stats: unit?.state?.missionStats && typeof unit.state.missionStats === 'object'
+                ? unit.state.missionStats : null,
+        }));
+};
+
+// How much one battle moves a counting goal (MISSION_COUNT_GOAL_TYPES and use_skill).
+const getMissionCountGoalIncrement = (match, username, goal, didWin) => {
+    const units = getMissionUnitStats(match, username);
+    const sum = (read) => units.reduce((total, unit) => total + (unit.stats ? read(unit.stats, unit) : 0), 0);
+    const goalCharacterIds = Array.isArray(goal.character_ids) ? goal.character_ids : [];
+    switch (goal.type) {
+        case 'win_matches_against_any':
+            return didWin && getMissionOpponentUsernames(match, username).some((opponent) =>
+                getMissionTeamCharacters(match, opponent)
+                    .some((character) => goalCharacterIds.includes(character.characterId))) ? 1 : 0;
+        case 'kill_enemies': {
+            const roster = rosterForMatch(match);
+            return sum((stats, unit) => {
+                if (goalCharacterIds.length && !goalCharacterIds.includes(unit.characterId)) return 0;
+                return (Array.isArray(stats.kills) ? stats.kills : []).filter((rosterIndex) => {
+                    if (!goal.character_tag) return true;
+                    const victim = roster[Number(rosterIndex)];
+                    return Boolean(victim) && getMissionCharacterTags(victim).has(goal.character_tag);
+                }).length;
+            });
+        }
+        case 'heal_allies': return sum((stats) => Math.max(0, Number(stats.healsReceived) || 0));
+        case 'heal_health': return Math.round(sum((stats) => Math.max(0, Number(stats.healthReceived) || 0)));
+        case 'use_anti_heal': return sum((stats) => Math.max(0, Number(stats.antiHeals) || 0));
+        case 'use_skill_class':
+            return sum((stats) => (Array.isArray(stats.uses) ? stats.uses : [])
+                .filter((use) => Array.isArray(use?.classes) && use.classes.includes(goal.skill_class)).length);
+        case 'use_skill': {
+            const skillIds = Array.isArray(goal.skill_ids) ? goal.skill_ids : [goal.skill_id];
+            const characterId = normalizeCharacterId(goal.character_id);
+            // Battles that started before the engine recorded each use count the old way.
+            if (!units.some((unit) => unit.stats && Array.isArray(unit.stats.uses))) {
+                return skillIds.reduce((total, skillId) =>
+                    total + getSkillUseCountForUser(match, username, skillId, characterId || ''), 0);
+            }
+            return sum((stats, unit) => {
+                if (characterId && unit.characterId !== characterId) return 0;
+                return (Array.isArray(stats.uses) ? stats.uses : [])
+                    .filter((use) => Array.isArray(use?.ids) && use.ids.some((id) => skillIds.includes(id))).length;
+            });
+        }
+        default: return 0;
+    }
+};
+
+// Has the player finished a mission (for missions that require it)? A mission that no longer
+// exists doesn't hold anything back.
+const isRequiredMissionDone = (missionCatalog, progressByMissionId, unlockedIds, missionId) => {
+    const required = missionCatalog.find((mission) => mission?.missionId === missionId);
+    if (!required) return true;
+    if (progressByMissionId?.[missionId]?.completedAt) return true;
+    const rewardIds = getMissionRewardCharacterIds(required);
+    return rewardIds.length > 0 && rewardIds.every((id) => unlockedIds.has(id));
 };
 
 const getSkillUseCountForUser = (match, username, skillId, characterId = '') => {
@@ -2566,6 +2772,12 @@ const applyMissionProgressForUsers = async (match, winnerUsername, endedAt) => {
                 ...(missionState.progressByMissionId || {}),
             };
             const unlockedIds = new Set(missionState.unlockedCharacterIds || []);
+            // Required missions are judged as they stood before this battle, so finishing one
+            // mission doesn't let the same battle count toward the next.
+            const progressBeforeMatch = { ...(missionState.progressByMissionId || {}) };
+            const unlockedBeforeMatch = new Set(unlockedIds);
+            const teamCharacterIds = getMissionTeamCharacters(match, username)
+                .map((character) => character.characterId);
             const userLevel = Number(profile?.ladder?.level) || 1;
             const didWin = Boolean(winnerUsername) && winnerUsername === username;
             // Elite encounters: a win counts double; a loss changes no mission progress at all.
@@ -2591,6 +2803,17 @@ const applyMissionProgressForUsers = async (match, winnerUsername, endedAt) => {
                     ? mission.mode_restriction.allowed_modes
                     : ['quick', 'ladder'];
                 if (!allowedModes.includes(match.mode)) {
+                    continue;
+                }
+                const requiredMissionIds = Array.isArray(mission.required_mission_ids)
+                    ? mission.required_mission_ids : [];
+                if (!requiredMissionIds.every((requiredId) =>
+                    isRequiredMissionDone(missionCatalog, progressBeforeMatch, unlockedBeforeMatch, requiredId))) {
+                    continue;
+                }
+                const excludedCharacterIds = Array.isArray(mission.excluded_character_ids)
+                    ? mission.excluded_character_ids : [];
+                if (excludedCharacterIds.some((id) => teamCharacterIds.includes(id))) {
                     continue;
                 }
 
@@ -2634,7 +2857,8 @@ const applyMissionProgressForUsers = async (match, winnerUsername, endedAt) => {
                         goalType !== 'win_matches_against_tag' &&
                         goalType !== 'win_matches_all_team_tag' &&
                         goalType !== 'win_matches_tag_members' &&
-                        goalType !== 'use_skill'
+                        goalType !== 'use_skill' &&
+                        !MISSION_COUNT_GOAL_TYPES.includes(goalType)
                     ) {
                         return;
                     }
@@ -2722,21 +2946,13 @@ const applyMissionProgressForUsers = async (match, winnerUsername, endedAt) => {
                             nextGoalProgress.count = Math.min(targetCount,
                                 Math.max(0, Number(existingGoalProgress.count) || 0) + increment * progressMultiplier);
                         }
-                    } else if (goalType === 'use_skill') {
-                        const skillId = String(goal.skill_id || '').trim().toLowerCase();
-                        if (skillId) {
-                            const usesThisMatch = getSkillUseCountForUser(
-                                match,
-                                username,
-                                skillId,
-                                goalCharacterId || ''
+                    } else if (goalType === 'use_skill' || MISSION_COUNT_GOAL_TYPES.includes(goalType)) {
+                        const countThisMatch = getMissionCountGoalIncrement(match, username, goal, didWin);
+                        if (countThisMatch > 0) {
+                            nextGoalProgress.count = Math.min(
+                                targetCount,
+                                Math.max(0, Number(existingGoalProgress.count) || 0) + countThisMatch * progressMultiplier
                             );
-                            if (usesThisMatch > 0) {
-                                nextGoalProgress.count = Math.min(
-                                    targetCount,
-                                    Math.max(0, Number(existingGoalProgress.count) || 0) + usesThisMatch * progressMultiplier
-                                );
-                            }
                         }
                     }
 

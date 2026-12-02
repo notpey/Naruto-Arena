@@ -104,6 +104,10 @@
                 if (!wins || (anyNames.length < 2 && anyIds.length < 2 && !groupLabel)) return null;
                 return { type: type, character_names: anyNames, group_label: groupLabel, wins: wins };
             }
+            // Goals the server describes itself (several skills, kills, healing...).
+            if (type !== "text" && wins && s.summary && (type !== "use_skill" || Array.isArray(s.skill_ids))) {
+                return { type: "summary", summary: String(s.summary), wins: wins };
+            }
             if (type === "use_skill") {
                 var skillId = String(s.skill_id || s.skillId || "").trim().toLowerCase();
                 var skillName = String(s.skill_name || s.skillName || "").trim();
@@ -128,6 +132,7 @@
             if (n.type === "win_matches_all_team_tag") return "Win " + n.wins + " battles with all three teammates from " + n.character_name + ". (" + Math.min(c, n.wins) + "/" + n.wins + ")";
             if (n.type === "win_matches_tag_members") return "Earn " + n.wins + " winning-team credits with " + n.character_name + " (one per teammate). (" + Math.min(c, n.wins) + "/" + n.wins + ")";
             if (n.type === "use_skill") return "Use " + (n.character_name ? n.character_name + "'s " : "") + "\"" + (n.skill_name || n.skill_id) + "\" " + n.wins + " times. (" + Math.min(c, n.wins) + "/" + n.wins + ")";
+            if (n.type === "summary") return n.summary + " (" + Math.min(c, n.wins) + "/" + n.wins + ")";
             return n.text || "";
         }
 

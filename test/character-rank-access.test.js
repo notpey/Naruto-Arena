@@ -15,8 +15,10 @@ function makeService() {
         async updateOne({ key }, { $set }) { documents.set(key, $set); },
     };
     const characters = [
-        { id: 'yamanaka-ino', characterId: 'yamanaka-ino', name: 'Yamanaka Ino' },
+        { id: 'pakkun', characterId: 'pakkun', name: 'Pakkun' },
         { id: 'ebisu', characterId: 'ebisu', name: 'Ebisu' },
+        { id: 'yamanaka-ino', characterId: 'yamanaka-ino', name: 'Yamanaka Ino' },
+        { id: 'nara-shikamaru', characterId: 'nara-shikamaru', name: 'Nara Shikamaru' },
     ];
     const service = createCharacterRankAccessService({
         getCollection: () => collection,
@@ -25,15 +27,18 @@ function makeService() {
     return { service, characters, collection };
 }
 
-test('Ino is hidden from Members even when owned; all three staff roles can use her', async () => {
+test('Pakkun is hidden from Members even when owned; all three staff roles can use him; Ino is visible', async () => {
     const { service } = makeService();
     const policies = await service.getPolicies();
+    assert.deepEqual(evaluateAccess({ policies, characterId: 'yamanaka-ino', role: 'player',
+        inheritedUnlocked: true }), { visibility: 'visible', unlockMode: 'inherit',
+        hidden: false, unlocked: true, earlyAccess: false });
     for (const role of ['admin', 'global_moderator', 'moderator']) {
-        assert.deepEqual(evaluateAccess({ policies, characterId: 'yamanaka-ino', role,
+        assert.deepEqual(evaluateAccess({ policies, characterId: 'pakkun', role,
             inheritedUnlocked: false }), { visibility: 'visible', unlockMode: 'allow',
             hidden: false, unlocked: true, earlyAccess: false });
     }
-    assert.deepEqual(evaluateAccess({ policies, characterId: 'yamanaka-ino', role: 'player',
+    assert.deepEqual(evaluateAccess({ policies, characterId: 'pakkun', role: 'player',
         inheritedUnlocked: true }), { visibility: 'hidden', unlockMode: 'inherit',
         hidden: true, unlocked: false, earlyAccess: false });
     assert.deepEqual(evaluateAccess({ policies, characterId: 'ebisu', role: 'player',
@@ -58,21 +63,37 @@ test('Member visibility and unlock settings persist independently', async () => 
         hidden: false, unlocked: true, earlyAccess: false });
 });
 
-test('legacy access settings migrate and restore Ino visibility for Moderators', async () => {
+test('legacy access settings migrate; Ino takes the Member access of the rest of Team 10', async () => {
     const { service, collection } = makeService();
     await collection.updateOne({ key: 'character_rank_access' }, { $set: {
         key: 'character_rank_access', policies: {
             'yamanaka-ino': { admin: 'allow', global_moderator: 'allow',
-                moderator: 'deny', player: 'allow' },
+                moderator: 'deny', player: 'deny' },
             ebisu: { player: 'deny' },
         },
     } });
     const policies = await service.getPolicies();
-    assert.deepEqual(policies['yamanaka-ino'].player,
-        { visibility: 'hidden', unlock: 'inherit' });
+    assert.equal(policies['yamanaka-ino'], undefined, 'no Team 10 override, so Ino has none');
     assert.deepEqual(policies.ebisu.player, { visibility: 'hidden', unlock: 'inherit' });
-    assert.equal(evaluateAccess({ policies, characterId: 'yamanaka-ino', role: 'moderator',
+    assert.equal(evaluateAccess({ policies, characterId: 'ebisu', role: 'moderator',
         inheritedUnlocked: false }).unlocked, true);
+});
+
+test('version 3 gives Ino the Member access Shikamaru has, and an admin can change it after', async () => {
+    const { service, collection } = makeService();
+    await collection.updateOne({ key: 'character_rank_access' }, { $set: {
+        key: 'character_rank_access', version: 2, policies: {
+            'yamanaka-ino': { player: { visibility: 'hidden', unlock: 'inherit' } },
+            'nara-shikamaru': { player: { visibility: 'visible', unlock: 'allow' } },
+            pakkun: { player: { visibility: 'hidden', unlock: 'inherit' } },
+        },
+    } });
+    const policies = await service.getPolicies();
+    assert.deepEqual(policies['yamanaka-ino'].player, { visibility: 'visible', unlock: 'allow' });
+    assert.deepEqual(policies.pakkun.player, { visibility: 'hidden', unlock: 'inherit' });
+    // An admin hiding Ino again afterwards is respected.
+    await service.savePolicies({ 'yamanaka-ino': { player: { visibility: 'hidden', unlock: 'inherit' } } }, 'Admin');
+    assert.equal((await service.getPolicies())['yamanaka-ino'].player.visibility, 'hidden');
 });
 
 test('ACP Member access requires Admin and saves separate visibility and unlock settings', async () => {
@@ -100,7 +121,8 @@ test('ACP Member access requires Admin and saves separate visibility and unlock 
             'content-type': 'application/json', 'x-role': 'moderator',
         }, body: JSON.stringify({ policies: {} }) })).status, 403);
         const initial = await (await fetch(url)).json();
-        assert.equal(initial.policies['yamanaka-ino'].player.visibility, 'hidden');
+        assert.equal(initial.policies.pakkun.player.visibility, 'hidden');
+        assert.equal(initial.policies['yamanaka-ino'], undefined);
         const response = await fetch(url, {
             method: 'PUT', headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ policies: { 'yamanaka-ino': {
@@ -130,7 +152,7 @@ test('direct purchase refuses a rank-hidden character even when the player owns 
     const { service, characters } = makeService();
     characters[0].requiredMissionId = 'test-mission';
     const user = { _id: 'member-1', username: 'Member', role: 'player',
-        profile: { ryo: 2000, missions: { unlockedCharacterIds: ['yamanaka-ino'] } } };
+        profile: { ryo: 2000, missions: { unlockedCharacterIds: ['pakkun'] } } };
     let writes = 0;
     const app = express();
     app.use(express.json());
@@ -141,7 +163,7 @@ test('direct purchase refuses a rank-hidden character even when the player owns 
             updateOne: async () => { writes += 1; },
         },
         normalizeUserProfile: (value) => value.profile,
-        getMissionLockedCharacterIds: async () => new Set(['yamanaka-ino']),
+        getMissionLockedCharacterIds: async () => new Set(['pakkun']),
         getStoredMissionCatalog: async () => [],
         characterService: { getCharacters: () => characters, getCharacterCatalog: () => characters },
         characterRankAccess: service,
@@ -159,7 +181,7 @@ test('direct purchase refuses a rank-hidden character even when the player owns 
     try {
         const response = await fetch(base + '/api/characters/buy-direct', {
             method: 'POST', headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ characterId: 'yamanaka-ino' }),
+            body: JSON.stringify({ characterId: 'pakkun' }),
         });
         assert.equal(response.status, 403);
         assert.equal(writes, 0);
