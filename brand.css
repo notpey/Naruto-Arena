@@ -661,6 +661,14 @@ button {
   width: 16px;
   height: 16px;
 }
+/* Patreon sits right beside Discord; its mark reads larger, so it is drawn smaller. */
+.ca-nav-patreon {
+  margin-left: -8px;
+}
+.ca-nav-patreon svg {
+  width: 13px;
+  height: 13px;
+}
 .ca-nav-discord:hover,
 .ca-nav-discord:focus-visible {
   color: var(--ca-amber);
