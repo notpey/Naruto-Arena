@@ -93,7 +93,7 @@ test('Chain Wrap offers Chain Shred for the next two turns and gives it the low-
 });
 
 test('Lust for Murder adds five to direct Physical damage at 50 health or less', () => {
-    for (const [skill, expected] of [[0, 30], [1, 25]]) {
+    for (const [skill, expected] of [[0, 30], [1, 30]]) {
         const match = matchFor();
         match.board.b[0].hp = 50;
         cast(match, skill, 0);
@@ -105,10 +105,10 @@ test('Bladed Gauntlet poison refreshes without stacking; Water Melding grants ti
     const match = matchFor();
     cast(match, 1, 0);
     const poisonId = 'demon_brothers_bladed_gauntlet_poison';
-    assert.equal(match.board.b[0].hp, 80);
+    assert.equal(match.board.b[0].hp, 85);
     assert.equal(status(match, 'b', 0, poisonId).remainingTurns, 2);
     tickStatusesForTurnEnd({ match, endingUsername: 'a' });
-    assert.equal(match.board.b[0].hp, 75);
+    assert.equal(match.board.b[0].hp, 80);
     // Simulate a cooldown reduction so poison is still active on reapplication.
     match.board.a[0].state.cooldowns['demon-brothers-bladed-gauntlet'] = 0;
     cast(match, 1, 0);

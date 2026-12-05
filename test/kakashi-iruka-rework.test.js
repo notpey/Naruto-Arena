@@ -180,10 +180,11 @@ test('Beloved Sensei grants allied Konoha Genin 10 maximum health and healing re
     assert.equal(match.board.p1[1].hp, 110);
 });
 
-test('Shuriken Throw gains 10 damage at 50 HP and the protection skills use their intended targets', () => {
+test('Shuriken Throw gains 15 damage at 50 HP and the protection skills use their intended targets', () => {
     const match = makeMatch([index('umino-iruka'), index('uzumaki-naruto')], [index('uchiha-sasuke')]);
     cast(match, 'p1', 0, 0, ['p2', 0]);
-    assert.equal(match.board.p2[0].hp, 80);
+    assert.equal(match.board.p2[0].hp, 85);
+    assert.equal(match.board.p1[0].state.cooldowns['umino-iruka-shuriken-throw'] || 0, 0, 'no cooldown');
     const wounded = makeMatch([index('umino-iruka')], [index('uchiha-sasuke')]);
     wounded.board.p1[0].hp = 50;
     cast(wounded, 'p1', 0, 0, ['p2', 0]);

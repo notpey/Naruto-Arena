@@ -67,7 +67,7 @@ test('Crystal Ball observes one enemy, suppresses their first harmful skill, and
     assert.ok(has(match.board.p2[0], 'sarutobi_hiruzen_crystal_ball_observation'));
 
     cast(match, 'p1', 0, 2, [{ username: 'p2', slot: 0 }]);
-    assert.equal(match.board.p2[0].hp, 65, 'Search Party deals 20 Physical and 15 piercing damage');
+    assert.equal(match.board.p2[0].hp, 70, 'Search Party deals 15 Physical and 15 piercing damage');
 });
 
 test('Crystal Ball reveals hidden effects only on the observed enemy', () => {
@@ -121,7 +121,7 @@ test('Search Party piercing bypasses destructible defense and damage reduction',
     cast(match, 'p1', 0, 2, [{ username: 'p2', slot: 0 }]);
     assert.equal(match.board.p2[0].hp, 85);
     assert.equal(match.board.p2[0].state.statuses.find((status) =>
-        status.id === 'defense_test').metadata.destructibleDefensePoints, 10);
+        status.id === 'defense_test').metadata.destructibleDefensePoints, 15);
 });
 
 test('Mission Assignment grants defense and one single-target damage bonus; Will of Fire needs defense', () => {
@@ -187,8 +187,8 @@ test('Crystal Ball subtracts ten total damage from a two-hit skill', () => {
     cast(match, 'p2', 0, 0, [{ username: 'p1', slot: 0 }]);
     cast(match, 'p1', 0, 0, [{ username: 'p2', slot: 0 }]);
     cast(match, 'p2', 0, 2, [{ username: 'p1', slot: 0 }]);
-    assert.equal(match.board.p1[0].hp, 75,
-        'Search Party deals 20 physical and 15 piercing, reduced by 10 once');
+    assert.equal(match.board.p1[0].hp, 80,
+        'Search Party deals 15 physical and 15 piercing, reduced by 10 once');
 });
 
 test("Hokage's Guard grants one turn of invulnerability", () => {

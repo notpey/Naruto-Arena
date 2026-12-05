@@ -8,7 +8,7 @@ module.exports = {
     "passive": {
         "name": "Needle Curtain",
         "icon": "https://i.imgur.com/fudCwzE.png",
-        "description": "While Sprinkling Needles is active, any enemy who uses a new harmful skill on Shigure or his allies takes 5 damage."
+        "description": "While Sprinkling Needles is active, any enemy that uses a new damaging skill on Shigure or his allies will take 5 physical damage."
     },
     "skills": [
         {
@@ -16,9 +16,7 @@ module.exports = {
             "name": "Umbrella Toss",
             "skillimage": "https://i.imgur.com/McFmuU5.png",
             "skilldescription": "Shigure launches his umbrella into the air, increasing the damage of his skills by 5 for 3 turns.",
-            "energy": [
-                "Random"
-            ],
+            "energy": [],
             "target": "self",
             "damage": 0,
             "cooldown": 2,
@@ -92,7 +90,8 @@ module.exports = {
                         "onEnemySkillTargetedDamageToSourceSkillClasses": [
                             "Physical"
                         ],
-                        "tooltipText": "Enemies who use a harmful skill on this team take 5 physical damage while Sprinkling Needles is active."
+                        "tooltipText": "Enemies who use a damaging skill on this team take 5 physical damage while Sprinkling Needles is active.",
+                        "onEnemySkillTargetedDamagingOnly": true
                     }
                 }
             ]

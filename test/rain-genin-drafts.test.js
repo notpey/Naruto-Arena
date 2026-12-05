@@ -46,7 +46,7 @@ test('Shigure draft keeps Needle Barrage gated to Sprinkling Needles', () => {
     assert.deepEqual(shigure.skills.map((skill) => skill.name),
         ['Umbrella Toss', 'Sprinkling Needles', 'Needle Barrage', 'Umbrella Block']);
     assert.deepEqual(shigure.skills.map((skill) => skill.energy),
-        [['Random'], ['Random', 'Random'], ['Random'], ['Random']]);
+        [[], ['Random', 'Random'], ['Random'], ['Random']]);
     const match = matchFor(['shigure'], ['haruno-sakura']);
     cast(match, 'p1', 0, 0);
     cast(match, 'p1', 0, 1);

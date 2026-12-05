@@ -279,6 +279,7 @@ const STATUS_SETTINGS = {
     onEnemySkillTargetedDamageToSourceIgnoreDamageReduction: S('targeted', 'bool', 'That damage pierces', 'The damage ignores damage reduction.'),
     onEnemySkillTargetedApplyStatusToSource: S('targeted', 'status', 'Status on enemies who target the owner'),
     onEnemySkillTargetedHarmfulOnly: S('targeted', 'bool', 'Only on harmful skills'),
+    onEnemySkillTargetedDamagingOnly: S('targeted', 'bool', 'Only on damaging skills', 'Reacts only when the enemy skill deals damage to the owner.'),
     onEnemySkillTargetedSkillClassesAny: S('targeted', 'classes', 'Only on these classes'),
     onEnemySkillTargetedUseStatusSource: S('targeted', 'bool', 'Dealt by the user', 'The reaction counts as coming from the character who applied this status.'),
     onEnemySkillTargetedOncePerCastGroup: S('targeted', 'text', 'Once per skill for the group', 'Statuses sharing this name react only once to the same enemy skill.', { advanced: true }),

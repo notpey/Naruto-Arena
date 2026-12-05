@@ -49,7 +49,7 @@ module.exports = {
             ],
             "target": "single-enemy",
             "damage": 0,
-            "cooldown": 0,
+            "cooldown": 1,
             "classes": [
                 "Chakra",
                 "Instant"

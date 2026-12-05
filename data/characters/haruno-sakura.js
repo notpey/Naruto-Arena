@@ -162,7 +162,7 @@ module.exports = {
             "id": "haruno-sakura-clone-technique",
             "name": "Clone Technique",
             "skillimage": "https://i.imgur.com/JT9UvYv.png",
-            "skilldescription": "Sakura becomes invulnerable for 1 turn. Rudimentary Healing permanently heals 5 additional health. This effect does not stack.",
+            "skilldescription": "Sakura becomes invulnerable for 1 turn. For 1 turn, her other skills cost 1 random chakra. Rudimentary Healing permanently heals 5 additional health. This effect does not stack.",
             "energy": [
                 "Random"
             ],
@@ -198,6 +198,38 @@ module.exports = {
                             "haruno-sakura-rudimentary-healing": 5
                         },
                         "tooltipText": "Clone Technique: Rudimentary Healing heals 5 more."
+                    }
+                },
+                {
+                    "type": "apply_status",
+                    "statusId": "haruno_sakura_clone_random_cost",
+                    "duration": 1,
+                    "scope": "self",
+                    "metadata": {
+                        "helpful": true,
+                        "skillCostOverridesBySkillId": {
+                            "haruno-sakura-sakura-kick": {
+                                "energy": [
+                                    "Random"
+                                ]
+                            },
+                            "haruno-sakura-mental-overwhelm": {
+                                "energy": [
+                                    "Random"
+                                ]
+                            },
+                            "haruno-sakura-rudimentary-healing": {
+                                "energy": [
+                                    "Random"
+                                ]
+                            },
+                            "haruno-sakura-inner-mental-overwhelm": {
+                                "energy": [
+                                    "Random"
+                                ]
+                            }
+                        },
+                        "tooltipText": "Sakura's other skills cost 1 random chakra."
                     }
                 }
             ]

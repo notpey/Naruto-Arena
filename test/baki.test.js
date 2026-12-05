@@ -38,7 +38,7 @@ test('Baki draft kit matches names, costs, cooldowns, and roster', () => {
     const baki = characters[indexOf('baki')];
     assert.equal(baki.passive.name, 'No Witnesses');
     assert.deepEqual(baki.skills.map((skill) => [skill.name, skill.energy, skill.cooldown]), [
-        ['Sudden Strike', ['Genjutsu'], 0], ['Wind Blade', ['Ninjutsu', 'Genjutsu'], 0],
+        ['Sudden Strike', ['Genjutsu'], 0], ['Wind Blade', ['Ninjutsu', 'Genjutsu'], 1],
         ['Flak Jacket', ['Random', 'Random'], 4], ['Baki Teleportation', ['Random'], 4],
     ]);
     assert.ok(ACTIVE_ROSTER_IDS.includes('baki'));

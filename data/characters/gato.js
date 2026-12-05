@@ -15,7 +15,7 @@ module.exports = {
             "id": "gato-hired-help",
             "name": "Hired Help",
             "skillimage": "https://i.imgur.com/80BU3Cl.png",
-            "skilldescription": "Gatō orders his mercenaries to attack, dealing 20 physical damage to an enemy. If the target is affected by Bounty Contract, this skill instead deals 25 physical damage and stuns their strategic skills for 1 turn.",
+            "skilldescription": "Gatō orders his mercenaries to attack, dealing 20 physical damage to an enemy and stunning their strategic skills for 1 turn. If the target is affected by Bounty Contract, this skill deals 25 physical damage instead.",
             "energy": [
                 "Random"
             ],
@@ -42,10 +42,6 @@ module.exports = {
                     "statusId": "gato_hired_help_strategic_stun",
                     "duration": 1,
                     "scope": "target",
-                    "condition": {
-                        "scope": "target",
-                        "statusId": "gato_bounty_contract"
-                    },
                     "metadata": {
                         "harmful": true,
                         "cannotUseSkillClasses": [
@@ -95,7 +91,7 @@ module.exports = {
             "id": "gato-no-loose-ends",
             "name": "No Loose Ends",
             "skillimage": "https://i.imgur.com/tT4rN7s.png",
-            "skilldescription": "Gatō orders his mercenaries to eliminate the opposition, dealing 15 physical damage to all enemies. An enemy affected by Bounty Contract also takes 15 piercing damage, ending Bounty Contract.",
+            "skilldescription": "Gatō orders his mercenaries to eliminate the opposition, dealing 20 physical damage to all enemies. An enemy affected by Bounty Contract also takes 15 piercing damage, ending Bounty Contract.",
             "energy": [
                 "Taijutsu",
                 "Random"
@@ -110,7 +106,7 @@ module.exports = {
             "effects": [
                 {
                     "type": "damage",
-                    "amount": 15,
+                    "amount": 20,
                     "scope": "all-enemy"
                 },
                 {

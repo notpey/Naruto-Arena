@@ -6523,7 +6523,7 @@ const characters = [
                 "id": "demon-brothers-bladed-gauntlet",
                 "name": "Bladed Gauntlet",
                 "skillimage": "https://i.imgur.com/SjVUKDT.png",
-                "skilldescription": "The Demon Brothers strike an enemy with their poisoned gauntlets, dealing 20 physical damage and 5 affliction damage* each turn for 2 turns.",
+                "skilldescription": "The Demon Brothers strike an enemy with their poisoned gauntlets, dealing 15 physical damage and 5 affliction damage* each turn for 2 turns.",
                 "energy": [
                     "Random"
                 ],
@@ -6538,7 +6538,7 @@ const characters = [
                 "effects": [
                     {
                         "type": "damage",
-                        "amount": 20,
+                        "amount": 15,
                         "scope": "target",
                         "condition": {
                             "scope": "target",
@@ -6547,7 +6547,7 @@ const characters = [
                     },
                     {
                         "type": "damage",
-                        "amount": 25,
+                        "amount": 20,
                         "scope": "target",
                         "condition": {
                             "scope": "target",

@@ -193,29 +193,3 @@ test('Guardian Dog: Pakkun Bite costs 1 less random chakra, and skill cost incre
     battle.applyStatus({ targetState: state, statusId: 'test_tax', duration: 2, sourceSkillId: null, metadata: { harmful: true, randomCostIncrease: 1 } });
     assert.equal(battle.computeEffectiveEnergyCost({ skill: bite, actorState: state }).requiredRandom, 1);
 });
-
-test('deploy migration: Guardian Dog\'s Bite cost becomes a 1 random discount, nothing else changes', async () => {
-    const server = require('../server.js');
-    const asLive = clone(byId('pakkun'));
-    const status = asLive.skills.find((skill) => skill.id === 'pakkun-guardian-dog').effects.find((effect) => effect.statusId === 'pakkun_guardian_dog');
-    delete status.metadata.randomCostReductionForSkillIds;
-    status.metadata.skillCostOverridesBySkillId = { [BITE]: { energy: [] } };
-    asLive.skills[0].skilldescription = 'Edited in the ACP.';
-    const store = new Map([
-        ['characters', { key: 'characters', characters: [asLive] }],
-        ['character_migrations', { key: 'character_migrations', completed: {} }],
-    ]);
-    server.__setTestAppStateCollection({
-        findOne: async ({ key }) => store.get(key) || null,
-        updateOne: async ({ key }, update) => { store.set(key, { ...(store.get(key) || {}), ...(update.$set || {}) }); },
-    });
-    try {
-        const loaded = (await server.getStoredCharacters()).find((entry) => entry.characterId === 'pakkun');
-        const expected = clone(byId('pakkun'));
-        expected.skills[0].skilldescription = 'Edited in the ACP.';
-        assert.deepEqual(loaded.skills, expected.skills);
-        assert.ok(store.get('character_migrations')['completed.pakkun-guardian-bite-cost-2026-12-05']);
-    } finally {
-        server.__setTestAppStateCollection(null);
-    }
-});

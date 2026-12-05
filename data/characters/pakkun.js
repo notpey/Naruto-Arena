@@ -217,14 +217,14 @@ module.exports = {
                         "helpful": true,
                         "invulnerable": true,
                         "sourceSkillName": "Guardian Dog",
-                        "randomCostReductionForSkillIds": {
-                            "pakkun-pakkun-bite": 1
-                        },
                         "skillReplacements": {
                             "pakkun-aggressive-genjutsu-dispel": "pakkun-aggressive-genjutsu-dispel-guardian",
                             "pakkun-supersoft-paw": "pakkun-supersoft-paw-guardian"
                         },
-                        "tooltipText": "Pakkun is invulnerable and guards his linked ally. Pakkun Bite costs 1 less random chakra."
+                        "tooltipText": "Pakkun is invulnerable and guards his linked ally. Pakkun Bite costs 1 less random chakra.",
+                        "randomCostReductionForSkillIds": {
+                            "pakkun-pakkun-bite": 1
+                        }
                     }
                 }
             ]

@@ -3,13 +3,13 @@ module.exports = {
     "characterId": "yashamaru",
     "name": "Yashamaru",
     "facePicture": "https://i.imgur.com/BowMeBg.png",
-    "characterdeescription": "Yashamaru is an ANBU member from the Hidden Sand Village and also Gaara's uncle. After his sister's death, Yashamaru was appointed as Gaara's caretaker by the Fourth Kazekage, but later received the mission to kill the jinchuuriki instead.",
+    "characterdeescription": "An ANBU member of the Hidden Sand Village and the younger brother of Karura, Yashamaru was entrusted with raising Gaara following his sister's death. Despite his apparent affection for his nephew, Yashamaru was ultimately ordered by the Fourth Kazekage to assassinate him, placing his loyalty to the village above his familial bonds.",
     "skills": [
         {
             "id": "yashamaru-friendly-deception",
             "name": "Friendly Deception",
             "skillimage": "https://i.imgur.com/P9AMCq6.png",
-            "skilldescription": "This skill can only be used if Yashamaru has been damaged by an ally. He deals physical damage equal to his missing health to an enemy. This skill cannot deal more than 25 damage.",
+            "skilldescription": "Yashamaru deals physical damage equal to his missing health to an enemy, up to a maximum of 25 damage. This skill can only be used after Yashamaru has been damaged by an ally.",
             "energy": [
                 "Random"
             ],
@@ -38,7 +38,7 @@ module.exports = {
             "id": "yashamaru-flying-kunais",
             "name": "Flying Kunais",
             "skillimage": "https://i.imgur.com/AvM5D0x.png",
-            "skilldescription": "Yashamaru takes 10 affliction* damage and deals 15 physical damage to an enemy. All other enemies take 10 physical damage.",
+            "skilldescription": "Yashamaru deals 15 physical damage to an enemy and 10 physical damage to all other enemies. Yashamaru takes 10 affliction damage.",
             "energy": [
                 "Random"
             ],
@@ -97,7 +97,7 @@ module.exports = {
             "id": "yashamaru-manipulating-attack-blades",
             "name": "Manipulating Attack Blades",
             "skillimage": "https://i.imgur.com/kmgGXHC.png",
-            "skilldescription": "Yashamaru permanently increases the damage of Flying Kunais by 5 each turn, until an enemy physical skill is used on him. The enemy who ends this skill will permanently take 10 extra damage from Explosive Purpose.",
+            "skilldescription": "Each turn, Flying Kunais permanently deals 5 additional damage. This effect ends when an enemy uses a physical skill on Yashamaru. That enemy will permanently take 10 additional damage from Explosive Purpose.",
             "energy": [
                 "Random"
             ],
@@ -212,7 +212,7 @@ module.exports = {
     "passive": {
         "name": "Explosive Purpose",
         "icon": "https://i.imgur.com/mTr2Taa.png",
-        "description": "Yashamaru can be targeted by allies' damaging skills. When he dies, all enemies take 25 affliction damage.",
+        "description": "Yashamaru can be targeted by allies' damaging skills. When Yashamaru dies, he deals 25 affliction damage to all enemies.",
         "rules": [
             {
                 "when": {
@@ -248,9 +248,9 @@ module.exports = {
                         "metadata": {
                             "helpful": true,
                             "cannotBeCleansed": true,
+                            "tooltipText": "Friendly Deception is unlocked: an ally has damaged Yashamaru.",
                             "sourceSkillName": "Explosive Purpose",
-                            "passiveAwakening": "shown",
-                            "tooltipText": "Friendly Deception is unlocked: an ally has damaged Yashamaru."
+                            "passiveAwakening": "shown"
                         }
                     }
                 ]
@@ -265,10 +265,10 @@ module.exports = {
                 "helpful": true,
                 "targetableByAllyDamagingSkills": true,
                 "tooltipText": "Allies can target Yashamaru with damaging skills.",
-                "sourceSkillName": "Explosive Purpose",
-                "passiveAwakening": "merged",
                 "permanent": true,
-                "cannotBeCleansed": true
+                "cannotBeCleansed": true,
+                "sourceSkillName": "Explosive Purpose",
+                "passiveAwakening": "merged"
             }
         }
     ]

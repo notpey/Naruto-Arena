@@ -19,13 +19,13 @@ module.exports = {
             "id": "umino-iruka-shuriken-throw",
             "name": "Shuriken Throw",
             "skillimage": "https://i.imgur.com/LmS1XVp.png",
-            "skilldescription": "Iruka throws a barrage of shuriken, dealing 20 physical damage to an enemy. If Iruka has 50 health or less, this skill deals 10 additional damage.",
+            "skilldescription": "Iruka throws a barrage of shuriken, dealing 15 physical damage to an enemy. If Iruka has 50 health or less, this skill deals 15 additional damage.",
             "energy": [
                 "Random"
             ],
             "target": "single-enemy",
             "damage": 0,
-            "cooldown": 1,
+            "cooldown": 0,
             "classes": [
                 "Physical",
                 "Instant"
@@ -33,12 +33,12 @@ module.exports = {
             "effects": [
                 {
                     "type": "damage",
-                    "amount": 20,
+                    "amount": 15,
                     "scope": "target"
                 },
                 {
                     "type": "damage",
-                    "amount": 10,
+                    "amount": 15,
                     "scope": "target",
                     "condition": {
                         "scope": "self",

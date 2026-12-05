@@ -90,7 +90,7 @@ test('Cursed Seal deals 5 affliction at the end of the marked enemy turn only wh
     assert.equal(match.board.p2[0].hp, hpBefore - 5, 'one non-stacking seal persists after Orochimaru dies');
 });
 
-test('Devour pays off 35 affliction and a physical stun after 3 turns, with 10 reduction meanwhile', () => {
+test('Devour pays off 30 affliction and a physical stun after 2 turns, with 10 reduction meanwhile', () => {
     const match = matchFor(['shiore-orochimaru'], ['haruno-sakura']);
     cast(match, 'p1', 0, 1, 'p2');
     assert.equal(status(match.board.p1[0], 'shiore_orochimaru_devour_guard').metadata.damageReductionFlat, 10);
@@ -100,10 +100,9 @@ test('Devour pays off 35 affliction and a physical stun after 3 turns, with 10 r
     assert.deepEqual(match.chakraPools.p1, chakraBefore, 'Devour cannot be used while active');
     battle.tickStatusesForTurnEnd({ match, endingUsername: 'p1' });
     fullRound(match);
-    fullRound(match);
     assert.equal(match.board.p2[0].hp, 100, 'no payoff before the effect ends');
     fullRound(match);
-    assert.equal(match.board.p2[0].hp, 65, '20 plus 5 for each of 3 turns');
+    assert.equal(match.board.p2[0].hp, 70, '20 plus 5 for each of 2 turns');
     assert.deepEqual(status(match.board.p2[0], 'shiore_orochimaru_devour_stun').metadata
         .cannotUseSkillClasses, ['physical']);
     assert.equal(status(match.board.p1[0], 'shiore_orochimaru_devour_guard'), undefined);

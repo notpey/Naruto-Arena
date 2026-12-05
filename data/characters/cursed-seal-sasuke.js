@@ -118,7 +118,6 @@ module.exports = {
                         "turnDurationAnchor": "source_turn",
                         "triggerOnEnemyHarmfulSkill": true,
                         "triggerOnlyOnOwnerSkillUse": true,
-                        "triggerOnlyOnSkillTargetingSource": true,
                         "triggerOnEnemyHarmfulNonStrategic": true,
                         "counterCancelsSkill": true,
                         "counterApplyStatusToSourceOwner": {
@@ -132,7 +131,8 @@ module.exports = {
                                 "tooltipText": "Revenge Chidori costs 1 less random chakra."
                             }
                         },
-                        "tooltipText": "The first harmful non-Strategic skill this character uses on Sasuke is countered, and Revenge Chidori costs Sasuke 1 less random chakra for 1 turn."
+                        "tooltipText": "The first harmful non-Strategic skill this character uses on Sasuke is countered, and Revenge Chidori costs Sasuke 1 less random chakra for 1 turn.",
+                        "triggerOnlyOnSkillTargetingSource": true
                     }
                 }
             ]

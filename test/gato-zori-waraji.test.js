@@ -69,8 +69,8 @@ test('Gato keeps one bounty and No Loose Ends consumes its mark', () => {
     assert.equal(match.board.p2[0].state.statuses.some(status => status.id === 'gato_bounty_contract'), false);
     assert.equal(match.board.p2[1].state.statuses.some(status => status.id === 'gato_bounty_contract'), true);
     cast(match, 0, 2);
-    assert.equal(match.board.p2[0].hp, 85);
-    assert.equal(match.board.p2[1].hp, 70);
+    assert.equal(match.board.p2[0].hp, 80);
+    assert.equal(match.board.p2[1].hp, 65);
     assert.equal(match.board.p2[1].state.statuses.some(status => status.id === 'gato_bounty_contract'), false);
 });
 
