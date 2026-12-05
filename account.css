@@ -18,7 +18,7 @@
 }
 .account-session-dialog::backdrop { background: rgb(7 16 23 / 58%); }
 .account-session-dialog h2 { margin: 0 0 8px; font-size: 19px; line-height: 1.25; color: #f2f3f0; }
-.account-session-dialog p { margin: 0; color: #c4d1d4; }
+.account-session-dialog p { margin: 0; color: #c4d1d4; text-transform: none; }
 .account-session-dialog .account-actions { justify-content: center; margin-top: 20px; }
 .account-session-dialog button, .account-session-dialog a { min-width: 96px; text-decoration: none; cursor: pointer; }
 .account-session-dialog button:hover, .account-session-dialog a:hover { border-color: #e3ad68; background: #344b57; }

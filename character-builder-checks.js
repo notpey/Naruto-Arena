@@ -79,7 +79,8 @@
             RulesVocab.checkRules(rules, { statusName: statusNameOf, skillName: skillNameOf, isPassive,
                 hasQuest: Number(character.passive && character.passive.awakening && character.passive.awakening.progressGoal) > 0 })
                 .forEach((problem) => add(problem.level, where, problem.message));
-            rulesIn(rules).forEach((rule) => (Array.isArray(rule && rule.do) ? rule.do : []).forEach((action) => {
+            // These rules themselves, and any rules nested in the statuses they apply.
+            rulesIn({ rules }).forEach((rule) => (Array.isArray(rule && rule.do) ? rule.do : []).forEach((action) => {
                 if (!action) return;
                 if (action.type === 'apply_status' && action.statusId) produce(action.statusId);
                 if (action.type === 'remove_status' && action.statusId) referStatus(action.statusId, where);

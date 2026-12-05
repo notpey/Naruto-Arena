@@ -655,6 +655,100 @@
       line-height: 1.5;
     }
 
+    /* Character Mastery: a plain progress overview, one row per character played. */
+    .profile-mastery-section[hidden] { display: none; }
+    .profile-mastery-section { grid-column: 1 / -1; }
+    .profile-mastery-totals {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 0;
+    }
+    .profile-mastery-totals div {
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .profile-mastery-totals dt { color: var(--ca-dust); font-size: 12px; }
+    .profile-mastery-totals dd {
+      margin: 4px 0 0;
+      color: var(--ca-amber);
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .profile-mastery-toolbar { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+    .profile-mastery-toolbar label { display: flex; align-items: center; gap: 8px; color: var(--ca-dust); font-size: 12px; }
+    .profile-mastery-toolbar select {
+      min-height: 34px;
+      padding: 6px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 3px;
+      background: #10131c;
+      color: var(--ca-bone);
+      font: inherit;
+      font-size: 13px;
+    }
+    .profile-mastery-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .profile-mastery-row {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      padding: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.015);
+    }
+    .profile-mastery-row img {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border: 1px solid rgba(232, 128, 26, 0.3);
+      background: #111;
+    }
+    .profile-mastery-body { display: grid; gap: 4px; min-width: 0; }
+    .profile-mastery-name {
+      overflow: hidden;
+      color: var(--ca-bone);
+      font-size: 14px;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .profile-mastery-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--ca-dust);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .profile-mastery-meta strong { color: var(--ca-amber); font-weight: 600; }
+    .profile-mastery-bar {
+      display: block;
+      height: 5px;
+      overflow: hidden;
+      border-radius: 3px;
+      background: rgba(0, 0, 0, 0.45);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    .profile-mastery-bar span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--ca-orange), var(--ca-amber));
+    }
+    @media (max-width: 560px) {
+      .profile-mastery-totals { grid-template-columns: 1fr; }
+    }
+
     .legacy-release-hooks {
       display: none;
     }
@@ -1391,6 +1485,37 @@
           </div>
         </section>
 
+        <section class="profile-section profile-mastery-section" id="profile-mastery" hidden>
+          <div class="profile-block">
+            <div class="profile-block-head">
+              <span class="profile-star">*</span>
+              <span>Character Mastery</span>
+            </div>
+            <dl class="profile-mastery-totals">
+              <div><dt>Total Mastery XP</dt><dd id="profile-mastery-total">0</dd></div>
+              <div><dt>Characters with progress</dt><dd id="profile-mastery-count">0</dd></div>
+              <div><dt>At Mastery V</dt><dd id="profile-mastery-max">0</dd></div>
+            </dl>
+            <div class="profile-mastery-toolbar">
+              <label>
+                <span>Sort</span>
+                <select id="profile-mastery-sort">
+                  <option value="xp-desc">Highest Mastery XP</option>
+                  <option value="xp-asc">Lowest Mastery XP</option>
+                  <option value="level">Mastery level</option>
+                  <option value="name">Name A–Z</option>
+                </select>
+              </label>
+              <label>
+                <span>Level</span>
+                <select id="profile-mastery-filter"><option value="">All levels</option></select>
+              </label>
+            </div>
+            <ul class="profile-mastery-list" id="profile-mastery-list"></ul>
+            <p class="quick-game-empty" id="profile-mastery-empty" hidden></p>
+          </div>
+        </section>
+
         <section class="profile-section">
           <div class="profile-block">
             <div class="profile-block-head">
@@ -1463,6 +1588,7 @@
 
 
   </div>
+  <script src="./profile-mastery.js" defer></script>
   <script src="./site.js" defer></script>
   <script src="./nav.js" defer></script>
 

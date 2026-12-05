@@ -1670,7 +1670,7 @@ body.custom-game-cursor.cursor-clicking * {
 }
 
 h1, h2, h3 {
-    font-family: 'Petra', serif;
+    font-family: 'Libre Franklin', 'Franklin', sans-serif;
 }
 
 .background {
@@ -6777,7 +6777,7 @@ button, a, [role="button"], input, select {
 .mobile-orientation-card {
     background: linear-gradient(145deg, rgba(22, 27, 38, 0.96), rgba(12, 16, 24, 0.98));
     border: 1px solid rgba(232, 128, 26, 0.35);
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8), 0 0 32px rgba(232, 128, 26, 0.15);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8);
     border-radius: 16px;
     padding: 28px 24px;
     max-width: 380px;
@@ -6804,6 +6804,7 @@ button, a, [role="button"], input, select {
 }
 
 .mobile-orientation-card p {
+    text-transform: none;
     margin: 0 0 20px 0;
     font-size: 14px;
     line-height: 1.5;
@@ -6874,21 +6875,7 @@ button, a, [role="button"], input, select {
     color: #211a17 !important;
     text-align: center !important;
     box-sizing: border-box !important;
-    font-family: 'Petra', 'Libre Franklin', 'Outfit', sans-serif !important;
-}
-
-.academy-guide-badge {
-    display: inline-block !important;
-    padding: 3px 12px !important;
-    border-radius: 3px !important;
-    background: #4a341b !important;
-    border: 1px solid #211202 !important;
-    color: #f0bd62 !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.1em !important;
-    margin-bottom: 10px !important;
-    text-transform: uppercase !important;
+    font-family: 'Libre Franklin', 'Outfit', sans-serif !important;
 }
 
 .academy-guide-header h2 {
@@ -6897,11 +6884,12 @@ button, a, [role="button"], input, select {
     font-weight: 900 !important;
     color: #3b2308 !important;
     letter-spacing: 0.04em !important;
-    font-family: 'Petra', 'Libre Franklin', sans-serif !important;
+    font-family: 'Libre Franklin', sans-serif !important;
     text-transform: uppercase !important;
 }
 
 .academy-guide-header p {
+    text-transform: none !important;
     margin: 0 0 16px 0 !important;
     color: #594635 !important;
     font-size: 13px !important;
@@ -6950,6 +6938,7 @@ button, a, [role="button"], input, select {
 }
 
 .academy-step-text span {
+    text-transform: none !important;
     display: block !important;
     color: #382c20 !important;
     font-size: 12px !important;
@@ -6963,7 +6952,7 @@ button, a, [role="button"], input, select {
     border-radius: 3px !important;
     background: #4a341b !important;
     color: #f0bd62 !important;
-    font-family: 'Petra', 'Libre Franklin', sans-serif !important;
+    font-family: 'Libre Franklin', sans-serif !important;
     font-size: 14px !important;
     font-weight: 700 !important;
     letter-spacing: 0.08em !important;
@@ -7432,7 +7421,7 @@ button, a, [role="button"], input, select {
 .settings-modal-subtitle {
     margin: 0 !important;
     font-family: 'Libre Franklin', system-ui, sans-serif !important;
-    font-size: 11.5px !important;
+    font-size: 12.5px !important;
     color: #94a3b8 !important;
     font-weight: 600 !important;
 }
@@ -7967,7 +7956,7 @@ button, a, [role="button"], input, select {
     justify-content: center;
     font-size: 22px;
     font-weight: 900;
-    font-family: 'Petra', serif;
+    font-family: 'Noto Serif JP', 'Yu Mincho', serif;
     transform: rotate(-12deg);
     opacity: 0.75;
     pointer-events: none;

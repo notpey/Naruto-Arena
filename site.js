@@ -3692,6 +3692,8 @@
     renderLadderGames(user);
     renderQuickGames(user);
     renderPrivateGames(user);
+    // The Character Mastery section (profile-mastery.js) loads its own data for this player.
+    document.dispatchEvent(new CustomEvent("arena:profile-shown", { detail: { username: user.username } }));
   }
 
   async function fetchPublicProfile(username) {

@@ -7,9 +7,9 @@ module.exports = {
     "skills": [
         {
             "id": "cursed-seal-sasuke-lvl-2-v2-corrupted-sharingan",
-            "name": "Corrupted Sharingan",
+            "name": "Corrupted 3-Tomoe Sharingan",
             "skillimage": "https://i.imgur.com/dtJ7jYT.png",
-            "skilldescription": "Sasuke can use this skill 3 times. First use: his skills cost 1 less random chakra. Second use: Sasuke gains a chakra. Third use: Corrupted Chidori deals 10 more damage and fully stuns the target.",
+            "skilldescription": "Sasuke can use this skill 3 times, and with each use he will gain 5 permanent damage reduction. On its first use, Sasuke's skills will cost 1 less random chakra. On its second use, Corrupted Chidori will deal 10 more damage and make its target ignore healing effects for 1 turn. On its third use, Sasuke will gain 1 bloodline and 1 ninjutsu chakra.",
             "energy": [
                 "Bloodline"
             ],
@@ -22,33 +22,67 @@ module.exports = {
             "effects": [
                 {
                     "type": "apply_status",
-                    "statusId": "cursed_seal_sasuke_lvl_2_v2_corrupted_sharingan_skillcost",
+                    "statusId": "cursed_seal_sasuke_lvl_2_v2_corrupted_3_tomoe_sharingan_reduction",
                     "duration": 99,
                     "scope": "self",
                     "metadata": {
                         "helpful": true,
-                        "tooltipText": "Corrupted Chidori, Dark Void and Death Wings cost 1 less random chakra.",
-                        "randomCostReductionForSkillIds": {
-                            "cursed-seal-sasuke-lvl-2-v2-corrupted-chidori": 1,
-                            "cursed-seal-sasuke-lvl-2-v2-dark-void": 1,
-                            "cursed-seal-sasuke-lvl-2-v2-death-wings": 1
-                        }
+                        "tooltipText": "This character has 5 damage reduction.",
+                        "damageReductionFlat": 5,
+                        "mergeNumericAddKeys": [
+                            "damageReductionFlat"
+                        ],
+                        "tooltipTextTemplate": "This character has {damageReductionFlat} damage reduction."
+                    }
+                },
+                {
+                    "type": "gain_chakra",
+                    "amount": 1,
+                    "chakraType": "bloodline",
+                    "condition": {
+                        "scope": "self",
+                        "statusId": "cursed_seal_sasuke_lvl_2_v2_corrupted_3_tomoe_sharingan_skillboost"
+                    }
+                },
+                {
+                    "type": "gain_chakra",
+                    "amount": 1,
+                    "chakraType": "ninjutsu",
+                    "condition": {
+                        "scope": "self",
+                        "statusId": "cursed_seal_sasuke_lvl_2_v2_corrupted_3_tomoe_sharingan_skillboost"
                     }
                 },
                 {
                     "type": "apply_status",
-                    "statusId": "cursed_seal_sasuke_lvl_2_v2_corrupted_sharingan_transform",
+                    "statusId": "cursed_seal_sasuke_lvl_2_v2_corrupted_3_tomoe_sharingan_skillboost",
                     "duration": 99,
                     "scope": "self",
                     "metadata": {
                         "helpful": true,
-                        "skillReplacements": {
-                            "cursed-seal-sasuke-lvl-2-v2-corrupted-sharingan": "cursed-seal-sasuke-lvl-2-v2-corrupted-chidori-transformed"
+                        "skillDamageBonuses": {
+                            "cursed-seal-sasuke-lvl-2-v2-corrupted-chidori": 10
                         },
-                        "tooltipText": "Corrupted Sharingan becomes Corrupted Chidori (Transformed)."
+                        "tooltipText": "Corrupted Chidori deals 10 additional damage."
+                    },
+                    "condition": {
+                        "scope": "self",
+                        "statusId": "cursed_seal_sasuke_lvl_2_v2_corrupted_3_tomoe_sharingan_costless"
+                    }
+                },
+                {
+                    "type": "apply_status",
+                    "statusId": "cursed_seal_sasuke_lvl_2_v2_corrupted_3_tomoe_sharingan_costless",
+                    "duration": 99,
+                    "scope": "self",
+                    "metadata": {
+                        "helpful": true,
+                        "randomCostReduction": 1,
+                        "tooltipText": "This character's skills cost 1 less random chakra."
                     }
                 }
-            ]
+            ],
+            "maxUses": 3
         },
         {
             "id": "cursed-seal-sasuke-lvl-2-v2-corrupted-chidori",
@@ -78,18 +112,18 @@ module.exports = {
                 },
                 {
                     "type": "apply_status",
-                    "statusId": "cursed_seal_sasuke_lvl_2_v2_corrupted_chidori_stun",
+                    "statusId": "cursed_seal_sasuke_lvl_2_v2_corrupted_chidori_cantbehealed",
                     "duration": 1,
                     "scope": "target",
                     "metadata": {
                         "harmful": true,
                         "turnDurationAnchor": "source_turn",
-                        "cannotUseSkills": true,
-                        "tooltipText": "This character is stunned."
+                        "healReceivedMultiplier": 0,
+                        "tooltipText": "This character cannot be healed."
                     },
                     "condition": {
                         "scope": "self",
-                        "statusId": "cursed_seal_sasuke_lvl_2_v2_corrupted_sharingan_third_use_skillboost"
+                        "statusId": "cursed_seal_sasuke_lvl_2_v2_corrupted_3_tomoe_sharingan_skillboost"
                     }
                 }
             ],
@@ -237,81 +271,12 @@ module.exports = {
                     }
                 }
             ]
-        },
-        {
-            "id": "cursed-seal-sasuke-lvl-2-v2-corrupted-chidori-transformed",
-            "name": "Corrupted Sharingan",
-            "skillimage": "https://i.imgur.com/dtJ7jYT.png",
-            "skilldescription": "Sasuke can use this skill 3 times. First use: his skills cost 1 less random chakra. Second use: Sasuke gains a chakra. Third use: Corrupted Chidori deals 10 more damage and fully stuns the target.",
-            "energy": [
-                "Bloodline"
-            ],
-            "target": "self",
-            "cooldown": 2,
-            "classes": [
-                "Chakra",
-                "Instant"
-            ],
-            "effects": [
-                {
-                    "type": "gain_chakra",
-                    "amount": 1,
-                    "chakraType": "random"
-                },
-                {
-                    "type": "apply_status",
-                    "statusId": "cursed_seal_sasuke_lvl_2_v2_corrupted_sharingan_second_use_transform",
-                    "duration": 99,
-                    "scope": "self",
-                    "metadata": {
-                        "helpful": true,
-                        "skillReplacements": {
-                            "cursed-seal-sasuke-lvl-2-v2-corrupted-chidori-transformed": "cursed-seal-sasuke-lvl-2-v2-corrupted-sharingan-second-use-transformed"
-                        },
-                        "tooltipText": "Corrupted Sharingan: Second Use becomes Corrupted Sharingan: Second Use (Transformed)."
-                    }
-                }
-            ],
-            "hiddenFromSelectionViewer": true,
-            "useBaseSkillCooldown": true
-        },
-        {
-            "id": "cursed-seal-sasuke-lvl-2-v2-corrupted-sharingan-second-use-transformed",
-            "name": "Corrupted Sharingan",
-            "skillimage": "https://i.imgur.com/dtJ7jYT.png",
-            "skilldescription": "Sasuke can use this skill 3 times. First use: his skills cost 1 less random chakra. Second use: Sasuke gains a chakra. Third use: Corrupted Chidori deals 10 more damage and fully stuns the target.",
-            "energy": [
-                "Bloodline"
-            ],
-            "target": "self",
-            "cooldown": 2,
-            "classes": [
-                "Chakra",
-                "Instant"
-            ],
-            "effects": [
-                {
-                    "type": "apply_status",
-                    "statusId": "cursed_seal_sasuke_lvl_2_v2_corrupted_sharingan_third_use_skillboost",
-                    "duration": 99,
-                    "scope": "self",
-                    "metadata": {
-                        "helpful": true,
-                        "tooltipText": "Corrupted Chidori deals 10 additional damage.",
-                        "skillDamageBonuses": {
-                            "cursed-seal-sasuke-lvl-2-v2-corrupted-chidori": 10
-                        }
-                    }
-                }
-            ],
-            "hiddenFromSelectionViewer": true,
-            "useBaseSkillCooldown": true,
-            "maxUses": 1
         }
     ],
     "passive": {
         "name": "Cursed Seal Awakening",
         "icon": "https://i.imgur.com/1o2n7GW.png",
         "description": "Quest: Use Corrupted Chidori on an enemy affected by Dark Void.\nReward: Sasuke gains 1 extra chakra each turn, permanently."
-    }
+    },
+    "requiredMissionId": "descent-into-darkness"
 };

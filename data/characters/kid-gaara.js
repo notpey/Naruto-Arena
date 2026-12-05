@@ -232,5 +232,6 @@ module.exports = {
             }
         ]
     },
-    "maxHealth": 90
+    "maxHealth": 90,
+    "requiredMissionId": "gaaras-past"
 };

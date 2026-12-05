@@ -61,8 +61,8 @@ const MAX_RULE_CHAIN = 10;
 //                                      actually left the enemy pool
 //   cooldownIncreased { whose }        increased or froze ("paralyzed") an enemy cooldown
 //   questCompleted                     the holder's quest was just completed
-// 'damaged' also takes { classesAny, fromEnemyOnly }: only hits from skills of those classes, or
-// only hits from the enemy team.
+// 'damaged' also takes { classesAny, fromEnemyOnly, fromAllyOnly }: only hits from skills of those
+// classes, only hits from the enemy team, or only hits from the holder's allies (never the holder).
 //
 // A rule may also carry `chance` (1-99): it then fires only that percent of the time, and
 // `limit: { perTurn, total }`: it fires at most that many times in one turn, or in the match.
@@ -351,6 +351,9 @@ const createRuleRunner = (api) => {
             case 'damaged': {
                 if (!classesMatch(when.classesAny, info.classes)) return false;
                 if (when.fromEnemyOnly && !(info.attackerUsername && info.attackerUsername !== ctx.username)) return false;
+                // An ally's hit: someone on the holder's team other than the holder (not self-damage).
+                if (when.fromAllyOnly && !(info.attackerUsername === ctx.username &&
+                    Number.isInteger(info.attackerSlot) && info.attackerSlot !== ctx.slot)) return false;
                 return true;
             }
             case 'healthBelow': {

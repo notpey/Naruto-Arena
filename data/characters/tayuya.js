@@ -232,5 +232,6 @@ module.exports = {
                 "facePictureOverride": "https://i.imgur.com/SgFP1rm.png"
             }
         }
-    }
+    },
+    "requiredMissionId": "the-search-for-tayuya"
 };

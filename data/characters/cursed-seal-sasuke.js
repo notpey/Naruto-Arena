@@ -280,5 +280,6 @@ module.exports = {
         "name": "Cursed Seal Awakening",
         "icon": "https://i.imgur.com/aRk2lgu.png",
         "description": "While Sasuke has 50 health or less, 'Revenge Chidori' will deal piercing damage instead of normal damage, and 'Concussive Blow' will additionally reduce the active cooldown of 'Madness Descent' by 1 turn."
-    }
+    },
+    "requiredMissionId": "newfound-power"
 };

@@ -467,5 +467,6 @@ module.exports = {
                 }
             ]
         }
-    }
+    },
+    "requiredMissionId": "the-search-for-kimimaro"
 };

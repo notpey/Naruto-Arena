@@ -173,5 +173,6 @@ module.exports = {
                 ]
             }
         ]
-    }
+    },
+    "requiredMissionId": "disciples-of-the-snake"
 };

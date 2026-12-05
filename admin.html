@@ -160,6 +160,28 @@
       font-size: 12px;
       line-height: 1.55;
     }
+    .acp-mastery { grid-template-columns: minmax(0, 1fr); }
+    .acp-mastery-form { display: grid; gap: 18px; padding: 18px; }
+    .acp-mastery-fields { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-end; }
+    .acp-mastery-field[hidden] { display: none; }
+    .acp-mastery-field { display: grid; gap: 6px; color: var(--ca-parchment); font-size: 12px; font-weight: 800; }
+    .acp-mastery-field .acp-access-search { width: 160px; }
+    .acp-mastery-check { display: flex; align-items: center; gap: 8px; color: var(--ca-bone); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .acp-mastery-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--ca-orange); }
+    .acp-mastery-modes { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 0; padding: 0; border: 0; }
+    .acp-mastery-modes legend { margin-bottom: 8px; padding: 0; color: var(--ca-parchment); font-size: 12px; font-weight: 800; }
+    .acp-mastery-levels { min-width: 520px; }
+    .acp-mastery-levels td:first-child { width: 90px; color: var(--ca-orange); font-weight: 900; }
+    .acp-mastery-results { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .acp-mastery-player-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; color: var(--ca-bone); font-size: 15px; font-weight: 800; }
+    .acp-mastery-adjust { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; padding: 14px; background: #10131c; border: 1px solid rgba(255,255,255,.08); }
+    .acp-mastery-adjust .acp-access-select { width: auto; min-width: 180px; }
+    .acp-mastery-adjust .acp-access-search { width: 140px; }
+    .acp-mastery-adjust .acp-mastery-reason { width: min(320px, 100%); }
+    .acp-mastery-log { margin: 0; padding: 0; list-style: none; color: var(--ca-parchment); font-size: 12px; line-height: 1.55; }
+    .acp-mastery-log li { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .acp-mastery-log strong { color: var(--ca-bone); }
+    .acp-mastery-empty { color: var(--ca-parchment); font-size: 13px; }
     .acp-error {
       margin: 24px 0 0;
       padding: 16px;
@@ -214,6 +236,7 @@
       <a href="#operations" data-acp-section-link="operations">Operations</a>
       <a href="#shop" data-acp-section-link="shop">Shop <span class="acp-section-badge" data-shop-draft-badge hidden></span></a>
       <a href="#blackmarket" data-acp-section-link="blackmarket">Black Market</a>
+      <a href="#mastery" data-acp-section-link="mastery">Character Mastery</a>
     </nav>
 
     <main class="acp-main" data-acp-section="operations">
@@ -435,6 +458,44 @@
       </div>
     </main>
 
+    <main class="acp-main acp-mastery" data-acp-section="mastery" hidden aria-labelledby="acp-mastery-title">
+      <div class="acp-grid">
+        <section class="acp-panel">
+          <div class="acp-panel-head">
+            <div class="acp-panel-head-row">
+              <div>
+                <h2 class="acp-panel-title" id="acp-mastery-title">Character Mastery</h2>
+                <p class="acp-panel-copy">Players earn Mastery XP for every character on their team when a battle ends. Mastery never changes how a character plays. Saving here never removes anyone's XP: new award amounts count for battles that end from now on, and new level thresholds apply straight away to the XP players already have.</p>
+              </div>
+              <div class="acp-panel-actions">
+                <button class="acp-button secondary" type="button" data-mastery-reload>Discard Edits</button>
+                <button class="acp-button" type="button" data-mastery-save>Save Settings</button>
+              </div>
+            </div>
+          </div>
+          <div class="acp-mastery-form" data-mastery-settings>
+            <p class="acp-mastery-empty">Loading the mastery settings...</p>
+          </div>
+          <div class="acp-rank-message" data-mastery-settings-message role="status" aria-live="polite" style="padding: 0 18px 18px;"></div>
+        </section>
+
+        <section class="acp-panel">
+          <div class="acp-panel-head">
+            <h2 class="acp-panel-title">Player Mastery</h2>
+            <p class="acp-panel-copy">Look up a player to see their mastery with each character, give or take away Mastery XP, or reset a character to zero. Every change needs a reason and is kept in the player's change history.</p>
+          </div>
+          <div class="acp-mastery-form">
+            <form class="acp-access-toolbar" data-mastery-search-form>
+              <input class="acp-access-search" type="search" data-mastery-search placeholder="Type a username" aria-label="Find a player" autocomplete="off">
+              <button class="acp-button" type="submit">Find player</button>
+            </form>
+            <div class="acp-mastery-results" data-mastery-results></div>
+            <div data-mastery-player></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
     <main class="acp-shop acp-black-market" data-acp-section="blackmarket" hidden aria-labelledby="acp-skins-title">
       <header class="acp-shop-head">
         <div>
@@ -466,6 +527,7 @@
   <script src="admin-page.js"></script>
   <script src="admin-shop.js?v=2"></script>
   <script src="admin-skins.js?v=2"></script>
+  <script src="admin-mastery.js?v=1"></script>
   <script src="./nav.js" defer></script>
 </body>
 </html>

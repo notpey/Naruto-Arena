@@ -178,5 +178,6 @@ module.exports = {
                 "stunsBecomeRandomCost": 1
             }
         }
-    ]
+    ],
+    "requiredMissionId": "the-redemption-of-gaara"
 };

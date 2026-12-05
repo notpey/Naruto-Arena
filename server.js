@@ -33,6 +33,7 @@ const { createReferralService } = require('./services/referrals');
 const { ACTIVE_ROSTER_IDS, isActiveCharacter } = require('./data/activeRoster');
 const { createRosterVersions, diffRosters } = require('./services/rosterVersions');
 const { createCharacterHistory } = require('./services/characterHistory');
+const { createMasteryService, describeMastery, NUMERALS: MASTERY_NUMERALS } = require('./services/characterMastery');
 const { createCharacterArtStore, CharacterArtError } = require('./services/characterArt');
 const { getMissionCharacterTags, teamCoversGroupMembers } = require('./data/missionCharacterTags');
 const activeRosterOrder = new Map(ACTIVE_ROSTER_IDS.map((id, index) => [id, index]));
@@ -127,7 +128,31 @@ const CHARACTER_MIGRATIONS_STATE_KEY = 'character_migrations';
 // To add one, append { id: 'what-it-does-YYYY-MM-DD', characterIds: [...], apply(stored, seed) },
 // where apply returns the next character and changes only the fields it means to change.
 // Remove an entry once it has run on the live site; data/characters/ already holds the result.
-let CHARACTER_MIGRATIONS = [];
+let CHARACTER_MIGRATIONS = [
+    {
+        // Yashamaru was made in the ACP with his skills written out but no effects. This builds his
+        // kit (Character Editor lines) and leaves his names, art, descriptions, costs, classes and
+        // cooldowns as they are on the live site.
+        id: 'yashamaru-kit-2026-12-05',
+        characterIds: ['yashamaru'],
+        apply(stored, seed) {
+            const seedSkills = new Map((seed.skills || []).map((skill) => [skill.id, skill]));
+            const copy = (value) => JSON.parse(JSON.stringify(value));
+            return {
+                ...stored,
+                skills: (stored.skills || []).map((skill) => {
+                    const wired = seedSkills.get(skill?.id);
+                    if (!wired) return skill;
+                    const next = { ...skill, effects: copy(wired.effects || []) };
+                    if (wired.actorCondition) next.actorCondition = copy(wired.actorCondition);
+                    return next;
+                }),
+                passive: { ...(stored.passive || {}), rules: copy(seed.passive?.rules || []) },
+                startStatuses: copy(seed.startStatuses || []),
+            };
+        },
+    },
+];
 const completedMigrationFields = (migrations, at) =>
     Object.fromEntries(migrations.map((migration) => [`completed.${migration.id}`, at]));
 const DEFAULT_MISSION_CATALOG = require('./data/launchMissions');
@@ -154,6 +179,16 @@ let clanWarsRouter = null;
 let towerRunsCollection;
 let towerRouter = null;
 let cosmeticsService = require('./services/cosmeticsService.js')({});
+// Character Mastery: permanent per-character progression. Awards are paid when a match ends.
+let characterMasteryCollection;
+let characterMasteryAwardsCollection;
+let characterMasteryLogCollection;
+const masteryService = createMasteryService({
+    getMasteryCollection: () => characterMasteryCollection,
+    getAwardsCollection: () => characterMasteryAwardsCollection,
+    getLogCollection: () => characterMasteryLogCollection,
+    getAppState: () => appStateCollection,
+});
 const matchSocketRooms = new Map();
 
 const activeMatchesMap = new Map();
@@ -3132,10 +3167,53 @@ const recordReferralBattles = async (match) => {
     }));
 };
 
+// Character Mastery XP for a finished match: paid once per player per match, whatever the mode
+// (which modes pay is an ACP setting). A failure here must never stop the match from ending.
+const applyMatchMasteryRewards = async (match, winnerUsername) => {
+    try {
+        return await masteryService.awardMatch({
+            match,
+            winnerUsername: winnerUsername || null,
+            roster: rosterForMatch(match),
+            resolveUserIds: async (usernames) => {
+                const users = await usersCollection
+                    .find({ username: { $in: usernames } }, { projection: { _id: 1, username: 1 } })
+                    .toArray();
+                return Object.fromEntries(users.map((user) => [user.username, String(user._id)]));
+            },
+        });
+    } catch (error) {
+        console.error('Character mastery award error:', error);
+        return null;
+    }
+};
+
+// A player's mastery for the team-select screen: every character they have XP with, plus how an
+// unplayed character reads. Null when mastery is switched off or the account can't be found.
+const findMasteryUserId = async (username) => {
+    if (!usersCollection || !username) return '';
+    const user = await usersCollection.findOne({ username }, { projection: { _id: 1 } });
+    return user?._id ? String(user._id) : '';
+};
+const loadRosterMasteryForUser = async (username) => {
+    if (!masteryService.ready()) return null;
+    const userId = await findMasteryUserId(username);
+    if (!userId) return null;
+    const { config, characters } = await masteryService.getUserMastery(userId);
+    if (!config.enabled) return null;
+    return {
+        levels: config.levels.map((level, index) => ({ ...level, numeral: MASTERY_NUMERALS[index] })),
+        unmastered: describeMastery(0, config.levels),
+        byCharacterId: Object.fromEntries(characters.map((entry) => [entry.characterId, entry])),
+    };
+};
+
 const applyMatchCompletionRewards = async (match, winnerUsername, endedAt) => {
     if (!match || !Array.isArray(match.players) || match.players.length < 2) {
         return null;
     }
+
+    match.masteryResults = await applyMatchMasteryRewards(match, winnerUsername);
 
     if (match.mode === 'training') {
         return null;
@@ -4424,6 +4502,8 @@ const PUBLIC_ROOT_SCRIPTS = new Set([
     'winrates.js',
     'admin-shop.js',
     'admin-skins.js',
+    'admin-mastery.js',
+    'profile-mastery.js',
     'admin-statistics.js',
     'admin-players.js',
     'border-fit.js',
@@ -5219,6 +5299,7 @@ const buildMatchPayloadForUser = (match, username) => {
         pendingTurn: getPendingTurn(match, username),
         ladderResult: match.ladderResults?.[username] || null,
         missionResult: match.missionResults?.[username] || null,
+        masteryResult: match.masteryResults?.[username] || null,
         eliteEncounter: match.eliteEncounter || null,
         towerEncounter: serializeTowerEncounter(match.towerEncounter),
     };
@@ -7439,6 +7520,7 @@ const ensureBoardState = async (match) => {
                     combatEvents: Array.isArray(match.combatEvents) ? match.combatEvents.slice(-50) : [],
                     ladderResults: match.ladderResults || null,
                     missionResults: match.missionResults || null,
+                    masteryResults: match.masteryResults || null,
                 },
             }
         );
@@ -7534,6 +7616,7 @@ const finalizeTurn = async (match, username) => {
                     combatEvents: Array.isArray(match.combatEvents) ? match.combatEvents.slice(-50) : [],
                     ladderResults: match.ladderResults || null,
                     missionResults: match.missionResults || null,
+                    masteryResults: match.masteryResults || null,
                 },
             }
         );
@@ -7749,6 +7832,10 @@ async function initDb() {
     characterArtCollection = db.collection('character_art');
     await characterHistory.ensureIndexes();
     await characterArtCollection.createIndex({ file: 1 }, { unique: true });
+    characterMasteryCollection = db.collection('character_mastery');
+    characterMasteryAwardsCollection = db.collection('character_mastery_awards');
+    characterMasteryLogCollection = db.collection('character_mastery_log');
+    await masteryService.ensureIndexes();
     // The roster as stored before this boot's code updates: matches already running keep it,
     // and anything a code update changes is recorded in the characters' version history.
     const storedRosterBeforeBoot = await appStateCollection.findOne({ key: CHARACTERS_STATE_KEY });
@@ -8309,6 +8396,25 @@ async function initDb() {
         findBattleBotPublicProfile,
     });
     app.use(profileRouter);
+
+    app.use(require('./routes/mastery.js')({
+        masteryService,
+        requireSession,
+        // Public profile pages work signed out; a signed-in staff viewer also sees staff-only characters.
+        optionalSession: async (req, res, next) => {
+            try {
+                const token = req.cookies?.[SESSION_COOKIE_NAME];
+                req.authUser = token ? await getSessionUserFromToken(token) : null;
+            } catch (error) {
+                req.authUser = null;
+            }
+            next();
+        },
+        getUsersCollection: () => usersCollection,
+        getRoster: () => charactersData,
+        getHiddenCharacterIds: getPlayerHiddenCharacterIds,
+        localizeArtwork,
+    }));
 
     clanWarsCollection = db.collection('clanWars');
     clanWarsRouter = require('./routes/clanWars.js')({
@@ -9012,10 +9118,14 @@ app.post('/api/match/:matchId/surrender', requireSession, async (req, res) => {
             endedAt: match.endedAt || null,
             ladderResult: match.ladderResults?.[username] || null,
             missionResult: match.missionResults?.[username] || null,
+            masteryResult: match.masteryResults?.[username] || null,
         });
     }
     const opponentEntry = match.players.find((p) => p.username !== username);
     const endedAt = new Date();
+    // Recorded before rewards are paid, so the player who left earns no Character Mastery XP.
+    match.surrenderedBy = username;
+    match.endReason = 'surrender';
     const ladderResults = await applyMatchCompletionRewards(
         match,
         opponentEntry ? opponentEntry.username : null,
@@ -9034,6 +9144,7 @@ app.post('/api/match/:matchId/surrender', requireSession, async (req, res) => {
                 turnExpiresAt: null,
                 ladderResults: ladderResults || null,
                 missionResults: match.missionResults || null,
+                masteryResults: match.masteryResults || null,
             },
         }
     );
@@ -9050,6 +9161,7 @@ app.post('/api/match/:matchId/surrender', requireSession, async (req, res) => {
         endedAt,
         ladderResult: ladderResults?.[username] || null,
         missionResult: match.missionResults?.[username] || null,
+        masteryResult: match.masteryResults?.[username] || null,
     });
 });
 
@@ -9699,10 +9811,19 @@ app.get('/api/characters', async (req, res) => {
         const displayRoster = matchRoster && authUser
             ? applyMatchSkinsToRoster(drawn, requestedMatch, authUser.username)
             : drawn;
+        // Team select shows the player's Character Mastery: one query for the whole roster.
+        let mastery = null;
+        if (!matchRoster && authUser && req.query?.skins === '1') {
+            mastery = await loadRosterMasteryForUser(authUser.username).catch((error) => {
+                console.error('Character mastery roster load error:', error);
+                return null;
+            });
+        }
         return res.json({
             ok: true,
             ryo: profile ? profile.ryo : 0,
             blood: profile ? profile.blood || 0 : 0,
+            mastery,
             characters: characterList.map((character, index) => {
                 const characterId = normalizeCharacterId(character?.characterId);
                 const rewardMission = getMissionForRewardCharacterId(missionCatalog, characterId);
@@ -11116,6 +11237,13 @@ module.exports = {
     getStoredCharacters,
     __setTestCharacterMigrations: (migrations) => { CHARACTER_MIGRATIONS = migrations; },
     __setTestAppStateCollection: (collection) => { appStateCollection = collection; },
+    // Tests only: Character Mastery storage.
+    __setTestMasteryCollections: ({ records, awards, log } = {}) => {
+        characterMasteryCollection = records;
+        characterMasteryAwardsCollection = awards;
+        characterMasteryLogCollection = log;
+    },
+    masteryService,
     __setTestCharacters: (characters) => { charactersData = characters; },
     __getCharacters: () => charactersData,
     app,

@@ -317,5 +317,6 @@ module.exports = {
         "name": "Enma Assist",
         "icon": "https://i.imgur.com/ETOptUZ.png",
         "description": "If Summoning: Enma is active, Sandaime Hokage will ignore the first time he would be killed, healing back to 20 hp instead."
-    }
+    },
+    "requiredMissionId": "god-of-the-shinobi"
 };

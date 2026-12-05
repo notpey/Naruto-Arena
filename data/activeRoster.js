@@ -61,6 +61,12 @@ const ACTIVE_ROSTER_IDS = [
     'cursed-seal-sasuke-lvl-2-v2',
     'maito-gai',
     'uchiha-itachi',
+    'sarutobi-asuma',
+    'yuhi-kurenai',
+    'nidaime-hokage',
+    'kyuubi-naruto',
+    'kazekage-gaara-s',
+    'yashamaru',
 ];
 
 const ACTIVE_ROSTER_SET = new Set(ACTIVE_ROSTER_IDS);

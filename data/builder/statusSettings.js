@@ -104,6 +104,7 @@ const STATUS_SETTINGS = {
     minimumHp: S('protection', 'int', 'Cannot die below', 'Health cannot go below this. 1 means damage cannot kill the owner (instant kills and executes still can).'),
     minimumHpFromSelfSkillDamage: S('protection', 'int', "The owner's own skills can't take health below", "Damage the owner's own skills deal to the owner can't take their health below this. 1 means self-damage can't kill."),
     cannotDie: S('protection', 'bool', 'Cannot die', 'Health never drops below 1, and instant kills and executes have no effect on the owner.'),
+    targetableByAllyDamagingSkills: S('protection', 'bool', "Allies' damaging skills can target them", "The owner's allies may choose the owner as the target of their single-enemy skills that deal damage. The whole skill lands on the owner, as it would on an enemy; the owner's invulnerability still keeps it off."),
     ignoreAllDamage: S('protection', 'bool', 'Takes no damage'),
     ignoreHarmfulNonDamageEffects: S('protection', 'bool', "Ignores enemies' harmful effects", "Enemies' harmful statuses only keep their damage on the owner; stuns, cost increases and the rest are ignored. Also blocks chakra removal."),
     ignoreCounters: S('protection', 'bool', 'Ignores counters', "Enemy counters and traps on the owner don't trigger on the owner's skills."),

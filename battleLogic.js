@@ -1167,6 +1167,20 @@ const doesActorSatisfySkillCondition = (actorUnit, actorState, skill) => {
     return true;
 };
 
+// A skill that damages its chosen target (now, each turn, or through any damage effect type).
+const DAMAGE_EFFECT_TYPES = ['damage', 'health_steal_damage', 'damage_per_dead_ally',
+    'damage_per_lost_health_threshold', 'damage_stacking_consecutive'];
+const skillDamagesItsTarget = (skill) => (Array.isArray(skill?.effects) ? skill.effects : []).some((effect) => {
+    if ((effect?.scope || 'target') !== 'target') return false;
+    if (DAMAGE_EFFECT_TYPES.includes(effect?.type)) return true;
+    return effect?.type === 'apply_status' && (Number(effect?.metadata?.turnEndDamage) || 0) > 0;
+});
+// targetableByAllyDamagingSkills (Yashamaru's Explosive Purpose): the holder's allies may pick the
+// holder as the target of their single-enemy skills that deal damage.
+const isTargetableByAllyDamagingSkills = (unit) =>
+    (Array.isArray(unit?.state?.statuses) ? unit.state.statuses : []).some((status) =>
+        status?.metadata?.targetableByAllyDamagingSkills === true && isStatusActiveForMetadata(status, unit));
+
 const computeTargetOptions = ({ match, actingUsername, actorSlot, skillIndex, characters }) => {
     const result = {
         targetType: null,
@@ -1252,6 +1266,15 @@ const computeTargetOptions = ({ match, actingUsername, actorSlot, skillIndex, ch
                 enemyTargeting: true,
                 skillClasses: effectiveSkill?.classes || [],
             });
+            // Allies who let their team's damaging skills target them. They are hit like an enemy
+            // would be, so their invulnerability still keeps the skill off them.
+            if (skillDamagesItsTarget(effectiveSkill)) {
+                result.targets.push(...mapTargets(actingUsername, actorBoard, {
+                    enemyTargeting: true,
+                    skillClasses: effectiveSkill?.classes || [],
+                }).filter((target) => target.slot !== actorSlot &&
+                    isTargetableByAllyDamagingSkills(actorBoard[target.slot])));
+            }
             break;
         }
         case 'all-enemy': {
@@ -2962,6 +2985,23 @@ const resolveEffectDamageAmount = ({ effect, actorState, actorUnit, targetState,
     }
     const outgoingCap = getOutgoingDamageCap(actorState, actorUnit);
     return outgoingCap === null ? resolvedAmount : Math.min(resolvedAmount, outgoingCap);
+};
+
+// bonusIfTargetStatus { statusId, amount }: this damage deals `amount` more to a recipient who has
+// the status (Yashamaru's Explosive Finale on the enemy who ended Manipulating Attack Blades).
+const getTargetStatusDamageBonus = (effect, targetState) => {
+    const config = effect?.metadata?.bonusIfTargetStatus;
+    if (!config?.statusId) return 0;
+    const has = (Array.isArray(targetState?.statuses) ? targetState.statuses : []).some((entry) =>
+        entry?.id === config.statusId && (Number(entry?.remainingTurns) || 0) > 0);
+    return has ? Math.max(0, Number(config.amount) || 0) : 0;
+};
+
+// maxAmount: this damage never deals more than this, whatever raises it ("this skill cannot deal
+// more than 25 damage"). The target's own protections still lower it afterwards.
+const capEffectDamage = (effect, amount) => {
+    const cap = Number(effect?.metadata?.maxAmount);
+    return Number.isFinite(cap) && cap >= 0 ? Math.min(amount, cap) : amount;
 };
 
 const getTargetBonusDamageFromSource = ({ targetState, sourceCharacterId, sourceSkillId = null, sourceUsername = null, sourceSlot = null, skillClasses = [], afflictionDamage = false }) => {
@@ -7741,10 +7781,11 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                             missionAssignmentBonusApplied = true;
                         }
                     }
-                    const rawAmount = Math.max(0,
+                    const rawAmount = capEffectDamage(effect, Math.max(0,
                         amount + skillSpecificBonus + passiveBonus + samePreviousTargetBonus +
-                            targetSourceBonus + (controlledSource ? 0 : nextAttackBonus) + additionalDamage
-                    );
+                            targetSourceBonus + (controlledSource ? 0 : nextAttackBonus) + additionalDamage +
+                            getTargetStatusDamageBonus(effect, targetState)
+                    ));
                     let crystalBallReduction = 0;
                     if (!afflictionDamage && crystalBallSuppressionToConsume.size > 0) {
                         const remaining = crystalBallReductionRemainingByRecipient.has(recipientKey)
@@ -11150,10 +11191,7 @@ const applyTriggeredEffectsFromStatus = ({
         }
         if (effect.type === 'damage' || effect.type === 'health_steal_damage') {
             const isHealthStealDamage = effect.type === 'health_steal_damage';
-            const bonusConfig = effect?.metadata?.bonusIfTargetStatus;
-            const bonus = bonusConfig?.statusId && (targetState.statuses || []).some((entry) =>
-                entry?.id === bonusConfig.statusId && (Number(entry?.remainingTurns) || 0) > 0
-            ) ? Math.max(0, Number(bonusConfig.amount) || 0) : 0;
+            const bonus = getTargetStatusDamageBonus(effect, targetState);
             const statusMetadataKey = effect?.metadata?.bonusFromStatusMetadataKey;
             const statusBonus = statusMetadataKey
                 ? Math.max(0, Number(status?.metadata?.[statusMetadataKey]) || 0) : 0;
@@ -11173,6 +11211,7 @@ const applyTriggeredEffectsFromStatus = ({
                     amount = Math.max(0, amount + change);
                 }
             }
+            amount = capEffectDamage(effect, amount);
             if (amount <= 0) return;
             const sourceUnit =
                 isHealthStealDamage &&

@@ -76,7 +76,11 @@ module.exports = {
                     "metadata": {
                         "helpful": true,
                         "destructibleDefensePoints": 20,
-                        "tooltipText": "This character has 20 destructible defense."
+                        "tooltipText": "This character has 20 destructible defense.",
+                        "mergeNumericAddKeys": [
+                            "destructibleDefensePoints"
+                        ],
+                        "tooltipTextTemplate": "This character has {destructibleDefensePoints} destructible defense."
                     }
                 }
             ]
@@ -152,5 +156,6 @@ module.exports = {
         "name": "Meaningful Validation",
         "icon": "https://i.imgur.com/q0tWlyx.png",
         "description": "Gai's allies deal 5 extra physical damage."
-    }
+    },
+    "requiredMissionId": "team-9-the-best-taijutsu-team"
 };

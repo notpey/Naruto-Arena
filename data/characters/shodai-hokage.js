@@ -374,5 +374,6 @@ module.exports = {
                 ]
             }
         ]
-    }
+    },
+    "requiredMissionId": "the-resurrection-of-the-first"
 };

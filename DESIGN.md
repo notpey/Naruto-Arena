@@ -298,6 +298,7 @@ The hub's mode button, cut down to fit a board.
 ### Boards
 - **Corner Style:** 9px.
 - **Background:** the slate gradient at 155deg (Slate High, Slate at 48%, Slate Low).
+- **Stone material (hub):** floating hub surfaces (the roster and preview boards, the battle skill board, the match-mode buttons and every dialog) carry the slate stone texture over their gradient. It has four layers: a faint top-left sheen, a 128px noise tile, the stone (`assets/ui/slate-texture.webp`, always drawn at 1600px wide, each surface showing its own region through `--arena-grain-at`) and the gradient. The noise and the stone use soft-light. Edges are lit from the top left (`--arena-lit-edges`), and `--arena-slab` adds a top highlight, a dark bottom line and a 46px inner shadow that sinks the rim. Rows, wells, portraits and nav chips stay flat. The Tower does not use it yet.
 - **Shadow Strategy:** the board highlight only (see Elevation & Depth).
 - **Border:** 1px Edge. It turns crimson for boss and elite postings and amber for a picked posting.
 - **Internal Padding:** 16px (14px in the team column, 18 to 20px in detail columns). Columns inside a board are divided by a 1px Hairline.

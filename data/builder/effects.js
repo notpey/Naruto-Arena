@@ -27,7 +27,8 @@ const EFFECT_TYPES = {
         settings: ['afflictionDamage', 'ignoreDamageReduction', 'ignoreDestructibleDefense', 'skillClasses',
             'bonusPerStatusMetadata', 'executeBelowHpThreshold', 'splitAmountEvenlyAmongRecipients', 'minimumHp', 'exactSelfDamage',
             'cannotBeEvaded', 'damageSourceControlledStatusId', 'bonusFromStatusMetadataKey', 'randomScopeGroupKey',
-            'alsoTargetMarkedStatusId', 'damageType', 'sourceDamageBonuses'],
+            'alsoTargetMarkedStatusId', 'damageType', 'sourceDamageBonuses', 'amountFromSourceMissingHp', 'maxAmount',
+            'bonusIfTargetStatus'],
     },
     health_steal_damage: {
         label: 'Steal health', group: 'Damage', triggered: true,
@@ -287,6 +288,12 @@ const EFFECT_SETTINGS = {
     splitAmountEvenlyAmongRecipients: { kind: 'bool', label: 'Split damage between everyone hit', description: 'The base damage is divided evenly among the recipients; bonuses then apply to each hit.' },
     exactSelfDamage: { kind: 'bool', label: 'Self-damage is exactly its amount', description: "Damage the user deals to themself is exactly this amount: the user's own damage bonuses don't raise it, and their damage reduction and destructible defense don't stop it." },
     sourceDamageBonuses: { kind: 'bool', label: "Uses the user's damage bonuses", description: "Inside a status's effects (a line that happens later): the user's damage bonuses and penalties apply when it lands, as if the skill dealt it then." },
+    amountFromSourceMissingHp: { kind: 'bool', label: "Add the user's missing health", description: 'Adds the health the user has lost (maximum health minus current health) to the damage, worked out when the skill is used.' },
+    maxAmount: { kind: 'int', label: 'Never more than', description: 'This damage never deals more than this, whatever bonuses would add. The target\'s damage reduction and defense still lower it afterwards.' },
+    bonusIfTargetStatus: { kind: 'object', label: 'More damage to anyone with a status', description: 'Recipients who have this status take the extra damage.', fields: {
+        statusId: { kind: 'statusId', label: 'Status', required: true },
+        amount: { kind: 'int', label: 'Extra damage', required: true },
+    } },
     minimumHp: { kind: 'int', label: "Can't reduce health below", description: 'This damage never takes the recipient below this much health. Useful for self-damage.' },
     cannotBeEvaded: { kind: 'bool', label: 'Cannot be evaded', advanced: true, anyEffect: true },
     damageSourceControlledStatusId: { kind: 'statusId', label: 'Dealt by the controlled enemy', advanced: true, description: 'The damage is dealt by the enemy this user controls with the named status, instead of by the user. Skipped if no enemy is controlled.' },

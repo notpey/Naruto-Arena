@@ -523,7 +523,7 @@ module.exports = {
     "passive": {
         "name": "Cursed Seal: Kidōmaru",
         "icon": "https://i.imgur.com/S3ZxRAd.png",
-        "description": "Quest: Your team has increased or paralyzed 5 enemy cooldowns.\nReward: Golden Boomerangs becomes Spider War Bow: Terrible Split, and all other of Kidōmaru's skills will cost 1 less ninjutsu chakra.",
+        "description": "Quest: Your team has increased or paralyzed 5 enemy cooldowns.\nReward: Golden Boomerangs becomes Spider War Bow: Terrible Split.",
         "awakening": {
             "statusId": "kidomaru_cursed_seal_kid_maru_awakened",
             "progressTooltipTextTemplate": "Quest: reach 5 progress (progress comes for each time Kidōmaru's team increases or freezes an enemy cooldown). Progress: {awakeningProgress}/5.\n\nReward: Kidōmaru Golden Boomerangs becomes Spider War Bow: Terrible Split and changes appearance.",
@@ -569,5 +569,6 @@ module.exports = {
                 ]
             }
         ]
-    }
+    },
+    "requiredMissionId": "the-search-for-kidomaru"
 };

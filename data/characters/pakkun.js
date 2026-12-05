@@ -358,5 +358,6 @@ module.exports = {
         ]
     },
     "maxHealth": 80,
-    "arc": "konoha-crush"
+    "arc": "konoha-crush",
+    "requiredMissionId": "konohas-finest-tracker"
 };

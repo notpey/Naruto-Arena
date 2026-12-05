@@ -71,7 +71,8 @@
     box-shadow: 0 3px 9px rgba(0, 0, 0, .32);
 }
 .game-remaster .slot-item:hover,
-.game-remaster .selected-character-slot:hover {
+.game-remaster .selected-character-slot:hover,
+.game-remaster .slot-item.preview-active {
     border-color: var(--arena-accent);
     box-shadow: 0 6px 13px rgba(0, 0, 0, .38);
 }
@@ -159,14 +160,14 @@
     width: 100%;
     margin: 0 0 3px;
     color: #d5e0e1;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.35;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 .game-remaster .player-level-block { width: 100%; margin: 9px 0 9px; }
-.game-remaster .player-level-row { gap: 4px; font-size: 10px; line-height: 1.2; }
-.game-remaster .player-level-xp { color: #bdcdd0; font-size: 9px; white-space: nowrap; }
+.game-remaster .player-level-row { gap: 4px; font-size: 11px; line-height: 1.2; }
+.game-remaster .player-level-xp { color: #bdcdd0; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .game-remaster .player-level-bar-track { height: 5px; margin-top: 5px; border-radius: 2px; background: #394d55; }
 .game-remaster .player-level-bar-fill { background: linear-gradient(90deg, #bd7c42, var(--arena-accent)); }
 .game-remaster .selected-count-label {
@@ -291,7 +292,7 @@
 .game-remaster .mode-symbol svg { width: 21px; height: 21px; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .game-remaster .game-button .mode-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; }
 .game-remaster .mode-copy strong { font-size: 13px; line-height: 1.1; letter-spacing: .015em; }
-.game-remaster .mode-copy small { color: #b9c9ca; font: 500 10px/1.2 'Libre Franklin', sans-serif; letter-spacing: 0; text-transform: none; }
+.game-remaster .mode-copy small { color: #b9c9ca; font: 500 11px/1.2 'Libre Franklin', sans-serif; letter-spacing: 0; text-transform: none; }
 .game-remaster .game-button:hover:not(:disabled):not([aria-disabled="true"]) { color: #fff; }
 .game-remaster .game-button:hover:not(:disabled):not([aria-disabled="true"])::before,
 .game-remaster .game-button:focus-visible::before {
@@ -816,7 +817,7 @@
     box-sizing: border-box;
     font: 800 10px/1 'Libre Franklin', sans-serif;
 }
-.game-remaster .selection-hub-ryo-label { color: #c1d0d1; font: 700 10px/1 'Libre Franklin', sans-serif; letter-spacing: .05em; text-transform: uppercase; }
+.game-remaster .selection-hub-ryo-label { color: #c1d0d1; font: 700 11px/1 'Libre Franklin', sans-serif; letter-spacing: .05em; text-transform: uppercase; }
 .game-remaster .selection-hub-settings { margin-left: 8px; }
 .game-remaster .selection-hub-settings-button {
     display: grid;
@@ -2141,7 +2142,7 @@
 /* The Tower tab is a link out of the hub; five tabs share the space four used to. */
 .game-remaster .selection-hub-tabs:has(.selection-hub-tab-tower) .selection-hub-tab { width: 128px; }
 .selection-hub-tab-tower { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
-.selection-hub-tab-new { padding: 1px 5px; border-radius: 3px; background: #e3ad68; color: #1b1209; font-size: 9px; font-weight: 800; letter-spacing: .06em; }
+.selection-hub-tab-new { padding: 1px 5px; border-radius: 3px; background: #e3ad68; color: #1b1209; font-size: 11px; line-height: 1.2; font-weight: 800; letter-spacing: .06em; }
 .tower-battle-panel { animation: tower-panel-in .5s cubic-bezier(.2, .8, .2, 1) both; }
 .tower-intent.is-fresh { animation: tower-intent-flash 1.2s ease-out; border-radius: 4px; }
 .tower-battle-panel.is-boss .tower-intent-icon { box-shadow: 0 0 10px rgba(255, 90, 79, .45); }
@@ -2524,7 +2525,7 @@
 .selection-client-page.game-remaster #settings-modal .as-field-note {
     margin: 0;
     color: var(--as-muted) !important;
-    font: 400 11.5px/1.4 'Libre Franklin', Arial, sans-serif !important;
+    font: 400 12.5px/1.45 'Libre Franklin', Arial, sans-serif !important;
 }
 .selection-client-page.game-remaster #settings-modal .as-segments {
     display: grid;
@@ -2629,3 +2630,597 @@
     .selection-client-page.game-remaster #settings-modal .as-segments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .selection-client-page.game-remaster #settings-modal fieldset.as-field > legend { margin-bottom: 7px; }
+
+/* ---------------------------------------------------------------- slate material
+   One stone texture runs through every board that floats off the stage.
+   It is an inverted high-pass of the slate art (assets/ui/slate-texture.webp):
+   mid-gray where the stone is flat, deep blue where it veins. Laid in with
+   soft-light, it only darkens and cools the veins, so each surface keeps its
+   own tone. The grain is always drawn at the same 1600px scale, so a small
+   button and a large dialog look cut from the same slab; each surface shows
+   its own region of it through --arena-grain-at. A fine noise tile sits over
+   it for tooth.
+   Light comes from the top left, matching the 155deg board gradient: a faint
+   sheen in that corner, a brighter top and left edge, a darker lower edge,
+   and an inner shadow that sinks the rim so the middle reads raised. */
+:root {
+    --arena-grain: url('assets/ui/slate-texture.webp?v=2');
+    --arena-noise: url('assets/ui/slate-noise.png?v=2');
+    --arena-grain-size: 1600px auto;
+    --arena-grain-at: 50% 40%;
+    --arena-sheen: radial-gradient(120% 100% at 0% 0%, rgba(168, 204, 222, .07), rgba(168, 204, 222, 0) 58%);
+    --arena-board-fill: linear-gradient(155deg, #22333d 0%, var(--arena-surface) 48%, var(--arena-surface-low) 100%);
+    --arena-lit-edges: #5a6f79 #3d505a #31434c #50656f;
+    --arena-slab: inset 0 1px rgba(255, 255, 255, .06), inset 0 -1px rgba(0, 0, 0, .32), inset 0 0 46px rgba(3, 9, 14, .42);
+}
+
+/* Boards on the stage. */
+.game-remaster .selectionpage::before,
+.game-remaster .skillpage,
+.game-remaster .skillinformation,
+.game-remaster .battle-end-panel {
+    background:
+        var(--arena-sheen),
+        var(--arena-noise) 0 0 / 128px 128px repeat,
+        var(--arena-grain) var(--arena-grain-at) / var(--arena-grain-size) repeat,
+        var(--arena-board-fill);
+    background-blend-mode: normal, soft-light, soft-light, normal;
+    border-color: var(--arena-lit-edges);
+    box-shadow: var(--arena-slab), var(--arena-shadow);
+}
+.game-remaster .selectionpage::before { --arena-grain-at: 46% 62%; }
+.game-remaster .skillpage { --arena-grain-at: 58% 18%; }
+.game-remaster .skillinformation { --arena-grain-at: 70% 55%; }
+.game-remaster .battle-end-panel {
+    --arena-grain-at: 35% 30%;
+    box-shadow: var(--arena-slab), 0 28px 70px rgba(0, 0, 0, .55);
+}
+
+/* Match modes: each button shows a different stretch of the same stone, so the
+   three read as siblings without repeating one pattern. */
+.game-remaster .game-button::before {
+    background:
+        var(--arena-noise) 0 0 / 128px 128px repeat,
+        var(--arena-grain) var(--arena-grain-at) / var(--arena-grain-size) repeat,
+        linear-gradient(165deg, #2d424c 0%, #1d303a 42%, #13232b 100%);
+    background-blend-mode: soft-light, soft-light, normal;
+    box-shadow: inset 0 1px rgba(255, 255, 255, .13), inset 0 -3px var(--mode-accent), inset 0 0 22px rgba(3, 9, 14, .45), 0 9px 20px rgba(0, 0, 0, .34);
+}
+.game-remaster .game-button:disabled::before,
+.game-remaster .game-button[aria-disabled="true"]::before {
+    box-shadow: inset 0 -2px #62737a, inset 0 0 22px rgba(3, 9, 14, .45), 0 7px 17px rgba(0, 0, 0, .28);
+}
+.game-remaster .ladder-button { --arena-grain-at: 18% 34%; }
+.game-remaster .quick-button { --arena-grain-at: 52% 70%; }
+.game-remaster .private-button { --arena-grain-at: 86% 22%; }
+.game-remaster .game-button:hover:not(:disabled):not([aria-disabled="true"])::before,
+.game-remaster .game-button:focus-visible::before {
+    background:
+        var(--arena-noise) 0 0 / 128px 128px repeat,
+        var(--arena-grain) var(--arena-grain-at) / var(--arena-grain-size) repeat,
+        linear-gradient(180deg, #344852, #192a34);
+    background-blend-mode: soft-light, soft-light, normal;
+}
+
+/* Dialogs that rise over the stage. */
+.game-remaster .searchingscroll,
+.game-remaster .private-match-modal,
+.game-remaster .ChakraChooseEndTurn,
+.game-remaster .exchange_chakra,
+.game-remaster .surrender-confirm,
+.endturnscroll,
+.login {
+    background:
+        var(--arena-sheen),
+        var(--arena-noise) 0 0 / 128px 128px repeat,
+        var(--arena-grain) var(--arena-grain-at) / var(--arena-grain-size) repeat,
+        linear-gradient(155deg, #263943, #14232c 55%, #0d1820) !important;
+    background-blend-mode: normal, soft-light, soft-light, normal;
+    border-color: var(--arena-lit-edges);
+}
+.game-remaster .searchingscroll,
+.game-remaster .private-match-modal {
+    --arena-grain-at: 62% 48%;
+    background:
+        var(--arena-sheen),
+        var(--arena-noise) 0 0 / 128px 128px repeat,
+        var(--arena-grain) var(--arena-grain-at) / var(--arena-grain-size) repeat,
+        linear-gradient(145deg, #243640 0%, #172832 52%, #101d26 100%) !important;
+    background-blend-mode: normal, soft-light, soft-light, normal;
+    box-shadow: var(--arena-slab), 0 30px 65px rgba(0, 0, 0, .56);
+}
+.game-remaster .ChakraChooseEndTurn,
+.game-remaster .exchange_chakra {
+    --arena-grain-at: 28% 64%;
+    box-shadow: var(--arena-slab), 0 24px 54px rgba(0, 0, 0, .5);
+}
+.game-remaster .surrender-confirm { --arena-grain-at: 78% 36%; }
+
+.selection-client-page.game-remaster :is(.settings-modal-dialog, .quest-achieve-modal-card) {
+    --arena-grain-at: 40% 26%;
+    background:
+        var(--arena-sheen),
+        var(--arena-noise) 0 0 / 128px 128px repeat,
+        var(--arena-grain) var(--arena-grain-at) / var(--arena-grain-size) repeat,
+        var(--arena-board-fill) !important;
+    background-blend-mode: normal, soft-light, soft-light, normal;
+    border-color: var(--arena-lit-edges) !important;
+    box-shadow: var(--arena-slab), 0 24px 60px rgba(0, 0, 0, .55) !important;
+}
+.selection-client-page.game-remaster #settings-modal .arena-settings {
+    --arena-grain-at: 40% 26%;
+    background:
+        var(--arena-sheen),
+        var(--arena-noise) 0 0 / 128px 128px repeat,
+        var(--arena-grain) var(--arena-grain-at) / var(--arena-grain-size) repeat,
+        var(--arena-board-fill) !important;
+    background-blend-mode: normal, soft-light, soft-light, normal;
+    box-shadow: var(--arena-slab), 0 24px 60px rgba(0, 0, 0, .55) !important;
+}
+
+/* Pieces set on the stone cast a firmer shadow so they lift off the texture. */
+.game-remaster .slot-item,
+.game-remaster .selected-character-slot,
+.game-remaster .character-portrait,
+.game-remaster .character-passive-image,
+.game-remaster .skill-image,
+.game-remaster .skill-image.active,
+.game-remaster .skill-detail-image {
+    box-shadow: 0 5px 12px rgba(0, 0, 0, .5), 0 1px 3px rgba(0, 0, 0, .4);
+}
+.game-remaster .slot-item:hover,
+.game-remaster .selected-character-slot:hover,
+.game-remaster .slot-item.preview-active {
+    box-shadow: 0 9px 18px rgba(0, 0, 0, .55), 0 2px 4px rgba(0, 0, 0, .4);
+}
+.game-remaster .player-avatar-frame {
+    box-shadow: 0 8px 18px rgba(0, 0, 0, .5), 0 2px 4px rgba(0, 0, 0, .4);
+}
+.game-remaster .game-button .mode-symbol {
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .4);
+}
+
+/* Roster page arrows: warm bone ink, brightening to lit amber on hover. */
+.game-remaster .roster-page-button { color: #e9d7b6; }
+.game-remaster .roster-page-button:hover:not(:disabled) { color: #f4c98f; }
+.game-remaster .roster-page-button:disabled { color: rgba(233, 215, 182, .4); }
+
+/* ---------------------------------------------------------------- the hub, alive
+   The selection screen's three containers each get one job of their own
+   instead of sharing one look:
+   - the preview board takes on the colours of the character on show;
+   - Ranked is the hero action, and it lights up when the team is complete;
+   - filling a team slot stamps the portrait in, and a full team is locked in.
+   The boards also catch the warm light of the battle scene behind them. */
+
+/* Warm scene light: the boards on the hub are lit from above by the scene,
+   so their top edge and upper sheen run warm instead of cool. */
+.selection-client-page.game-remaster .selectionpage::before,
+.selection-client-page.game-remaster .skillpage {
+    --arena-sheen: radial-gradient(90% 70% at 30% 0%, rgba(240, 176, 108, .075), rgba(240, 176, 108, 0) 62%);
+    box-shadow:
+        inset 0 1px rgba(250, 214, 168, .14),
+        inset 0 -1px rgba(0, 0, 0, .32),
+        inset 0 0 46px rgba(3, 9, 14, .42),
+        var(--arena-shadow);
+}
+
+/* Character aura: the portrait, blurred far past recognition, becomes a wash
+   of the character's colours behind the name and the skill row. */
+.selection-client-page.game-remaster .skillpage { position: relative; isolation: isolate; }
+.selection-client-page.game-remaster .skill-card { position: relative; z-index: 1; }
+.selection-client-page.game-remaster .preview-aura {
+    --preview-art: none;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    /* A thin dark wash under the glows: the board sits a touch deeper than the
+       roster board so the light reads against it, without looking like a
+       different material. */
+    background: rgba(3, 9, 14, .16);
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+}
+.selection-client-page.game-remaster .preview-aura::before {
+    content: "";
+    position: absolute;
+    left: var(--a-x, -14%);
+    top: var(--a-y, -80%);
+    width: var(--a-w, 112%);
+    height: 230%;
+    background: var(--preview-art) center / cover no-repeat;
+    filter: blur(52px) saturate(4.4) contrast(1.5) brightness(1.08);
+    opacity: .26;
+    /* The glow drifts for as long as the board is open, so its blurred layer
+       is kept on the compositor: moving it costs no repaint. */
+    will-change: transform;
+    animation: hub-aura-drift 13s ease-in-out var(--a-delay, 0s) infinite var(--a-dir, normal);
+    -webkit-mask-image: radial-gradient(closest-side at 30% 45%, #000 10%, transparent 100%);
+    mask-image: radial-gradient(closest-side at 30% 45%, #000 10%, transparent 100%);
+}
+/* Grain over the glow only, so the wash reads as light on stone, not a gradient. */
+.selection-client-page.game-remaster .preview-aura::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--arena-noise) 0 0 / 128px 128px repeat;
+    mix-blend-mode: overlay;
+    opacity: .55;
+    -webkit-mask-image: radial-gradient(70% 120% at calc(var(--a-x, -14%) + var(--a-w, 112%) * .3) 30%, #000 0%, transparent 100%);
+    mask-image: radial-gradient(70% 120% at calc(var(--a-x, -14%) + var(--a-w, 112%) * .3) 30%, #000 0%, transparent 100%);
+}
+.selection-client-page.game-remaster .preview-aura.is-fresh::before {
+    animation: hub-aura-in .55s cubic-bezier(.16, 1, .3, 1) both, hub-aura-drift 13s ease-in-out var(--a-delay, 0s) infinite var(--a-dir, normal);
+}
+/* The far glow: a smaller, fainter echo on the right side of the board. It
+   takes the same portrait from the top of the frame, so its colour differs a
+   little, and it wanders on its own slower timing so the two never move in step. */
+.selection-client-page.game-remaster .preview-aura-far {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.selection-client-page.game-remaster .preview-aura-far::before {
+    content: "";
+    position: absolute;
+    right: var(--b-x, -10%);
+    top: var(--b-y, -70%);
+    width: var(--b-w, 52%);
+    height: 210%;
+    background: var(--preview-art) center top / cover no-repeat;
+    filter: blur(50px) saturate(4.4) contrast(1.5) brightness(1.08);
+    opacity: .14;
+    will-change: transform;
+    animation: hub-aura-drift 17s ease-in-out var(--b-delay, 0s) infinite var(--b-dir, reverse);
+    -webkit-mask-image: radial-gradient(closest-side at 60% 50%, #000 5%, transparent 100%);
+    mask-image: radial-gradient(closest-side at 60% 50%, #000 5%, transparent 100%);
+}
+.selection-client-page.game-remaster .preview-aura-far::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--arena-noise) 64px 32px / 128px 128px repeat;
+    mix-blend-mode: overlay;
+    opacity: .45;
+    -webkit-mask-image: radial-gradient(40% 110% at calc(100% - var(--b-x, -10%) - var(--b-w, 52%) * .4) 50%, #000 0%, transparent 100%);
+    mask-image: radial-gradient(40% 110% at calc(100% - var(--b-x, -10%) - var(--b-w, 52%) * .4) 50%, #000 0%, transparent 100%);
+}
+.selection-client-page.game-remaster .preview-aura.is-fresh .preview-aura-far::before {
+    animation: hub-aura-in-far .7s cubic-bezier(.16, 1, .3, 1) both, hub-aura-drift 17s ease-in-out var(--b-delay, 0s) infinite var(--b-dir, reverse);
+}
+@keyframes hub-aura-in-far {
+    from { opacity: 0; }
+    to { opacity: var(--aura-o, .14); }
+}
+/* Palette mode: once the portrait's own colours are read (script.js), each
+   glow is lit by one of them instead of the blurred portrait, so characters
+   no longer share the same skin-tone orange. Same shape, drift and grain. */
+.selection-client-page.game-remaster .preview-aura.has-palette::before {
+    --aura-o: .42;
+    opacity: var(--aura-o);
+    background: radial-gradient(closest-side, var(--aura-a) 0%, var(--aura-a) 22%, color-mix(in srgb, var(--aura-a), transparent 40%) 48%, color-mix(in srgb, var(--aura-a), transparent 82%) 74%, transparent 100%);
+    filter: blur(26px) saturate(1.25);
+}
+.selection-client-page.game-remaster .preview-aura.has-palette .preview-aura-far::before {
+    --aura-o: .28;
+    opacity: var(--aura-o);
+    background: radial-gradient(closest-side, var(--aura-b) 0%, var(--aura-b) 20%, color-mix(in srgb, var(--aura-b), transparent 40%) 46%, color-mix(in srgb, var(--aura-b), transparent 82%) 72%, transparent 100%);
+    filter: blur(24px) saturate(1.25);
+}
+@keyframes hub-aura-in {
+    from { opacity: 0; }
+    to { opacity: var(--aura-o, .26); }
+}
+/* A slow wander: the light slides and swells across the board and comes back.
+   Small distances on a heavily blurred layer, so it reads as moving light,
+   never as a moving object. */
+@keyframes hub-aura-drift {
+    0%   { transform: translate(0, 0) scale(1); }
+    30%  { transform: translate(7%, -6%) scale(1.08); }
+    55%  { transform: translate(12%, 4%) scale(1.03); }
+    80%  { transform: translate(3%, 7%) scale(1.1); }
+    100% { transform: translate(0, 0) scale(1); }
+}
+
+/* The name carries the board: full Bold Ink weight, one step larger. */
+.selection-client-page.game-remaster .character-name {
+    font: 900 22px/1.12 'Libre Franklin', sans-serif;
+    letter-spacing: -.005em;
+}
+.selection-client-page.game-remaster .character-portrait {
+    border-color: #8a9aa1;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, .5), 0 1px 3px rgba(0, 0, 0, .4);
+}
+
+/* Match modes: Ranked is the hero, the other two step back.
+   The three keep their combined width; Ranked takes the extra share. */
+.selection-client-page.game-remaster .ladder-button { width: 345px; }
+.selection-client-page.game-remaster :is(.quick-button, .private-button) { width: 240px; }
+
+/* Icons stand bare in every button; the boxed tile was a template tell. */
+.selection-client-page.game-remaster .game-button .mode-symbol {
+    width: 30px;
+    flex-basis: 30px;
+    margin: 0 14px 0 22px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+.selection-client-page.game-remaster .mode-symbol svg { width: 24px; height: 24px; stroke-width: 1.7; }
+
+.selection-client-page.game-remaster .ladder-button .mode-symbol { margin-left: 26px; }
+.selection-client-page.game-remaster .ladder-button .mode-symbol svg { width: 28px; height: 28px; }
+.selection-client-page.game-remaster .ladder-button .mode-copy strong {
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: .03em;
+}
+.selection-client-page.game-remaster .ladder-button .mode-copy small { font-size: 11px; }
+
+/* Ready Ranked: an amber-lit slab with the primary border, warm from the bar up.
+   Its animation starts the moment the third team member makes it enabled. */
+.selection-client-page.game-remaster .ladder-button:not(:disabled):not([aria-disabled="true"]) { color: var(--arena-text); }
+.selection-client-page.game-remaster .ladder-button:not(:disabled):not([aria-disabled="true"])::before {
+    border-color: #a07a4a;
+    background:
+        linear-gradient(0deg, rgba(227, 173, 104, .34), rgba(227, 173, 104, 0) 68%),
+        var(--arena-noise) 0 0 / 128px 128px repeat,
+        var(--arena-grain) var(--arena-grain-at) / var(--arena-grain-size) repeat,
+        linear-gradient(165deg, #33433f 0%, #24322f 42%, #172329 100%);
+    background-blend-mode: normal, soft-light, soft-light, normal;
+    box-shadow:
+        inset 0 1px rgba(255, 226, 186, .2),
+        inset 0 -3px var(--arena-accent),
+        inset 0 0 22px rgba(3, 9, 14, .35),
+        0 10px 22px rgba(0, 0, 0, .4);
+    animation: hub-ranked-ready .7s cubic-bezier(.16, 1, .3, 1) both;
+}
+.selection-client-page.game-remaster .ladder-button:not(:disabled):not([aria-disabled="true"]) .mode-symbol { color: #f4c98f; }
+.selection-client-page.game-remaster .ladder-button:hover:not(:disabled):not([aria-disabled="true"])::before,
+.selection-client-page.game-remaster .ladder-button:focus-visible:not(:disabled)::before {
+    border-color: var(--arena-accent);
+    background:
+        linear-gradient(0deg, rgba(227, 173, 104, .36), rgba(227, 173, 104, 0) 70%),
+        var(--arena-noise) 0 0 / 128px 128px repeat,
+        var(--arena-grain) var(--arena-grain-at) / var(--arena-grain-size) repeat,
+        linear-gradient(180deg, #3a4a45, #1b2a2e);
+    background-blend-mode: normal, soft-light, soft-light, normal;
+}
+@keyframes hub-ranked-ready {
+    0% { filter: brightness(1); transform: translateY(0); }
+    35% { filter: brightness(1.35); transform: translateY(-3px); }
+    100% { filter: brightness(1); transform: translateY(0); }
+}
+
+/* Team slots: a pick is stamped in; a full team locks in, amber, left to right. */
+.selection-client-page.game-remaster .selected-character-slot.just-filled {
+    animation: hub-slot-stamp .42s cubic-bezier(.16, 1, .3, 1) both;
+}
+@keyframes hub-slot-stamp {
+    0% { transform: scale(1.16); filter: brightness(1.6); }
+    100% { transform: none; filter: none; }
+}
+.selection-client-page.game-remaster .selected-count-label {
+    color: var(--arena-muted);
+    font: 800 11px/1.25 'Libre Franklin', sans-serif;
+    letter-spacing: .08em;
+}
+.selection-client-page.game-remaster .selected-count-label.ready {
+    color: #f4c98f;
+    font-size: 12.5px;
+    font-weight: 900;
+    letter-spacing: .12em;
+}
+.selection-client-page.game-remaster .selected-count-label.ready + .selected-character-slot-list .selected-character-slot {
+    border-color: var(--arena-accent);
+    animation: hub-slot-lock .5s cubic-bezier(.16, 1, .3, 1) both;
+}
+.selection-client-page.game-remaster .selected-count-label.ready + .selected-character-slot-list .selected-character-slot:nth-child(2) { animation-delay: .07s; }
+.selection-client-page.game-remaster .selected-count-label.ready + .selected-character-slot-list .selected-character-slot:nth-child(3) { animation-delay: .14s; }
+@keyframes hub-slot-lock {
+    0% { transform: translateY(0); }
+    40% { transform: translateY(-4px); }
+    100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .selection-client-page.game-remaster .preview-aura::before,
+    .selection-client-page.game-remaster .preview-aura-far::before,
+    .selection-client-page.game-remaster .preview-aura.is-fresh .preview-aura-far::before,
+    .selection-client-page.game-remaster .preview-aura.is-fresh::before,
+    .selection-client-page.game-remaster .ladder-button::before,
+    .selection-client-page.game-remaster .selected-character-slot { animation: none !important; }
+}
+
+/* Add to team: the single-press partner to double-tapping a roster tile.
+   It sits beside the name as a compact nav-tool chip. */
+.selection-client-page.game-remaster .character-name-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin: 0 0 4px;
+}
+.selection-client-page.game-remaster .character-name-row .character-name {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.selection-client-page.game-remaster .character-name-row .character-team-toggle { flex: none; }
+.selection-client-page.game-remaster .character-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 24px;
+    margin: 2px 0 0;
+}
+.selection-client-page.game-remaster .character-meta-row .character-arc { margin: 0; }
+.selection-client-page.game-remaster .character-team-toggle[hidden] { display: none; }
+.selection-client-page.game-remaster .character-team-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    padding: 0;
+    border: 1px solid #657780;
+    border-radius: 5px;
+    background: #20313a;
+    color: var(--arena-text);
+    font: 800 11px/1 'Libre Franklin', sans-serif;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color .16s ease, background .16s ease, color .16s ease;
+}
+.selection-client-page.game-remaster .character-team-toggle[data-state="add"]:not(:disabled) { border-color: #a07a4a; color: #f4c98f; }
+.selection-client-page.game-remaster .character-team-toggle:hover:not(:disabled) { border-color: var(--arena-accent); background: #2a3e48; }
+.selection-client-page.game-remaster .character-team-toggle[data-state="remove"]:hover { border-color: #e0675a; color: #ffb3aa; }
+.selection-client-page.game-remaster .character-team-toggle:disabled { color: #93a4aa; cursor: default; opacity: .7; }
+.selection-client-page.game-remaster .character-team-toggle:focus-visible { outline: 2px solid var(--arena-accent); outline-offset: 2px; }
+.selection-client-page.game-remaster .character-team-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.selection-client-page.game-remaster .character-team-toggle[data-state="remove"] .team-toggle-stem { display: none; }
+
+/* Team slots take focus like roster tiles. */
+.selection-client-page.game-remaster .selected-character-slot:focus-visible { outline: 2px solid var(--arena-accent); outline-offset: 3px; }
+
+/* Text over the character glow carries a soft dark shadow so it stays crisp
+   wherever the wash is brightest. Neutral, offset downward, never coloured. */
+.selection-client-page.game-remaster .skillpage :is(
+    .character-name, .character-arc, .skill-name, .skill-description,
+    .skill-detail-kind, .sdm-lbl, .skill-classes, .cooldown-value,
+    .character-passive-label, .character-passive-heading strong,
+    .character-unlock-price, .energy-none
+) {
+    text-shadow: 0 1px 2px rgba(3, 9, 14, .9), 0 2px 10px rgba(3, 9, 14, .65);
+}
+
+/* The preview board's rim sits darker than the shared lit edges, to frame
+   the brighter character glow. Same top-left lighting, a step deeper. */
+.selection-client-page.game-remaster .skillpage {
+    border-color: #475b64 #2f414a #253640 #3f535c;
+    box-shadow:
+        inset 0 1px rgba(250, 214, 168, .07),
+        inset 0 -1px rgba(0, 0, 0, .38),
+        inset 0 0 46px rgba(3, 9, 14, .48),
+        var(--arena-shadow);
+}
+
+/* ── Character Mastery ──────────────────────────────────────────────
+   Permanent per-character progress. Quiet on the roster (a numeral on
+   tiles that have earned a level), fuller in the preview and after a
+   battle. Gold is progress; the level-up line is the one bright moment. */
+.game-remaster .slot-mastery {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    min-width: 13px;
+    padding: 1px 3px;
+    border: 1px solid rgba(227, 173, 104, .75);
+    border-radius: 2px;
+    background: rgba(13, 24, 31, .9);
+    color: #f0c58d;
+    font: 800 8px/1.15 'Libre Franklin', sans-serif;
+    letter-spacing: .03em;
+    text-align: center;
+    pointer-events: none;
+}
+.game-remaster .slot-mastery.is-max { background: #e3ad68; border-color: #f6d6a8; color: #15212a; }
+
+.game-remaster .character-mastery[hidden] { display: none; }
+.game-remaster .character-mastery {
+    display: inline-grid;
+    grid-template-columns: auto auto;
+    align-items: baseline;
+    gap: 4px 12px;
+    min-width: 0;
+    color: #a9c7cb;
+    font: 700 10px/1.25 'Libre Franklin', sans-serif;
+    letter-spacing: .075em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: default;
+}
+.game-remaster .character-mastery-level { color: #f0c58d; }
+.game-remaster .character-mastery .mastery-bar { grid-column: 1 / -1; grid-row: 2; width: 100%; height: 3px; }
+.game-remaster .character-mastery-xp { color: #b9c5c8; font-weight: 600; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+
+.game-remaster .mastery-bar,
+.game-remaster .battle-end-mastery-bar {
+    display: block;
+    height: 5px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: rgba(8, 16, 21, .72);
+    box-shadow: inset 0 0 0 1px rgba(113, 131, 139, .45);
+}
+.game-remaster .mastery-bar > span,
+.game-remaster .battle-end-mastery-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #b9824a, #f0c58d);
+}
+
+.game-remaster .battle-end-mastery { display: grid; gap: 6px; }
+.game-remaster .battle-end-mastery-head {
+    color: #a9c7cb;
+    font: 700 10px/1.25 'Libre Franklin', sans-serif;
+    letter-spacing: .075em;
+    text-transform: uppercase;
+}
+.game-remaster .battle-end-mastery-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.game-remaster .battle-end-mastery-row {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+}
+.game-remaster .battle-end-mastery-face {
+    width: 34px;
+    height: 34px;
+    object-fit: cover;
+    border: 1px solid #566971;
+    border-radius: 3px;
+}
+.game-remaster .battle-end-mastery-row.is-level-up .battle-end-mastery-face { border-color: #f0c58d; }
+.game-remaster .battle-end-mastery-body { display: grid; gap: 3px; min-width: 0; }
+.game-remaster .battle-end-mastery-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.25;
+}
+.game-remaster .battle-end-mastery-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--arena-text); }
+.game-remaster .battle-end-mastery-gain { color: #f0c58d; font-weight: 700; font-variant-numeric: tabular-nums; }
+.game-remaster .battle-end-mastery-line.is-meta { color: #8fa0a5; font-size: 11px; font-variant-numeric: tabular-nums; }
+.game-remaster .battle-end-mastery-row.is-level-up .battle-end-mastery-line.is-meta span:first-child { color: #f0c58d; }
+.game-remaster .battle-end-mastery-levelup {
+    padding: 7px 10px;
+    border-left: 3px solid #f0c58d;
+    border-radius: 2px;
+    background: rgba(240, 197, 141, .1);
+    color: #f2e6d4;
+    font-size: 13px;
+    line-height: 1.4;
+    animation: mastery-levelup-in .5s ease-out both;
+}
+.game-remaster .battle-end-mastery-levelup strong {
+    display: block;
+    color: #f0c58d;
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+@keyframes mastery-levelup-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .game-remaster .battle-end-mastery-levelup { animation: none; }
+}

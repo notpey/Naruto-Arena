@@ -348,6 +348,96 @@
       describe: (v, ctx) => `${ctx.name} deals ${v.amount} ${v.kind === 'normal' ? '' : `${v.kind} `}${typeWord(v.type)}damage to ${whoText(v.who, ctx)}.`,
     },
     {
+      // Yashamaru's Friendly Deception: damage equal to the health the user has lost, never more
+      // than a limit (whatever bonuses would add). It is worked out when the skill is used, so it
+      // can't wait for a later turn.
+      id: 'missingHealthDamage', group: 'Damage', label: 'Deal damage equal to missing health', noDelay: true,
+      fields: [
+        { key: 'kind', label: 'Kind', kind: 'choice', options: DAMAGE_KINDS, default: 'normal' },
+        { key: 'type', label: 'Type', kind: 'choice', options: DAMAGE_TYPES, default: '' },
+        { key: 'most', label: 'At most', kind: 'number', min: 1, max: 999, default: 25 },
+        { key: 'who', label: 'To', kind: 'who', default: 'target', exclude: ['self', 'all-allies'] },
+      ],
+      parts: ['Deal', 'kind', 'type', "damage equal to {name}'s missing health (at most", 'most', ') to', 'who'],
+      create(values) {
+        return { type: 'damage', amount: 0, scope: values.who, metadata: { amountFromSourceMissingHp: true,
+          maxAmount: Math.max(1, Number(values.most) || 1), ...kindSettings(values.kind), ...(values.type ? { damageType: values.type } : {}) } };
+      },
+      read(effect) {
+        if (!effect || effect.type !== 'damage' || effect.condition || !WHO_IDS.includes(effect.scope || 'target')) return null;
+        if (Object.keys(effect).some(key => !['type', 'amount', 'scope', 'metadata'].includes(key))) return null;
+        const metadata = { ...(effect.metadata || {}) };
+        if (metadata.amountFromSourceMissingHp !== true || Number(effect.amount) || !(Number(metadata.maxAmount) > 0)) return null;
+        const most = Number(metadata.maxAmount);
+        delete metadata.amountFromSourceMissingHp;
+        delete metadata.maxAmount;
+        const type = readDamageType(metadata);
+        if (type === null) return null;
+        delete metadata.damageType;
+        delete metadata.skillClasses;
+        const kind = readKind(metadata);
+        if (kind === null) return null;
+        return { kind, type, most, who: effect.scope || 'target' };
+      },
+      write(effect, values, previous) {
+        effect.amount = 0;
+        effect.scope = values.who;
+        const metadata = effect.metadata || (effect.metadata = {});
+        metadata.maxAmount = Math.max(1, Number(values.most) || 1);
+        // Keep the existing damage settings unless the kind or type itself was changed.
+        if (previous && previous.kind === values.kind && previous.type === values.type) return;
+        ['afflictionDamage', 'ignoreDamageReduction', 'ignoreDestructibleDefense', 'damageType', 'skillClasses'].forEach(key => { delete metadata[key]; });
+        Object.assign(metadata, kindSettings(values.kind), values.type ? { damageType: values.type } : {});
+      },
+      describe: (v, ctx) => `${ctx.name} deals ${v.kind === 'normal' ? '' : `${v.kind} `}${typeWord(v.type)}damage to ${whoText(v.who, ctx)} equal to ${ctx.name}'s missing health, at most ${v.most}.`,
+    },
+    {
+      // Explosive Finale: "all enemies take 25 affliction damage, 10 more to the one who ended
+      // Manipulating Attack Blades". The extra lands on anyone carrying the chosen status.
+      id: 'damageVsStatus', group: 'Damage', label: 'Deal damage, more to anyone with a status',
+      fields: [
+        { key: 'amount', label: 'Damage', kind: 'number', min: 0, max: 999, default: 20 },
+        { key: 'kind', label: 'Kind', kind: 'choice', options: DAMAGE_KINDS, default: 'normal' },
+        { key: 'type', label: 'Type', kind: 'choice', options: DAMAGE_TYPES, default: '' },
+        { key: 'who', label: 'To', kind: 'who', default: 'target', exclude: ['self', 'all-allies'] },
+        { key: 'extra', label: 'Extra damage', kind: 'number', min: 1, max: 999, default: 10 },
+        { key: 'status', label: 'Status', kind: 'status', default: '' },
+      ],
+      parts: ['Deal', 'amount', 'kind', 'type', 'damage to', 'who', ', and', 'extra', 'more to anyone who has', 'status'],
+      create(values) {
+        return { type: 'damage', amount: Number(values.amount) || 0, scope: values.who, metadata: { ...kindSettings(values.kind),
+          ...(values.type ? { damageType: values.type } : {}),
+          bonusIfTargetStatus: { statusId: values.status || '', amount: Math.max(1, Number(values.extra) || 1) } } };
+      },
+      read(effect) {
+        if (!effect || effect.type !== 'damage' || effect.condition || !WHO_IDS.includes(effect.scope || 'target')) return null;
+        if (Object.keys(effect).some(key => !['type', 'amount', 'scope', 'metadata'].includes(key))) return null;
+        const metadata = { ...(effect.metadata || {}) };
+        const bonus = metadata.bonusIfTargetStatus;
+        if (!bonus || typeof bonus !== 'object' || typeof bonus.statusId !== 'string' ||
+          Object.keys(bonus).some(key => !['statusId', 'amount'].includes(key))) return null;
+        delete metadata.bonusIfTargetStatus;
+        const type = readDamageType(metadata);
+        if (type === null) return null;
+        delete metadata.damageType;
+        delete metadata.skillClasses;
+        const kind = readKind(metadata);
+        if (kind === null) return null;
+        return { amount: Number(effect.amount) || 0, kind, type, who: effect.scope || 'target',
+          extra: Number(bonus.amount) || 0, status: bonus.statusId };
+      },
+      write(effect, values, previous) {
+        effect.amount = Number(values.amount) || 0;
+        effect.scope = values.who;
+        const metadata = effect.metadata || (effect.metadata = {});
+        metadata.bonusIfTargetStatus = { statusId: values.status || '', amount: Math.max(1, Number(values.extra) || 1) };
+        if (previous && previous.kind === values.kind && previous.type === values.type) return;
+        ['afflictionDamage', 'ignoreDamageReduction', 'ignoreDestructibleDefense', 'damageType', 'skillClasses'].forEach(key => { delete metadata[key]; });
+        Object.assign(metadata, kindSettings(values.kind), values.type ? { damageType: values.type } : {});
+      },
+      describe: (v, ctx) => `${ctx.name} deals ${v.amount} ${v.kind === 'normal' ? '' : `${v.kind} `}${typeWord(v.type)}damage to ${whoText(v.who, ctx)}, and ${v.extra} more to anyone who has ${ctx.statusName(v.status)}.`,
+    },
+    {
       id: 'heal', group: 'Damage', label: 'Heal',
       fields: [
         { key: 'who', label: 'Who', kind: 'who', default: 'self', exclude: ['all-enemy'] },
@@ -685,6 +775,20 @@
       fromSettings: m => (m.cannotDie === true ? {} : null),
       tooltip: () => "This character can't die: their health can't drop below 1.",
       describe: (v, ctx) => `${cap(whoText(v.who, ctx))} can't die ${turnsText(v.turns)}.`,
+    }),
+    statusSentence({
+      // Yashamaru's Explosive Purpose: his allies may pick him as the target of their single-enemy
+      // skills that deal damage (the whole skill lands on him, as it would on an enemy).
+      id: 'allyTargetable', group: 'Protection', label: "Allies' damaging skills can target them",
+      fields: [{ key: 'turns', label: 'Turns', kind: 'turns', default: 1 }],
+      parts: ["Let {name}'s allies target {name} with their damaging skills", 'turns'],
+      keys: ['targetableByAllyDamagingSkills'],
+      fixedWho: 'self',
+      harmful: () => false,
+      toSettings: () => ({ targetableByAllyDamagingSkills: true }),
+      fromSettings: m => (m.targetableByAllyDamagingSkills === true ? {} : null),
+      tooltip: () => "This character's allies can target them with damaging skills.",
+      describe: (v, ctx) => `${cap(turnsText(v.turns))}, ${ctx.name}'s allies can target ${ctx.name} with their damaging skills.`,
     }),
     statusSentence({
       id: 'stunsCostMore', group: 'Protection', label: "Stuns don't stop, but cost more",
@@ -1465,25 +1569,30 @@
       fields: [
         { key: 'amount', label: 'Damage', kind: 'number', min: 0, max: 999, default: 20 },
         { key: 'kind', label: 'Kind', kind: 'choice', options: DAMAGE_KINDS, default: 'normal' },
+        { key: 'type', label: 'Type', kind: 'choice', options: DAMAGE_TYPES, default: '' },
         { key: 'who', label: 'To', kind: 'who', default: 'target', exclude: ['self', 'all-allies'] },
         { key: 'per', label: 'Extra per stack', kind: 'number', min: 1, max: 99, default: 5 },
         { key: 'stack', label: 'Stack', kind: 'stack', default: '' },
       ],
-      parts: ['Deal', 'amount', 'kind', 'damage to', 'who', ', plus', 'per', 'for each', 'stack'],
+      parts: ['Deal', 'amount', 'kind', 'type', 'damage to', 'who', ', plus', 'per', 'for each', 'stack'],
       create(values) {
         const [statusId, metadataKey] = String(values.stack || '|').split('|');
         return { type: 'damage', amount: Number(values.amount) || 0, scope: values.who,
-          metadata: { ...kindSettings(values.kind), bonusPerStatusMetadata: { statusId, metadataKey, multiplier: Number(values.per) || 0, scope: 'self' } } };
+          metadata: { ...kindSettings(values.kind), ...(values.type ? { damageType: values.type } : {}),
+            bonusPerStatusMetadata: { statusId, metadataKey, multiplier: Number(values.per) || 0, scope: 'self' } } };
       },
       read(effect) {
         if (!effect || effect.type !== 'damage' || effect.condition || !WHO_IDS.includes(effect.scope || 'target')) return null;
         if (Object.keys(effect).some(key => !['type', 'amount', 'scope', 'metadata'].includes(key))) return null;
         const m = effect.metadata || {};
         const bonus = m.bonusPerStatusMetadata;
-        if (!bonus || (bonus.scope && bonus.scope !== 'self') || Object.keys(m).some(key => !['bonusPerStatusMetadata', 'afflictionDamage', 'ignoreDamageReduction'].includes(key))) return null;
+        if (!bonus || (bonus.scope && bonus.scope !== 'self') || Object.keys(m).some(key => !['bonusPerStatusMetadata', 'afflictionDamage', 'ignoreDamageReduction', 'damageType', 'skillClasses'].includes(key))) return null;
         if (Object.keys(bonus).some(key => !['statusId', 'metadataKey', 'multiplier', 'scope'].includes(key))) return null;
+        // Physical or Chakra: damageType, or the older "Damage classes" of just that class.
+        const type = readDamageType(m);
+        if (type === null) return null;
         return { amount: Number(effect.amount) || 0, kind: m.afflictionDamage ? 'affliction' : m.ignoreDamageReduction ? 'piercing' : 'normal',
-          who: effect.scope || 'target', per: Number(bonus.multiplier) || 0, stack: `${bonus.statusId}|${bonus.metadataKey}` };
+          type, who: effect.scope || 'target', per: Number(bonus.multiplier) || 0, stack: `${bonus.statusId}|${bonus.metadataKey}` };
       },
       write(effect, values, previous) {
         effect.amount = Number(values.amount) || 0;
@@ -1501,8 +1610,13 @@
           delete metadata.ignoreDamageReduction;
           Object.assign(metadata, kindSettings(values.kind));
         }
+        if ((previous.type || '') !== (values.type || '')) {
+          delete metadata.damageType;
+          delete metadata.skillClasses;
+          if (values.type) metadata.damageType = values.type;
+        }
       },
-      describe: (v, ctx) => `${ctx.name} deals ${v.amount} ${v.kind === 'normal' ? '' : `${v.kind} `}damage to ${whoText(v.who, ctx)}, plus ${v.per} for each ${ctx.stackName(v.stack)}.`,
+      describe: (v, ctx) => `${ctx.name} deals ${v.amount} ${v.kind === 'normal' ? '' : `${v.kind} `}${typeWord(v.type)}damage to ${whoText(v.who, ctx)}, plus ${v.per} for each ${ctx.stackName(v.stack)}.`,
     },
     {
       // Spends every stack once the skill's damage is done, so "plus N for each stack" counts them
@@ -1922,14 +2036,19 @@
   const TRIGGER_EVENTS = [
     { id: 'matchStart', label: 'the match starts', when: { event: 'matchStart' } },
     { id: 'turnEnds', label: "{name}'s team ends a turn", when: { event: 'turnEnds' } },
+    // The enemy team's turn ending is the moment just before {name}'s own turn begins.
+    { id: 'turnStarts', label: "{name}'s team starts a turn", when: { event: 'turnEnds', whose: 'enemy' } },
     { id: 'ownerUsesSkill', label: '{name} uses a skill', when: { event: 'ownerUsesSkill' }, skill: true },
     { id: 'teamUsesSkill', label: '{name} or an ally uses a skill whose name includes', when: { event: 'teamUsesSkill' }, name: true },
     { id: 'enemySkillOnOwner', label: 'an enemy uses a harmful skill on {name}', when: { event: 'enemySkillOnOwner', harmfulOnly: true }, attacker: true },
     { id: 'damaged', label: '{name} takes damage', when: { event: 'damaged' } },
+    { id: 'damagedByAlly', label: '{name} takes damage from an ally', when: { event: 'damaged', fromAllyOnly: true } },
+    { id: 'enemyPhysicalOnOwner', label: 'an enemy uses a Physical skill on {name}', when: { event: 'enemySkillOnOwner', classesAny: ['Physical'] }, attacker: true },
     { id: 'undamagedTurn', label: "{name}'s team ends a turn in which {name} took no damage", when: { event: 'undamagedTurn' } },
     { id: 'healthBelow', label: "{name}'s health drops below", when: { event: 'healthBelow', who: 'owner' }, below: true },
     { id: 'ownerKills', label: '{name} defeats an enemy with', when: { event: 'ownerKills', relation: 'enemy' }, skill: true },
     { id: 'ownerStuns', label: '{name} stuns an enemy', when: { event: 'ownerStuns' } },
+    { id: 'ownerDies', label: '{name} dies', when: { event: 'unitDies', who: 'owner' } },
     { id: 'allyDies', label: 'an ally of {name} dies', when: { event: 'unitDies', who: 'ally' } },
     { id: 'enemyDies', label: 'an enemy dies', when: { event: 'unitDies', who: 'enemy' } },
     { id: 'skillCountered', label: "an enemy counters {name}'s skill", when: { event: 'skillCountered' } },
@@ -1955,8 +2074,9 @@
     { id: 'allies', label: '{name} and allies', scope: 'all-allies' },
     { id: 'otherAllies', label: "{name}'s allies (not {name})", scope: 'all-other-allies' },
   ];
-  // Traps and marks too: "each turn, put a trap on a random enemy" (Kidomaru's spiders).
-  const TRIGGER_EXTRA_SENTENCES = ['portrait', 'transform', 'removeStatus', 'resetCooldown', 'marker', 'trap', 'mark'];
+  // Traps and marks too: "each turn, put a trap on a random enemy" (Kidomaru's spiders). And stacks:
+  // "each turn, gain 1 Attack Blades" (Yashamaru's Manipulating Attack Blades).
+  const TRIGGER_EXTRA_SENTENCES = ['portrait', 'transform', 'removeStatus', 'resetCooldown', 'marker', 'trap', 'mark', 'gainStack'];
   // Effect types a trigger line can run: everything a status can run, plus removing a status.
   const TRIGGER_TYPES = TRIGGERED_TYPES.concat(['remove_status', 'clear_cooldown']);
   function canTrigger(sentenceId) {

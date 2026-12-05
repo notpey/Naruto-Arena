@@ -79,7 +79,7 @@ module.exports = {
                 },
                 {
                     "type": "heal",
-                    "amount": 100,
+                    "amount": 999,
                     "scope": "self"
                 }
             ]
@@ -223,5 +223,6 @@ module.exports = {
                 ]
             }
         ]
-    }
+    },
+    "requiredMissionId": "disciples-of-the-slug"
 };

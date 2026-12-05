@@ -227,5 +227,6 @@ module.exports = {
                 ]
             }
         ]
-    }
+    },
+    "requiredMissionId": "medical-training"
 };

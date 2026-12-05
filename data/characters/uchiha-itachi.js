@@ -140,5 +140,6 @@ module.exports = {
         "name": "Counter-Genjutsu",
         "icon": "https://www.animehistory.org/uploads/screencaps/naruto-episode-081-return-of-the-morning-mist/cap_18-48_b75f.jpg",
         "description": "When active, the first enemy skill that costs a specific Chakra used on Itachi will be reflected back to its caster. This passive is invisible to the enemy and is permanent, until it renews. If a skill is reflected this skill ends and Itachi takes 5 affliction damage."
-    }
+    },
+    "requiredMissionId": "s-rank-criminal-itachi"
 };

@@ -44,6 +44,15 @@ module.exports = {
                     }
                 },
                 {
+                    "type": "remove_random_chakra",
+                    "amount": 1,
+                    "scope": "target",
+                    "condition": {
+                        "scope": "target",
+                        "statusId": "hoshigaki_kisame_samehada_guard_bleed"
+                    }
+                },
+                {
                     "type": "apply_status",
                     "statusId": "hoshigaki_kisame_samehada_slash_damageovertime",
                     "duration": 2,
@@ -89,6 +98,15 @@ module.exports = {
                     "condition": {
                         "scope": "target",
                         "statusId": "hoshigaki_kisame_samehada_slash_damageovertime"
+                    }
+                },
+                {
+                    "type": "remove_random_chakra",
+                    "amount": 1,
+                    "scope": "target",
+                    "condition": {
+                        "scope": "target",
+                        "statusId": "hoshigaki_kisame_samehada_guard_bleed"
                     }
                 },
                 {
@@ -243,5 +261,6 @@ module.exports = {
         "name": "Samehada's True Form",
         "icon": "https://www.animehistory.org/uploads/screencaps/naruto-episode-081-return-of-the-morning-mist/cap_17-55_a5fb.jpg",
         "description": "Hitting an enemy with Samehada causes them to take 5 bleed damage each turn for 2 turns. Consecutive Samehada hits while the enemy is affected by this bleed effect will remove 1 chakra from that enemy."
-    }
+    },
+    "requiredMissionId": "s-rank-criminal-kisame"
 };

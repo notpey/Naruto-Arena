@@ -66,7 +66,8 @@
             options: [{ id: 'owner', label: 'the holder' }, { id: 'ally', label: 'an ally of the holder' }, { id: 'enemy', label: 'an enemy of the holder' }], default: 'owner' }] },
         { id: 'damaged', label: 'the holder takes damage', fields: [
             { key: 'classesAny', kind: 'classes', label: 'Only from skills of these classes' },
-            { key: 'fromEnemyOnly', kind: 'bool', label: 'Only damage from enemies' }] },
+            { key: 'fromEnemyOnly', kind: 'bool', label: 'Only damage from enemies' },
+            { key: 'fromAllyOnly', kind: 'bool', label: "Only damage from the holder's allies" }] },
         // Success events: they happen only when it actually worked (not on an attempt).
         { id: 'counterSucceeds', label: 'a counter cancels an enemy skill', fields: [WHOSE,
             { key: 'classesAny', kind: 'classes', label: 'Only enemy skills of these classes' }] },
@@ -175,7 +176,7 @@
                 return `${when.who === 'ally' ? "an ally's" : "the holder's"} health drops below ${Number(when.below) || 0}`;
             case 'damaged': {
                 const classes = Array.isArray(when.classesAny) && when.classesAny.length ? ` from a ${orList(when.classesAny)} skill` : '';
-                return `the holder takes damage${when.fromEnemyOnly ? ' from an enemy' : ''}${classes}`;
+                return `the holder takes damage${when.fromEnemyOnly ? ' from an enemy' : when.fromAllyOnly ? ' from an ally' : ''}${classes}`;
             }
             case 'counterSucceeds':
             case 'trapSprung':

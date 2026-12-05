@@ -7,16 +7,16 @@
     <title>Naruto-Arena Selection</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;700&family=Petra&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;700;800;900&display=swap" rel="stylesheet">
     <link rel="icon" type="image/png" href="favicon.png?v=3">
     <link rel="shortcut icon" href="favicon.ico?v=3">
     <link rel="apple-touch-icon" href="favicon.png?v=3">
-    <link rel="stylesheet" href="style.css?v=39">
-    <link rel="stylesheet" href="account.css?v=2">
+    <link rel="stylesheet" href="style.css?v=41">
+    <link rel="stylesheet" href="account.css?v=3">
     <script src="character-images.js?v=1"></script>
     <script src="border-fit.js?v=7" defer></script>
     <link rel="stylesheet" href="mobile-layout.css?v=7">
-    <link rel="stylesheet" href="game-surfaces.css?v=36">
+    <link rel="stylesheet" href="game-surfaces.css?v=58">
     <link rel="stylesheet" href="missions.css?v=2">
     <link rel="stylesheet" href="hub-store.css?v=6">
     <link rel="stylesheet" href="daily-spin.css?v=5">
@@ -55,7 +55,6 @@
     <div id="academy-starter-guide" class="academy-guide-overlay" style="display:none;">
         <div class="academy-guide-card">
             <div class="academy-guide-header">
-                <span class="academy-guide-badge">📜 SHINOBI ACADEMY</span>
                 <h2>Welcome to Naruto-Arena!</h2>
                 <p>Follow these 3 simple steps to start your shinobi journey:</p>
             </div>
@@ -280,6 +279,7 @@
 
     <div class="skillviewer collapsed" aria-hidden="true">
     <div class="skillpage" id="selection-skill-panel">
+<div class="preview-aura" aria-hidden="true"><div class="preview-aura-far"></div></div>
 
 <div class="skill-card">
     <div class="skill-header">
@@ -288,8 +288,13 @@
                 <img id="character-portrait" src="" alt="" class="character-portrait">
             </button>
             <div class="character-text">
-                <div id="character-name" class="character-name">Select a character</div>
-                <div id="character-arc" class="character-arc" hidden></div>
+                <div class="character-name-row">
+                    <div id="character-name" class="character-name">Select a character</div>
+                    <button type="button" id="character-team-toggle" class="character-team-toggle" aria-label="Add to team" title="Add to team" hidden><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="team-toggle-bar" d="M3.5 8h9"/><path class="team-toggle-stem" d="M8 3.5v9"/></svg></button>
+                </div>
+                <div class="character-meta-row">
+                    <span id="character-mastery" class="character-mastery" hidden></span>
+                </div>
                 <div id="character-unlock-action" class="character-unlock-action" hidden>
                     <span class="character-unlock-price">Unlock for <strong id="character-unlock-price">0</strong> Ryo</span>
                     <button type="button" id="character-unlock-buy" class="character-unlock-buy">Purchase character</button>
@@ -395,11 +400,11 @@
     </div>
 </div>
 
-<div class="selected-count-label" id="selected-count-label">SELECT 3 CHARACTERS</div>
+<div class="selected-count-label" id="selected-count-label" role="status" aria-live="polite">SELECT 3 CHARACTERS</div>
 <ul class="selected-character-slot-list">
-    <li class="selected-character-slot">1</li>
-    <li class="selected-character-slot">2</li>
-    <li class="selected-character-slot">3</li>
+    <li class="selected-character-slot" tabindex="0" role="button" aria-label="Team slot 1, empty">1</li>
+    <li class="selected-character-slot" tabindex="0" role="button" aria-label="Team slot 2, empty">2</li>
+    <li class="selected-character-slot" tabindex="0" role="button" aria-label="Team slot 3, empty">3</li>
 </ul>
 </div>
 
@@ -589,7 +594,7 @@
 <script src="status-display.js?v=4"></script>
 <script src="skill-description-format.js?v=4"></script>
 <script src="skill-visibility.js?v=1"></script>
-<script src="script.js?v=82"></script>
+<script src="script.js?v=92"></script>
 <script src="selectionWar.js?v=1"></script>
 <script src="selectionRewards.js?v=9"></script>
 <script src="selectionStore.js?v=10"></script>

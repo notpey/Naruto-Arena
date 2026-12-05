@@ -486,6 +486,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.head.appendChild(script);
     });
     let loadedRosterRyoBalance = 0;
+    // Character Mastery for team select, as the server worked it out ({ byCharacterId, unmastered }).
+    let loadedRosterMastery = null;
     const loadCharacterRoster = async () => {
         try {
             // In battle, ask for the match's own roster: a match keeps the character data it
@@ -505,6 +507,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             window.characters = data.characters;
             if (pageName === 'selection.html') {
+                loadedRosterMastery = data.mastery && typeof data.mastery === 'object' ? data.mastery : null;
                 loadedRosterRyoBalance = Math.max(0, Number(data.ryo) || 0);
                 document.querySelectorAll('[data-ryo-balance]').forEach((el) => {
                     el.textContent = loadedRosterRyoBalance.toLocaleString('en-US');
@@ -2968,6 +2971,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 ryoDelta: data.ladderResult?.ryoDelta,
                                 ryoParts: data.ladderResult?.ryoParts,
                                 missionResult: data.ladderResult?.missionResult || data.missionResult,
+                                masteryResult: data.masteryResult,
                             });
                         } else {
                             window.location.href = getMatchExitUrl();
@@ -3151,6 +3155,41 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         };
 
+        // Character Mastery earned this match, exactly as the server recorded it. Level-ups get one
+        // line inside the summary, so there is nothing extra to dismiss before playing again.
+        const renderBattleEndMastery = (result) => {
+            const characters = Array.isArray(result?.characters) ? result.characters : [];
+            if (!characters.length) return '';
+            const levelUps = [];
+            const rows = characters.map((entry) => {
+                const current = entry?.current || {};
+                const reached = Array.isArray(entry?.levelsReached) ? entry.levelsReached : [];
+                const name = String(entry?.name || 'Character');
+                const gained = Math.max(0, Number(entry?.gained) || 0);
+                const progress = Math.max(0, Math.min(1, Number(current.progress) || 0));
+                const xp = Math.max(0, Number(current.xp) || 0);
+                if (reached.length) levelUps.push(`${name} has reached ${reached[reached.length - 1].label}.`);
+                const goal = current.maxed || !current.next
+                    ? `${xp.toLocaleString()} XP · Max level`
+                    : `${xp.toLocaleString()} / ${Number(current.next.xp).toLocaleString()} XP`;
+                return `<li class="battle-end-mastery-row${reached.length ? ' is-level-up' : ''}">` +
+                    `<img class="battle-end-mastery-face" data-face="${escapeHtml(entry?.facePicture || '')}" alt="">` +
+                    `<span class="battle-end-mastery-body">` +
+                    `<span class="battle-end-mastery-line"><span class="battle-end-mastery-name">${escapeHtml(name)}</span>` +
+                    `<span class="battle-end-mastery-gain">+${gained.toLocaleString()} XP</span></span>` +
+                    `<span class="battle-end-mastery-bar" role="progressbar" aria-label="${escapeHtml(`${name} mastery progress`)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress * 100)}"><span style="width:${(progress * 100).toFixed(1)}%"></span></span>` +
+                    `<span class="battle-end-mastery-line is-meta"><span>Mastery ${escapeHtml(current.numeral || '0')}${current.name ? ` — ${escapeHtml(current.name)}` : ''}</span><span>${escapeHtml(goal)}</span></span>` +
+                    `</span></li>`;
+            }).join('');
+            const banner = levelUps.length
+                ? `<div class="battle-end-mastery-levelup" role="status"><strong>Mastery level increased!</strong> ${levelUps.map(escapeHtml).join(' ')}</div>`
+                : '';
+            return `<section class="battle-end-mastery" aria-label="Character Mastery">` +
+                `<div class="battle-end-mastery-head">Character Mastery</div>` +
+                banner +
+                `<ul class="battle-end-mastery-list">${rows}</ul></section>`;
+        };
+
         const showBattleEndOverlay = ({
             didWin,
             opponentUsername,
@@ -3159,6 +3198,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             ryoDelta = null,
             ryoParts = null,
             missionResult = null,
+            masteryResult = null,
         }) => {
             if (!battleEndOverlayEl || battleEndShown) return;
             const opponent = (opponentUsername || currentOpponentUsername || 'UNKNOWN').trim();
@@ -3286,8 +3326,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                     (isElite ? '<span class="elite-seal elite-seal-stamp" aria-hidden="true">精鋭</span>' : '') +
                     `<div class="battle-end-outcome">${escapeHtml(outcomeText)}</div>` +
                     rewardsHtml +
+                    renderBattleEndMastery(masteryResult) +
                     unlocksHtml +
                     `</div>`;
+                battleEndMessageEl.querySelectorAll('.battle-end-mastery-face')
+                    .forEach((image) => setImageSrcWithFallback(image, image.dataset.face, REMASTER_ASSETS.characterFallback));
             }
             battleEndOverlayEl.classList.toggle('is-victory', didWin);
             battleEndOverlayEl.classList.toggle('is-defeat', !didWin);
@@ -4381,6 +4424,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     ryoDelta: data.ladderResult?.ryoDelta,
                     ryoParts: data.ladderResult?.ryoParts,
                     missionResult: data.ladderResult?.missionResult || data.missionResult,
+                    masteryResult: data.masteryResult,
                 });
                 return;
             }
@@ -6512,6 +6556,125 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderSkill(skill, skillIndex);
     };
 
+    // Aura colours. Blurring a whole portrait averages it to skin tone, so most
+    // characters glowed the same orange. Instead, read the most distinctive
+    // colours (hair, eyes, headband, chakra) from the portrait, with a light
+    // contribution from the first skill icons: the strongest hue lights the
+    // main glow, and a clearly different hue lights the far one. Skin,
+    // near-greys, near-blacks and near-whites carry little weight. If the
+    // portrait cannot be read, the CSS falls back to the blurred portrait.
+    const auraPaletteCache = new Map();
+    let auraRenderToken = 0;
+    const hslToCss = (h, s, l) => `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
+    // Each character gets its own glow layout: where the two glows sit, how
+    // big they are, and where in their drift they start. It is seeded from the
+    // character's id, so a character always opens the same way and two
+    // characters rarely open alike.
+    const applyAuraLayout = (el, seedText) => {
+        let seed = 2166136261;
+        for (let i = 0; i < seedText.length; i += 1) {
+            seed ^= seedText.charCodeAt(i);
+            seed = Math.imul(seed, 16777619);
+        }
+        const next = () => {
+            seed = Math.imul(seed ^ (seed >>> 15), 2246822507);
+            seed = Math.imul(seed ^ (seed >>> 13), 3266489909);
+            seed ^= seed >>> 16;
+            return (seed >>> 0) / 4294967296;
+        };
+        const between = (min, max) => min + (max - min) * next();
+        const dirs = ['normal', 'reverse', 'alternate', 'alternate-reverse'];
+        el.style.setProperty('--a-x', `${between(-30, 6).toFixed(1)}%`);
+        el.style.setProperty('--a-y', `${between(-100, -55).toFixed(1)}%`);
+        el.style.setProperty('--a-w', `${between(95, 125).toFixed(1)}%`);
+        el.style.setProperty('--a-delay', `${(-between(0, 13)).toFixed(2)}s`);
+        el.style.setProperty('--a-dir', dirs[Math.floor(next() * dirs.length)]);
+        el.style.setProperty('--b-x', `${between(-22, 8).toFixed(1)}%`);
+        el.style.setProperty('--b-y', `${between(-95, -45).toFixed(1)}%`);
+        el.style.setProperty('--b-w', `${between(40, 62).toFixed(1)}%`);
+        el.style.setProperty('--b-delay', `${(-between(0, 17)).toFixed(2)}s`);
+        el.style.setProperty('--b-dir', dirs[Math.floor(next() * dirs.length)]);
+    };
+    const AURA_BINS = 24;
+    // Adds one image's colours into the hue bins, scaled by `weight`.
+    // Resolves false if the image cannot be loaded or read.
+    const readAuraColours = (url, bins, weight) => new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.decoding = 'async';
+        img.onerror = () => resolve(false);
+        img.onload = () => {
+            try {
+                const size = 40;
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(img, 0, 0, size, size);
+                const data = ctx.getImageData(0, 0, size, size).data;
+                for (let i = 0; i < data.length; i += 4) {
+                    if (data[i + 3] < 128) continue;
+                    const r = data[i] / 255, g = data[i + 1] / 255, b = data[i + 2] / 255;
+                    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+                    const l = (max + min) / 2;
+                    const d = max - min;
+                    if (d < 0.08 || l < 0.12 || l > 0.9) continue;
+                    const sat = d / (1 - Math.abs(2 * l - 1));
+                    if (sat < 0.28) continue;
+                    let h;
+                    if (max === r) h = ((g - b) / d) % 6;
+                    else if (max === g) h = (b - r) / d + 2;
+                    else h = (r - g) / d + 4;
+                    h = (h * 60 + 360) % 360;
+                    let w = weight * sat * sat * (1 - Math.abs(l - 0.5) * 1.4);
+                    // Skin, light or dark: warm and only moderately saturated.
+                    if (h >= 5 && h <= 45 && l > 0.32 && sat < 0.85) w *= 0.12;
+                    if (w <= 0) continue;
+                    const bin = bins[Math.floor(h / (360 / AURA_BINS)) % AURA_BINS];
+                    const rad = h * Math.PI / 180;
+                    bin.w += w;
+                    bin.x += Math.cos(rad) * w;
+                    bin.y += Math.sin(rad) * w;
+                    bin.s += sat * w;
+                }
+                resolve(true);
+            } catch (error) {
+                resolve(false);
+            }
+        };
+        img.src = url;
+    });
+    // The portrait leads; the first skill icons add the colours a tight face
+    // crop leaves out (a green suit, a chakra colour).
+    const extractAuraPalette = async (portraitUrl, skillUrls = []) => {
+        const bins = Array.from({ length: AURA_BINS }, () => ({ w: 0, x: 0, y: 0, s: 0 }));
+        const portraitRead = await readAuraColours(portraitUrl, bins, 1);
+        if (!portraitRead) return null;
+        await Promise.all(skillUrls.slice(0, 3).map((url) => readAuraColours(url, bins, 0.12)));
+        // Smooth neighbouring bins so a hue split across a bin edge still wins.
+        const scored = bins.map((bin, i) => ({
+            i,
+            score: bin.w + 0.5 * (bins[(i + AURA_BINS - 1) % AURA_BINS].w + bins[(i + 1) % AURA_BINS].w),
+        }));
+        scored.sort((a, b) => b.score - a.score);
+        const hueOf = (bin) => (Math.atan2(bin.y, bin.x) * 180 / Math.PI + 360) % 360;
+        const colourOf = (bin, lightness) => {
+            const sat = Math.min(1, Math.max(0.9, bin.s / bin.w + 0.25));
+            return hslToCss(hueOf(bin), sat, lightness);
+        };
+        const first = scored.find((entry) => bins[entry.i].w > 0);
+        if (!first) return null;
+        const primaryHue = hueOf(bins[first.i]);
+        const second = scored.find((entry) => {
+            const bin = bins[entry.i];
+            if (bin.w <= 0 || entry.i === first.i) return false;
+            const gap = Math.abs(((hueOf(bin) - primaryHue + 540) % 360) - 180);
+            return gap >= 55 && entry.score >= first.score * 0.08;
+        });
+        const secondary = second ? colourOf(bins[second.i], 0.54) : hslToCss((primaryHue + 150) % 360, 0.9, 0.53);
+        return [colourOf(bins[first.i], 0.53), secondary];
+    };
+
     const renderCharacter = (character, index) => {
         if (!character) return;
         currentCharacterIndex = index;
@@ -6527,6 +6690,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             characterArcEl.hidden = !arc;
             characterArcEl.textContent = arc ? `${arc.series} / ${arc.label}` : '';
         }
+        renderCharacterMasteryPanel(character);
         if (portraitButtonEl) {
             portraitButtonEl.setAttribute('aria-label', `View biography: ${character.name || 'Character'}`);
             portraitButtonEl.onclick = () => renderBiography(character);
@@ -6575,6 +6739,41 @@ document.addEventListener('DOMContentLoaded', async () => {
             setImageSrcWithFallback(portraitEl, character.facePicture, REMASTER_ASSETS.characterFallback);
             portraitEl.alt = character.name ? `${character.name} portrait` : 'Character portrait';
         }
+        // The preview board takes on the colours of the character on show:
+        // their portrait, blurred into a wash behind the name. Restarting the
+        // aura's animation fades the new colours in on each pick.
+        const previewAuraEl = document.querySelector('.preview-aura');
+        if (previewAuraEl) {
+            const art = typeof character.facePicture === 'string' ? character.facePicture.replace(/["\\\n]/g, '') : '';
+            previewAuraEl.style.setProperty('--preview-art', art ? `url("${art}")` : 'none');
+            previewAuraEl.classList.remove('is-fresh', 'has-palette');
+            applyAuraLayout(previewAuraEl, character.id || character.characterId || character.name || String(index));
+            const token = String(++auraRenderToken);
+            previewAuraEl.dataset.auraToken = token;
+            const showAura = (palette) => {
+                if (previewAuraEl.dataset.auraToken !== token) return;
+                if (palette) {
+                    previewAuraEl.style.setProperty('--aura-a', palette[0]);
+                    previewAuraEl.style.setProperty('--aura-b', palette[1]);
+                    previewAuraEl.classList.add('has-palette');
+                }
+                void previewAuraEl.offsetWidth;
+                previewAuraEl.classList.add('is-fresh');
+            };
+            const skillArt = Array.isArray(character.skills)
+                ? character.skills.map((skill) => skill?.skillimage).filter((url) => typeof url === 'string' && url)
+                : [];
+            const cached = art ? auraPaletteCache.get(art) : null;
+            if (!art || cached !== undefined) {
+                showAura(cached || null);
+            } else {
+                extractAuraPalette(art, skillArt).then((palette) => {
+                    auraPaletteCache.set(art, palette);
+                    showAura(palette);
+                });
+            }
+        }
+        updateTeamToggle();
         if (Array.isArray(character.skills)) {
             const viewerSkills = previewSkillsFor(character);
             ensureSkillImageSlots(viewerSkills.length);
@@ -6723,6 +6922,50 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const handleSlotDragEnd = () => {};
 
+    const getCharacterMastery = (character) => {
+        if (!loadedRosterMastery || !character) return null;
+        const id = character.characterId || character.id;
+        return loadedRosterMastery.byCharacterId?.[id] || loadedRosterMastery.unmastered || null;
+    };
+
+    // One quiet line under the name: level, a hairline bar, XP. XP to the next level is in the tooltip.
+    const renderCharacterMasteryPanel = (character) => {
+        const panel = document.getElementById('character-mastery');
+        if (!panel) return;
+        const mastery = getCharacterMastery(character);
+        panel.hidden = !mastery;
+        panel.textContent = '';
+        if (!mastery) return;
+        const xp = Math.max(0, Number(mastery.xp) || 0);
+        const maxed = mastery.maxed || !mastery.next;
+        const progress = maxed ? 1 : Math.max(0, Math.min(1, Number(mastery.progress) || 0));
+        const level = document.createElement('span');
+        level.className = 'character-mastery-level';
+        level.textContent = mastery.label || `Mastery ${mastery.numeral || '0'}`;
+        const bar = document.createElement('span');
+        bar.className = 'mastery-bar';
+        bar.setAttribute('aria-hidden', 'true');
+        const fill = document.createElement('span');
+        fill.style.width = `${(progress * 100).toFixed(1)}%`;
+        bar.appendChild(fill);
+        const count = document.createElement('span');
+        count.className = 'character-mastery-xp';
+        count.textContent = maxed
+            ? `${xp.toLocaleString('en-US')} XP`
+            : `${xp.toLocaleString('en-US')} / ${Number(mastery.next.xp).toLocaleString('en-US')} XP`;
+        panel.append(level, bar, count);
+        const detail = [
+            mastery.label || `Mastery ${mastery.numeral}`,
+            `${xp.toLocaleString('en-US')} Mastery XP`,
+            maxed
+                ? 'Maximum mastery level reached'
+                : `${Number(mastery.xpToNext).toLocaleString('en-US')} XP until Mastery ${mastery.next.numeral}`,
+        ].join(' · ');
+        panel.title = detail;
+        panel.setAttribute('aria-label', detail);
+        panel.setAttribute('role', 'img');
+    };
+
     const buildRosterSlot = (index) => {
         const slot = rosterSlotElements[index];
         const character = roster[index];
@@ -6760,6 +7003,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             early.className = 'slot-early-label';
             early.textContent = 'EARLY';
             slot.appendChild(early);
+        }
+        const mastery = getCharacterMastery(character);
+        if (mastery && mastery.level > 0 && !isSelected) {
+            const badge = document.createElement('span');
+            badge.className = `slot-mastery${mastery.maxed ? ' is-max' : ''}`;
+            badge.textContent = mastery.numeral;
+            badge.setAttribute('aria-hidden', 'true');
+            slot.appendChild(badge);
+            slot.title += ` · ${mastery.label}`;
         }
         if (isSelected) {
             const teamLabel = document.createElement('span');
@@ -6800,7 +7052,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         delete slotElement.dataset.characterIndex;
         if (!assignment) {
             slotElement.textContent = String(slotIndex + 1);
+            slotElement.setAttribute('aria-label', `Team slot ${slotIndex + 1}, empty`);
             updateSelectedCountLabel();
+            updateTeamToggle();
             return;
         }
         slotElement.dataset.characterIndex = String(assignment.characterIndex);
@@ -6816,10 +7070,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
         img.addEventListener('dragstart', dragStart);
         slotElement.appendChild(img);
+        slotElement.setAttribute('aria-label', `Team slot ${slotIndex + 1}: ${character?.name || 'character'}. Press Enter to view, Delete to remove.`);
+        // Stamp the portrait into the slot.
+        slotElement.classList.remove('just-filled');
+        void slotElement.offsetWidth;
+        slotElement.classList.add('just-filled');
         handleCharacterSelect(assignment.characterIndex, { openViewer: false });
         updateGameButtons();
         persistTeamSelection();
         updateSelectedCountLabel();
+        updateTeamToggle();
     };
 
     const handleSelectedSlotDrop = (event, targetSlotIndex) => {
@@ -6910,6 +7170,40 @@ document.addEventListener('DOMContentLoaded', async () => {
         clearTimeout(selectionClickTimer);
         selectionClickTimer = null;
     };
+
+    // A single-press alternative to double-tapping a roster tile: the preview
+    // board offers to add the character on show, or to take them back out.
+    const teamToggleEl = document.getElementById('character-team-toggle');
+    function updateTeamToggle() {
+        const teamToggleEl = document.getElementById('character-team-toggle');
+        if (!teamToggleEl) return;
+        const index = currentCharacterIndex;
+        if (!Number.isInteger(index) || !isRosterIndexSelectable(index)) {
+            teamToggleEl.hidden = true;
+            return;
+        }
+        const inTeam = selectedAssignments.some((assignment) => assignment?.characterIndex === index);
+        const full = selectedAssignments.every(Boolean);
+        teamToggleEl.hidden = false;
+        teamToggleEl.dataset.state = inTeam ? 'remove' : 'add';
+        teamToggleEl.disabled = !inTeam && full;
+        const label = inTeam ? 'Remove from team' : full ? 'Team full' : 'Add to team';
+        teamToggleEl.setAttribute('aria-label', label);
+        teamToggleEl.title = label;
+    }
+    if (teamToggleEl) {
+        teamToggleEl.addEventListener('click', () => {
+            const index = currentCharacterIndex;
+            if (!Number.isInteger(index)) return;
+            const slotIndex = selectedAssignments.findIndex((assignment) => assignment?.characterIndex === index);
+            if (slotIndex >= 0) {
+                handleSelectedSlotDoubleClick(slotIndex);
+            } else {
+                addRosterCharacterToSelection(index);
+            }
+            updateTeamToggle();
+        });
+    }
 
     const addRosterCharacterToSelection = (rosterIndex) => {
         if (!Number.isInteger(rosterIndex) || !isRosterIndexSelectable(rosterIndex)) return;
@@ -7096,6 +7390,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return;
             }
             queueSelectionPreview(() => handleSelectedSlotClick(slotIndex));
+        });
+        slot.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                handleSelectedSlotClick(slotIndex);
+            } else if (event.key === 'Delete' || event.key === 'Backspace') {
+                event.preventDefault();
+                handleSelectedSlotDoubleClick(slotIndex);
+            }
         });
         slot.addEventListener('dragover', (event) => handleSelectedSlotDragOver(event, slot));
         slot.addEventListener('dragenter', (event) => handleSelectedSlotDragOver(event, slot));

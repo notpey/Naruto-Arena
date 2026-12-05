@@ -119,7 +119,7 @@ module.exports = {
             "id": "jirobo-earth-prison-of-magnificent-nothingness",
             "name": "Earth Prison of Magnificent Nothingness",
             "skillimage": "https://i.imgur.com/GUMHHRA.png",
-            "skilldescription": "Jirōbō gains 50 destructible defense and targets one enemy. Until the defense is destroyed or Jirōbō dies, that enemy will deal 10 less non-affliction damage and will have a chakra stolen each turn. After the first turn, each turn that this skill is active will also increase Jirōbō's damage by 5 permanently. Jirōbō may not use other skills while in effect.",
+            "skilldescription": "Jirōbō gains 50 destructible defense and targets one enemy. Until the defense is destroyed or Jirōbō dies, that enemy will deal 10 less non-affliction damage and will have a chakra stolen each turn. Jirōbō may not use other skills while in effect.",
             "energy": [
                 "Ninjutsu",
                 "Ninjutsu"
@@ -139,32 +139,7 @@ module.exports = {
                     "metadata": {
                         "helpful": true,
                         "tooltipText": "This character has 50 destructible defense. While it lasts, Jirōbō's damage increases by 5 each turn, permanently.",
-                        "destructibleDefensePoints": 50,
-                        "rules": [
-                            {
-                                "when": {
-                                    "event": "turnEnds"
-                                },
-                                "do": [
-                                    {
-                                        "type": "apply_status",
-                                        "statusId": "jirobo_earth_prison_growth",
-                                        "duration": 99,
-                                        "on": "owner",
-                                        "metadata": {
-                                            "helpful": true,
-                                            "damageBonusFlat": 5,
-                                            "mergeNumericAddKeys": [
-                                                "damageBonusFlat"
-                                            ],
-                                            "cannotBeCleansed": true,
-                                            "tooltipTextTemplate": "This character deals {damageBonusFlat} additional damage.",
-                                            "tooltipText": "This character deals 5 additional damage."
-                                        }
-                                    }
-                                ]
-                            }
-                        ]
+                        "destructibleDefensePoints": 50
                     }
                 },
                 {
@@ -179,7 +154,8 @@ module.exports = {
                         "tooltipText": "Each turn, 1 random chakra is stolen from this character's team.",
                         "turnEndDrainRandomToSource": 1,
                         "triggerOnApply": true,
-                        "endsWithCasterStatusId": "jirobo_earth_prison_of_magnificent_nothingness_defense"
+                        "endsWithCasterStatusId": "jirobo_earth_prison_of_magnificent_nothingness_defense",
+                        "removeOnSourceDeath": true
                     }
                 },
                 {
@@ -291,5 +267,6 @@ module.exports = {
                 }
             ]
         }
-    }
+    },
+    "requiredMissionId": "the-search-for-jirobo"
 };

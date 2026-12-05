@@ -2,93 +2,149 @@ module.exports = {
     "id": "sarutobi-asuma",
     "characterId": "sarutobi-asuma",
     "name": "Sarutobi Asuma",
-    "facePicture": "https://i.imgur.com/Hk2DwUA.png",
-    "characterdeescription": "The squad leader of Team 10, Asuma is the son of the 3rd Hokage; Asuma is a chronic smoker that fights to protect his allies. Asuma fights with a pair of trench knives, augmented by his chakra to a highly deadly degree.",
-    "requiredMissionId": "team-10-proves-its-worth",
+    "facePicture": "https://i.imgur.com/N4ZFINr.png",
+    "characterdeescription": "Sarutobi Asuma is the leader of Team 10. He uses trench knives extended by his chakra to fight and protect his teammates.",
     "skills": [
         {
-            "id": "sarutobi-asuma-sharpen-blades",
-            "name": "Sharpen Blades",
-            "skillimage": "https://i.imgur.com/k1FF8kx.png",
-            "skilldescription": "Sarutobi Asuma sharpens his blades, replacing this skill with 'Flying Swallow' until it is used.",
-            "energy": [],
-            "target": "self",
-            "damage": 0,
+            "id": "sarutobi-asuma-flying-swallow",
+            "name": "Flying Swallow",
+            "skillimage": "https://i.imgur.com/Dnwx46P.png",
+            "skilldescription": "Asuma deals 10 physical damage to an enemy each turn, permanently, increasing by 5 each turn. This skill cannot be used while active, and all of its damage buffs are lost when it ends. Asuma has 10 damage reduction while this skill is active.",
+            "energy": [
+                "Taijutsu"
+            ],
+            "target": "single-enemy",
             "cooldown": 0,
             "classes": [
-                "Strategic",
-                "Instant"
+                "Physical",
+                "Control"
             ],
             "effects": [
                 {
                     "type": "apply_status",
-                    "statusId": "asuma_flying_swallow_ready",
+                    "statusId": "sarutobi_asuma_flying_swallow_damageovertime",
                     "duration": 99,
-                    "scope": "self",
-                    "metadata": {
-                        "helpful": true,
-                        "skillReplacements": {
-                            "sarutobi-asuma-sharpen-blades": "sarutobi-asuma-flying-swallow"
-                        },
-                        "tooltipText": "Sharpen Blades is replaced by Flying Swallow."
-                    }
-                }
-            ]
-        },
-        {
-            "id": "sarutobi-asuma-finishing-blow",
-            "name": "Finishing Blow",
-            "hiddenFromSelectionViewer": false,
-            "skillimage": "https://i.imgur.com/SbZfAzh.png",
-            "skilldescription": "Sarutobi Asuma deals 35 piercing damage to one enemy. After use, this skill is replaced by 'Flying Kick'.",
-            "energy": [
-                "Taijutsu",
-                "Random"
-            ],
-            "target": "single-enemy",
-            "damage": 0,
-            "cooldown": 1,
-            "classes": [
-                "Physical",
-                "Instant"
-            ],
-            "effects": [
-                {
-                    "type": "damage",
-                    "amount": 35,
                     "scope": "target",
                     "metadata": {
-                        "ignoreDamageReduction": true
+                        "harmful": true,
+                        "turnDurationAnchor": "source_turn",
+                        "turnEndTrigger": "source_turn",
+                        "tooltipText": "This character takes 10 physical damage each turn.",
+                        "ongoingClass": "control",
+                        "uniqueEnemyMarkFromSource": true,
+                        "removeOnSourceDeath": true,
+                        "turnEndDamage": 10,
+                        "turnEndSkillClasses": [
+                            "Physical"
+                        ],
+                        "triggerOnApply": true
                     }
                 },
                 {
                     "type": "apply_status",
-                    "statusId": "asuma_flying_kick_ready",
+                    "statusId": "sarutobi_asuma_flying_swallow_reduction",
                     "duration": 99,
                     "scope": "self",
                     "metadata": {
                         "helpful": true,
-                        "skillReplacements": {
-                            "sarutobi-asuma-finishing-blow": "sarutobi-asuma-flying-kick"
-                        },
-                        "tooltipText": "Finishing Blow is replaced by Flying Kick."
+                        "damageReductionFlat": 10,
+                        "tooltipText": "This character has 10 damage reduction.",
+                        "ongoingClass": "control",
+                        "rules": [
+                            {
+                                "when": {
+                                    "event": "turnEnds"
+                                },
+                                "do": [
+                                    {
+                                        "type": "apply_status",
+                                        "statusId": "sarutobi_asuma_flying_swallow_skillboost",
+                                        "duration": 99,
+                                        "metadata": {
+                                            "helpful": true,
+                                            "tooltipText": "Flying Swallow deals 5 additional damage.",
+                                            "skillDamageBonuses": {
+                                                "sarutobi-asuma-flying-swallow": 5
+                                            }
+                                        },
+                                        "on": "owner"
+                                    }
+                                ]
+                            }
+                        ],
+                        "mergeNumericAddKeys": [
+                            "damageReductionFlat"
+                        ],
+                        "tooltipTextTemplate": "This character has {damageReductionFlat} damage reduction."
+                    }
+                },
+                {
+                    "type": "apply_status",
+                    "statusId": "sarutobi_asuma_flying_swallow_lockskills",
+                    "duration": 99,
+                    "scope": "self",
+                    "metadata": {
+                        "helpful": true,
+                        "cannotBeCleansed": true,
+                        "tooltipText": "This character cannot use Flying Swallow.",
+                        "ongoingClass": "control",
+                        "cannotUseSkillIndices": [
+                            0
+                        ]
+                    }
+                }
+            ],
+            "targetCondition": {
+                "notAffectedByThisSkill": true
+            }
+        },
+        {
+            "id": "sarutobi-asuma-counter-tactic",
+            "name": "Counter-Tactic",
+            "skillimage": "https://i.imgur.com/gjMSfaG.png",
+            "skilldescription": "Asuma counters the first healing or invulnerability skill used on an enemy for 2 turns, invisible to them. The countered enemy takes 10 physical damage. This skill ends if Asuma dies.",
+            "energy": [
+                "Random"
+            ],
+            "target": "single-enemy",
+            "cooldown": 3,
+            "classes": [
+                "Strategic",
+                "Physical*",
+                "Instant"
+            ],
+            "effects": [
+                {
+                    "type": "apply_status",
+                    "statusId": "sarutobi_asuma_counter_tactic_counter",
+                    "duration": 2,
+                    "scope": "target",
+                    "metadata": {
+                        "helpful": true,
+                        "hideTooltipFromEnemy": true,
+                        "triggerOnEnemyHarmfulSkill": true,
+                        "counterCancelsSkill": true,
+                        "triggerOnEnemyHarmfulSkillClassesAny": [
+                            "Strategic"
+                        ],
+                        "counterDamage": 10,
+                        "tooltipText": "The first enemy to use a harmful Strategic skill on this character is countered: their skill is cancelled, and they take 10 damage.",
+                        "hideTooltipFromUnitOwner": true,
+                        "invisible": true,
+                        "removeOnSourceDeath": true
                     }
                 }
             ]
         },
         {
-            "id": "sarutobi-asuma-self-sacrifice",
-            "name": "Self-Sacrifice",
-            "skillimage": "https://i.imgur.com/i3HWtZR.png",
-            "skilldescription": "Sarutobi Asuma targets one ally. For 3 turns, all harmful skills used on this ally will be reflected to Sarutobi Asuma. During this time, Sarutobi Asuma can use this skill again for no cost to cancel it.",
+            "id": "sarutobi-asuma-wind-chakra-blades",
+            "name": "Wind Chakra Blades",
+            "skillimage": "https://i.imgur.com/vndck21.png",
+            "skilldescription": "For 3 turns, Asuma will ignore stun effects and his damage will be piercing.",
             "energy": [
-                "Random"
+                "Ninjutsu"
             ],
-            "target": "single-ally",
-            "actorCondition": {
-                "missingStatusId": "asuma_self_sacrifice_active"
-            },
-            "damage": 0,
+            "target": "self",
             "cooldown": 3,
             "classes": [
                 "Strategic",
@@ -97,42 +153,40 @@ module.exports = {
             "effects": [
                 {
                     "type": "apply_status",
-                    "statusId": "asuma_self_sacrifice_reflect",
-                    "duration": 3,
-                    "scope": "target",
-                    "metadata": {
-                        "helpful": true,
-                        "reflectNextIncomingSkill": true,
-                        "reflectToSourceCaster": true,
-                        "persistReflectAcrossTriggers": true,
-                        "tooltipText": "All harmful skills used on this character will be reflected to Sarutobi Asuma."
-                    }
-                },
-                {
-                    "type": "apply_status",
-                    "statusId": "asuma_self_sacrifice_active",
+                    "statusId": "sarutobi_asuma_wind_chakra_blades_skillspierce",
                     "duration": 3,
                     "scope": "self",
                     "metadata": {
                         "helpful": true,
-                        "skillReplacements": {
-                            "sarutobi-asuma-self-sacrifice": "sarutobi-asuma-cancel-self-sacrifice"
-                        },
-                        "tooltipText": "Self-Sacrifice is replaced by a free skill that cancels it."
+                        "tooltipText": "Flying Swallow and Counter-Tactic ignore damage reduction.",
+                        "ignoreDamageReductionForSkillIds": [
+                            "sarutobi-asuma-flying-swallow",
+                            "sarutobi-asuma-counter-tactic"
+                        ]
+                    }
+                },
+                {
+                    "type": "apply_status",
+                    "statusId": "sarutobi_asuma_wind_chakra_blades_stunscostmore",
+                    "duration": 3,
+                    "scope": "self",
+                    "metadata": {
+                        "helpful": true,
+                        "stunsBecomeRandomCost": 1,
+                        "tooltipText": "Stuns don't stop this character: while stunned, the skills they lock cost 1 more random chakra."
                     }
                 }
             ]
         },
         {
-            "id": "sarutobi-asuma-knife-block",
-            "name": "Knife Block",
-            "skillimage": "https://i.imgur.com/e4dn075.png",
-            "skilldescription": "Sarutobi Asuma becomes invulnerable for 1 turn.",
+            "id": "sarutobi-asuma-asuma-expertise",
+            "name": "Asuma Expertise",
+            "skillimage": "https://i.imgur.com/iHE7E8U.png",
+            "skilldescription": "Asuma becomes invulnerable for 1 turn.",
             "energy": [
                 "Random"
             ],
             "target": "self",
-            "damage": 0,
             "cooldown": 4,
             "classes": [
                 "Strategic",
@@ -141,129 +195,22 @@ module.exports = {
             "effects": [
                 {
                     "type": "apply_status",
-                    "statusId": "invulnerable",
+                    "statusId": "sarutobi_asuma_asuma_expertise_invulnerable",
                     "duration": 1,
                     "scope": "self",
                     "metadata": {
+                        "helpful": true,
                         "invulnerable": true,
                         "tooltipText": "This character is invulnerable."
                     }
                 }
             ]
-        },
-        {
-            "id": "sarutobi-asuma-flying-swallow",
-            "name": "Flying Swallow",
-            "skillimage": "https://i.imgur.com/a50zdDY.png",
-            "skilldescription": "Sarutobi Asuma deals 10 damage to all enemies for 3 turns. This ongoing action requires 'Sharpen Blades' to be used first and returns to 'Sharpen Blades' after use.",
-            "energy": [
-                "Taijutsu",
-                "Ninjutsu"
-            ],
-            "target": "all-enemy",
-            "damage": 0,
-            "cooldown": 2,
-            "cannotBeCountered": true,
-            "cannotBeReflected": true,
-            "classes": [
-                "Physical",
-                "Action"
-            ],
-            "effects": [
-                {
-                    "type": "apply_status",
-                    "statusId": "asuma_flying_swallow_dot",
-                    "duration": 3,
-                    "scope": "all-enemy",
-                    "metadata": {
-                        "harmful": true,
-                        "turnEndDamage": 10,
-                        "turnEndTrigger": "source_turn",
-                        "turnDurationAnchor": "source_turn",
-                        "ongoingClass": "action",
-                        "triggerOnApply": true,
-                        "tooltipText": "This character takes 10 damage from Flying Swallow."
-                    }
-                },
-                {
-                    "type": "cleanse_statuses",
-                    "scope": "self",
-                    "statusId": "asuma_flying_swallow_ready"
-                }
-            ],
-            "hiddenFromSelectionViewer": true
-        },
-        {
-            "id": "sarutobi-asuma-flying-kick",
-            "name": "Flying Kick",
-            "hiddenFromSelectionViewer": true,
-            "skillimage": "https://i.imgur.com/skCMnBl.png",
-            "skilldescription": "Sarutobi Asuma deals 35 damage to one enemy and stuns them for 1 turn. After use, this skill is replaced by 'Finishing Blow'.",
-            "energy": [
-                "Taijutsu",
-                "Random"
-            ],
-            "target": "single-enemy",
-            "damage": 0,
-            "cooldown": 1,
-            "classes": [
-                "Physical",
-                "Instant"
-            ],
-            "effects": [
-                {
-                    "type": "damage",
-                    "amount": 35,
-                    "scope": "target"
-                },
-                {
-                    "type": "apply_status",
-                    "statusId": "asuma_flying_kick_stun",
-                    "duration": 1,
-                    "scope": "target",
-                    "metadata": {
-                        "harmful": true,
-                        "turnDurationAnchor": "source_turn",
-                        "cannotUseSkills": true,
-                        "tooltipText": "This character is stunned by Flying Kick."
-                    }
-                },
-                {
-                    "type": "cleanse_statuses",
-                    "scope": "self",
-                    "statusId": "asuma_flying_kick_ready"
-                }
-            ]
-        },
-        {
-            "id": "sarutobi-asuma-cancel-self-sacrifice",
-            "name": "Self-Sacrifice",
-            "hiddenFromSelectionViewer": true,
-            "omitFromSelectionViewer": true,
-            "skillimage": "https://i.imgur.com/i3HWtZR.png",
-            "skilldescription": "Cancels Self-Sacrifice for no cost.",
-            "energy": [],
-            "target": "self",
-            "damage": 0,
-            "cooldown": 0,
-            "classes": [
-                "Strategic",
-                "Instant"
-            ],
-            "effects": [
-                {
-                    "type": "cleanse_statuses",
-                    "scope": "all-allies",
-                    "statusId": "asuma_self_sacrifice_reflect",
-                    "count": 1
-                },
-                {
-                    "type": "cleanse_statuses",
-                    "scope": "self",
-                    "statusId": "asuma_self_sacrifice_active",
-                    "count": 1
-                }
-            ]
         }
-    ]
+    ],
+    "passive": {
+        "name": "Pressence",
+        "icon": "https://www.animehistory.org/uploads/screencaps/naruto-episode-070-a-shirker_s-call-to-action-a-layabout-no-more_/cap_19-33_1344.jpg",
+        "description": "Asuma has +10 max hp for each Konoha ninja in your team."
+    },
+    "requiredMissionId": "team-10-vs-the-sound"
 };
