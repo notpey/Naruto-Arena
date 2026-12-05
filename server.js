@@ -2600,6 +2600,9 @@ const applyMissionProgressForUsers = async (match, winnerUsername, endedAt) => {
                     username: 1,
                     profile: 1,
                     createdAt: 1,
+                    // Role and supporter tier decide which characters (and so missions) a player can see.
+                    role: 1,
+                    supporter: 1,
                 },
             }
         )
@@ -2610,6 +2613,8 @@ const applyMissionProgressForUsers = async (match, winnerUsername, endedAt) => {
 
     const userByUsername = new Map(users.map((user) => [user.username, user]));
     const missionCatalog = await getStoredMissionCatalog();
+    const accessPolicies = await characterRankAccess.getPolicies();
+    const lockedCharacterIds = await getMissionLockedCharacterIds();
     const missionResultsByUsername = new Map();
 
     await Promise.all(
@@ -2641,8 +2646,16 @@ const applyMissionProgressForUsers = async (match, winnerUsername, endedAt) => {
             let mutated = false;
             const completedMissionIds = [];
             const unlockedCharacterIds = [];
+            // Only missions this player can see make progress: a mission whose reward character
+            // hasn't been released to them (hidden, or early access above their tier) never counts,
+            // and neither does one hidden in the Mission Editor. Prerequisites still read the
+            // whole catalog.
+            const missionsForPlayer = filterMissionsForViewer({
+                missions: missionCatalog, user, profile,
+                policies: accessPolicies, lockedCharacterIds,
+            });
 
-            for (const mission of missionCatalog) {
+            for (const mission of missionsForPlayer) {
                 if (!mission || !mission.missionId) {
                     continue;
                 }

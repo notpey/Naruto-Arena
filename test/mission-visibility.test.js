@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { filterMissionsForViewer } = require('../server.js');
+const server = require('../server.js');
+const { filterMissionsForViewer } = server;
 
 const missions = [
     { missionId: 'no-reward', title: 'Ryo only' },
@@ -46,5 +47,61 @@ test('a mission hidden in the Mission Editor is listed for staff only', () => {
     assert.deepEqual(ids({ role: 'player', supporter: { tier: 'kage' } }), ['shown']);
     for (const role of ['admin', 'global_moderator', 'moderator']) {
         assert.deepEqual(ids({ role }), ['shown', 'secret']);
+    }
+});
+
+// A mission for a character not yet released to a player must not move for them after a battle,
+// or they could finish it (and unlock the character) before release.
+test('battles only progress missions whose reward character is released to the player', async () => {
+    const [rinIndex, kakashiIndex, obitoIndex] = server.resolveRosterIndicesForCharacterIds([
+        'nohara-rin', 'young-kakashi', 'uchiha-obito',
+    ]);
+    assert.ok([rinIndex, kakashiIndex, obitoIndex].every((value) => value >= 0));
+    // The Yellow Flash rewards Minato; its first goal is a win with Rin.
+    const yellowFlashProgress = async ({ visibility, role = 'player', supporter }) => {
+        server.__setTestAppStateCollection({
+            async findOne(query) {
+                if (query.key !== 'character_rank_access') return null;
+                const policies = visibility
+                    ? { 'namikaze-minato': { player: { visibility, unlock: 'inherit' } } }
+                    : {};
+                return { key: query.key, version: 99, policies };
+            },
+            async updateOne() { return { matchedCount: 1 }; },
+        });
+        const user = {
+            _id: 'u1', username: 'hero', role, ...(supporter ? { supporter } : {}),
+            createdAt: new Date('2026-01-01'),
+            profile: { ladder: { level: 30, experiencePoints: 40000 } },
+        };
+        const updates = [];
+        server.__setTestUsersCollection({
+            find: () => ({ toArray: async () => [user] }),
+            updateOne: async (_filter, update) => { updates.push(update); },
+        });
+        await server.applyMissionProgressForUsers({
+            mode: 'quick',
+            players: [
+                { username: 'hero', team: [rinIndex, kakashiIndex, obitoIndex] },
+                { username: '__game_bot__:x', isBot: true, team: [0, 1, 2] },
+            ],
+        }, 'hero', new Date());
+        const progress = updates.at(-1)?.$set?.profile?.missions?.progressByMissionId?.['the-yellow-flash'];
+        return progress?.goalProgressByIndex?.[0]?.count ?? 0;
+    };
+    try {
+        assert.equal(await yellowFlashProgress({}), 1, 'released character: progress counts');
+        assert.equal(await yellowFlashProgress({ visibility: 'hidden' }), 0, 'hidden character: no progress');
+        assert.equal(await yellowFlashProgress({ visibility: 'early_access' }), 0,
+            'early access, ordinary member: no progress');
+        assert.equal(await yellowFlashProgress({ visibility: 'early_access', supporter: { tier: 'chunin' } }), 0,
+            'early access, tier below Jonin: no progress');
+        assert.equal(await yellowFlashProgress({ visibility: 'early_access', supporter: { tier: 'jonin' } }), 1,
+            'early access, Jonin supporter: progress counts');
+        assert.equal(await yellowFlashProgress({ visibility: 'hidden', role: 'admin' }), 1,
+            'staff test hidden characters');
+    } finally {
+        server.__setTestUsersCollection(undefined);
+        server.__setTestAppStateCollection(null);
     }
 });
