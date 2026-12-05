@@ -236,3 +236,39 @@ test('battle bot: never aims its damage at its own Yashamaru when enemies are th
     const play = scorePlay({ match, username: 'p1', actorSlot: 1, skill: naruto.skills[0], options, random: () => 0 });
     assert.equal(play.selection[0].username, 'p2');
 });
+
+test('deploy migration: Yashamaru\'s tooltips are reworded and his passive statuses share its icon; gameplay untouched', async () => {
+    const server = require('../server.js');
+    // Yashamaru as live had him before the tooltip pass (only the wording and display settings differ).
+    const before = structuredClone(yashamaru);
+    const blades = before.skills.find((skill) => skill.id === 'yashamaru-manipulating-attack-blades');
+    blades.skilldescription = blades.skilldescription.replace('Explosive Purpose.', 'Explosive Finale.');
+    const bladesStatus = blades.effects[0].metadata;
+    bladesStatus.tooltipText = "At the start of each of Yashamaru's turns, he gains 1 Attack Blades: Flying Kunais deals 5 more damage for each, permanently. This ends when an enemy uses a Physical skill on him.";
+    bladesStatus.rules[0].do[0].metadata.tooltipTextTemplate = 'Attack Blades: {attackBlades}. Flying Kunais deals 5 more damage for each.';
+    bladesStatus.rules[1].do[0].metadata.tooltipText = "This character takes 10 more damage from Yashamaru's Explosive Finale.";
+    before.passive.description = "Yashamaru can be targetted by allies' damaging skills. \nWhen Yashamaru dies, all enemies take 25 affliction damage.";
+    const damaged = before.passive.rules[1].do[0].metadata;
+    delete damaged.sourceSkillName; delete damaged.passiveAwakening;
+    damaged.tooltipText = 'Yashamaru has been damaged by an ally: Friendly Deception can be used.';
+    const start = before.startStatuses[0].metadata;
+    delete start.sourceSkillName; delete start.passiveAwakening;
+    start.tooltipText = "This character's allies can target them with damaging skills.";
+    const store = new Map([
+        ['characters', { key: 'characters', characters: [before] }],
+        ['character_migrations', { key: 'character_migrations', completed: { 'yashamaru-kit-2026-12-05': new Date() } }],
+    ]);
+    server.__setTestAppStateCollection({
+        findOne: async ({ key }) => store.get(key) || null,
+        updateOne: async ({ key }, update) => { store.set(key, { ...(store.get(key) || {}), ...(update.$set || {}) }); },
+    });
+    try {
+        const loaded = (await server.getStoredCharacters()).find((entry) => entry.characterId === 'yashamaru');
+        assert.deepEqual(loaded.skills, yashamaru.skills);
+        assert.deepEqual(loaded.passive, yashamaru.passive);
+        assert.deepEqual(loaded.startStatuses, yashamaru.startStatuses);
+        assert.ok(store.get('character_migrations')['completed.yashamaru-tooltips-2026-12-05']);
+    } finally {
+        server.__setTestAppStateCollection(null);
+    }
+});

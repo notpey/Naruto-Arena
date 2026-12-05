@@ -217,10 +217,8 @@ module.exports = {
                         "helpful": true,
                         "invulnerable": true,
                         "sourceSkillName": "Guardian Dog",
-                        "skillCostOverridesBySkillId": {
-                            "pakkun-pakkun-bite": {
-                                "energy": []
-                            }
+                        "randomCostReductionForSkillIds": {
+                            "pakkun-pakkun-bite": 1
                         },
                         "skillReplacements": {
                             "pakkun-aggressive-genjutsu-dispel": "pakkun-aggressive-genjutsu-dispel-guardian",

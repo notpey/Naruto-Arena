@@ -3775,6 +3775,8 @@ const maybeTriggerReactiveDefenses = ({
     allowSelfTrapTrigger = false,
     skill = null,
     characters = [],
+    // The units the acting skill is aimed at (self traps only), for triggerOnlyOnSkillTargetingSource.
+    skillTargetUnits = null,
 }) => {
     if (!recipient?.unit || recipient.unit.alive === false) return false;
     if (!actorUnit || actorUnit.alive === false) return false;
@@ -3825,6 +3827,11 @@ const maybeTriggerReactiveDefenses = ({
             !hasSkillClass(skillClasses, 'physical') && !hasSkillClass(skillClasses, 'strategic')) return false;
         if (metadata.triggerOnEnemyHarmfulNonMental && hasSkillClass(skillClasses, 'mental')) return false;
         if (metadata.triggerOnEnemyHarmfulNonStrategic && hasSkillClass(skillClasses, 'strategic')) return false;
+        // A trap on an enemy that only goes off when that enemy's skill is aimed at whoever placed it.
+        if (metadata.triggerOnlyOnSkillTargetingSource && isSelfTrapTrigger) {
+            const placedBy = match?.board?.[status?.sourceUsername]?.[Number(status?.sourceSlot)] || null;
+            if (!placedBy || !Array.isArray(skillTargetUnits) || !skillTargetUnits.includes(placedBy)) return false;
+        }
         if (metadata.triggerOnlyOnDamagingSkill && !(Array.isArray(skill?.effects) && skill.effects.some((effect) =>
             effect?.type === 'damage' || effect?.type === 'health_steal_damage' ||
             Math.max(0, Number(effect?.metadata?.turnEndDamage) || 0) > 0))) return false;
@@ -7476,6 +7483,13 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                 allowSelfTrapTrigger: true,
                 skill,
                 characters,
+                skillTargetUnits: (() => {
+                    const targetType = String(skill?.target || '').trim().toLowerCase();
+                    if (['all-enemy', 'other-enemies', 'self-and-all-enemies', 'all-characters'].includes(targetType)) {
+                        return opponentUnits.map((entry) => entry.unit);
+                    }
+                    return selectedTargets.map((entry) => entry?.unit).filter(Boolean);
+                })(),
             })
         ) {
             skillCancelledByEvade = true;

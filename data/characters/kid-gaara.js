@@ -2,7 +2,7 @@ module.exports = {
     "id": "kid-gaara",
     "characterId": "kid-gaara",
     "name": "Kid Gaara",
-    "facePicture": "https://i.imgur.com/EaCEeao.png",
+    "facePicture": "https://i.imgur.com/JWVug7M.png",
     "characterdeescription": "Is Gaara but also is kid.",
     "skills": [
         {

@@ -93,7 +93,7 @@
   // They're kept untouched when the sentence is edited.
   const KEEP = ['tooltipText', 'tooltipTextTemplate', 'helpful', 'harmful', 'statusIcon', 'sourceSkillName',
     'turnDurationAnchor', 'hideTooltipFromEnemy', 'hideTooltipFromUnitOwner', 'invisible', 'cannotBeCleansed',
-    'permanent', 'removeOnSourceDeath', 'ongoingClass', 'triggerOnApply', 'turnEndTrigger', 'fromPassive', 'hideTooltip',
+    'permanent', 'removeOnSourceDeath', 'ongoingClass', 'triggerOnApply', 'turnEndTrigger', 'fromPassive', 'hideTooltip', 'passiveAwakening',
     // How long it lasts ("ends if the user dies", "ends when another status ends") and how it is protected.
     'endsWithCasterStatusId', 'endsWithOwnerStatusId', 'cannotBeRemoved', 'cannotBeIgnored', 'exactSelfDamage',
     // "Adds up when used again" and "only on one enemy at a time".

@@ -152,6 +152,105 @@ let CHARACTER_MIGRATIONS = [
             };
         },
     },
+    {
+        // Guardian Dog set Pakkun Bite's cost to nothing, so effects that make skills cost more
+        // chakra were skipped. It now costs 1 less random chakra, as its description says.
+        // Changes only that one setting on Guardian Dog's status.
+        id: 'pakkun-guardian-bite-cost-2026-12-05',
+        characterIds: ['pakkun'],
+        apply(stored) {
+            return {
+                ...stored,
+                skills: (stored.skills || []).map((skill) => (skill?.id !== 'pakkun-guardian-dog' ? skill : {
+                    ...skill,
+                    effects: (skill.effects || []).map((effect) => {
+                        const metadata = effect?.metadata;
+                        if (effect?.statusId !== 'pakkun_guardian_dog' || !metadata?.skillCostOverridesBySkillId?.['pakkun-pakkun-bite']) return effect;
+                        const { skillCostOverridesBySkillId, ...rest } = metadata;
+                        const otherOverrides = { ...skillCostOverridesBySkillId };
+                        delete otherOverrides['pakkun-pakkun-bite'];
+                        return {
+                            ...effect,
+                            metadata: {
+                                ...rest,
+                                ...(Object.keys(otherOverrides).length ? { skillCostOverridesBySkillId: otherOverrides } : {}),
+                                randomCostReductionForSkillIds: { ...(rest.randomCostReductionForSkillIds || {}), 'pakkun-pakkun-bite': 1 },
+                            },
+                        };
+                    }),
+                })),
+            };
+        },
+    },
+    {
+        // Void Sharingan countered the enemy's first harmful non-Strategic skill on anyone; its
+        // description says only a skill used on Sasuke. Turns on the setting for that, and fixes the
+        // tooltip if it is still the old wording. Nothing else changes.
+        id: 'cursed-seal-sasuke-void-sharingan-target-2026-12-05',
+        characterIds: ['cursed-seal-sasuke'],
+        apply(stored) {
+            const OLD_TOOLTIP = 'The first harmful non-Strategic skill this character uses is countered, and Revenge Chidori costs Sasuke 1 less random chakra for 1 turn.';
+            const NEW_TOOLTIP = 'The first harmful non-Strategic skill this character uses on Sasuke is countered, and Revenge Chidori costs Sasuke 1 less random chakra for 1 turn.';
+            return {
+                ...stored,
+                skills: (stored.skills || []).map((skill) => (skill?.id !== 'cursed-seal-sasuke-void-sharingan' ? skill : {
+                    ...skill,
+                    effects: (skill.effects || []).map((effect) => (effect?.statusId !== 'cursed_seal_sasuke_void_sharingan' ? effect : {
+                        ...effect,
+                        metadata: {
+                            ...(effect.metadata || {}),
+                            triggerOnlyOnSkillTargetingSource: true,
+                            ...(effect.metadata?.tooltipText === OLD_TOOLTIP ? { tooltipText: NEW_TOOLTIP } : {}),
+                        },
+                    })),
+                })),
+            };
+        },
+    },
+    {
+        // Yashamaru's battle tooltips: shorter text, the right name for his death explosion, and his
+        // two passive statuses shown under the passive's icon instead of untitled icons of their
+        // own. Replaces only text still worded as before; changes no gameplay setting.
+        id: 'yashamaru-tooltips-2026-12-05',
+        characterIds: ['yashamaru'],
+        apply(stored) {
+            const TEXT = new Map([
+                ["Yashamaru can be targetted by allies' damaging skills. \nWhen Yashamaru dies, all enemies take 25 affliction damage.",
+                    "Yashamaru can be targeted by allies' damaging skills. When he dies, all enemies take 25 affliction damage."],
+                ["Yashamaru permanently increases the damage of Flying Kunais by 5 each turn, until an enemy physical skill is used on him. The enemy who ends this skill will permanently take 10 extra damage from Explosive Finale.",
+                    'Yashamaru permanently increases the damage of Flying Kunais by 5 each turn, until an enemy physical skill is used on him. The enemy who ends this skill will permanently take 10 extra damage from Explosive Purpose.'],
+                ["At the start of each of Yashamaru's turns, he gains 1 Attack Blades: Flying Kunais deals 5 more damage for each, permanently. This ends when an enemy uses a Physical skill on him.",
+                    'Yashamaru gains 1 Attack Blade at the start of each of his turns. Ends when an enemy uses a Physical skill on him, and marks that enemy.'],
+                ['Attack Blades: {attackBlades}. Flying Kunais deals 5 more damage for each.',
+                    'Attack Blades: {attackBlades} (Flying Kunais deals 5 more damage for each).'],
+                ["This character takes 10 more damage from Yashamaru's Explosive Finale.",
+                    'This character takes 10 more affliction damage when Yashamaru dies.'],
+                ['Yashamaru has been damaged by an ally: Friendly Deception can be used.',
+                    'Friendly Deception is unlocked: an ally has damaged Yashamaru.'],
+                ["This character's allies can target them with damaging skills.",
+                    'Allies can target Yashamaru with damaging skills.'],
+            ]);
+            // Statuses from the passive, shown under its icon ('merged': the passive's text already says it).
+            const UNDER_PASSIVE = { yashamaru_damaged_by_an_ally: 'shown', yashamaru_explosive_purpose_allies_can_target: 'merged' };
+            const walk = (value) => {
+                if (typeof value === 'string') return TEXT.has(value) ? TEXT.get(value) : value;
+                if (Array.isArray(value)) return value.map(walk);
+                if (!value || typeof value !== 'object') return value;
+                const next = Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, walk(entry)]));
+                const passiveShown = UNDER_PASSIVE[next.statusId];
+                if (passiveShown && next.metadata && typeof next.metadata === 'object' && !next.metadata.sourceSkillName) {
+                    next.metadata = { ...next.metadata, sourceSkillName: 'Explosive Purpose', passiveAwakening: passiveShown };
+                }
+                return next;
+            };
+            return {
+                ...stored,
+                ...(stored.skills ? { skills: walk(stored.skills) } : {}),
+                ...(stored.passive ? { passive: walk(stored.passive) } : {}),
+                ...(stored.startStatuses ? { startStatuses: walk(stored.startStatuses) } : {}),
+            };
+        },
+    },
 ];
 const completedMigrationFields = (migrations, at) =>
     Object.fromEntries(migrations.map((migration) => [`completed.${migration.id}`, at]));
