@@ -32,3 +32,6 @@ surrenderscroll
 # Local Claude settings and the Impeccable binary it downloads on first run
 .claude/settings.local.json
 .claude/skills/impeccable/scripts/bin/
+
+# Gameplay clips from scripts/record-gameplay.cjs
+recordings/

@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "pull-characters": "node scripts/pull-characters.js"
+    "pull-characters": "node scripts/pull-characters.js",
+    "record": "node scripts/record-gameplay.cjs"
   },
   "keywords": [],
   "author": "",
