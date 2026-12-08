@@ -124,11 +124,11 @@ test('every new mission is wired with its rank, level, reward, requirements and 
     };
     expect('gaaras-past', 'dc', 6, 'kid-gaara', [], ['win_matches_any', 'win_matches_against_tag']);
     expect('konohas-finest-tracker', 'dc', 6, 'pakkun', ['hidden-hunter'], ['win_matches_against_tag']);
-    expect('assassin-in-the-moonlit-night', 'dc', 6, '', ['gaaras-past'],
+    expect('assassin-in-the-moonlit-night', 'dc', 6, 'yashamaru', ['gaaras-past'],
         ['win_matches', 'win_matches_against_any']);
     expect('newfound-power', 'dc', 11, 'cursed-seal-sasuke', ['chuunin-exam-the-forest-of-death'],
         ['win_matches', 'win_matches_against_tag']);
-    expect('the-beast-inside', 'dc', 11, '', ['newfound-power', 'assassin-in-the-moonlit-night'],
+    expect('the-beast-inside', 'dc', 11, 'shukaku-gaara', ['newfound-power', 'assassin-in-the-moonlit-night'],
         ['kill_enemies', 'win_matches', 'win_matches']);
     expect('medical-training', 'b', 16, 'shizune', [], ['heal_allies']);
     expect('survival', 'b', 16, '', ['the-survivor-of-the-seal'], ['use_anti_heal']);
@@ -140,7 +140,7 @@ test('every new mission is wired with its rank, level, reward, requirements and 
     expect('the-drunken-master', 'b', 16, '', ['the-search-for-kimimaro'], ['win_matches', 'win_streak']);
     expect('the-redemption-of-gaara', 'b', 16, 'rehabilitated-gaara', ['the-search-for-kimimaro'],
         ['win_matches_any', 'win_matches_tag']);
-    expect('the-rise-of-a-jinchuuriki', 'b', 21, '', ['the-drunken-master', 'the-redemption-of-gaara'],
+    expect('the-rise-of-a-jinchuuriki', 'b', 21, 'kyuubi-naruto', ['the-drunken-master', 'the-redemption-of-gaara'],
         ['win_matches_any', 'win_matches_against_any']);
     expect('descent-into-darkness', 'b', 21, 'cursed-seal-sasuke-lvl-2-v2', ['the-drunken-master', 'the-redemption-of-gaara'],
         ['win_matches_any', 'win_matches_against_any']);
@@ -159,11 +159,13 @@ test('every new mission is wired with its rank, level, reward, requirements and 
     expect('s-rank-criminal-itachi', 's', 31, 'uchiha-itachi', [], ['kill_enemies', 'win_streak', 'win_streak_any']);
 
     // Drafts: their characters aren't on the live roster yet, so no reward is linked.
-    for (const id of ['assassin-in-the-moonlit-night', 'the-beast-inside', 'survival', 'the-search-for-sakon',
-        'the-drunken-master', 'the-rise-of-a-jinchuuriki']) {
+    for (const id of ['survival', 'the-search-for-sakon', 'the-drunken-master']) {
         assert.deepEqual(missions.get(id).reward_characters, [], id);
         assert.equal(missions.get(id).reward, 'Reward to be announced.', id);
     }
+    // Yashamaru, Shukaku Gaara and Kyuubi Naruto joined the roster (2026-12-08): their missions unlock them.
+    [['assassin-in-the-moonlit-night', 'Yashamaru'], ['the-beast-inside', 'Shukaku Gaara'], ['the-rise-of-a-jinchuuriki', 'Kyuubi Naruto']]
+        .forEach(([id, name]) => assert.equal(missions.get(id).reward, `Unlock ${name}.`, id));
     assert.equal(missions.get('god-of-the-shinobi').title, 'The God of the Shinobi');
     assert.equal(missions.get('the-god-of-the-shinobi').title, 'Leaf Village Overseer');
     assert.equal(missions.get('the-god-of-the-shinobi').reward_character, 'sarutobi-hiruzen');

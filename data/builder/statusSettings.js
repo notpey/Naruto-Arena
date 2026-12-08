@@ -224,6 +224,7 @@ const STATUS_SETTINGS = {
     stackCapsByKey: S('stacks', 'counterMap', 'Maximum per counter', 'Caps for counters on this status, by name.', { advanced: true }),
     stackDerivedNumericKeys: S('stacks', 'settingMap', 'Settings from the counter', 'Sets other settings to counter × number. Example: damage reduction 5 per Shadow Clone.'),
     mergeNumericAddKeys: S('stacks', 'statusSettingKeys', 'Add up these settings', 'When re-applied, these numeric settings add to the old values instead of replacing them.'),
+    mergeObjectNumericAddKeys: S('stacks', 'statusSettingKeys', 'Add up these per-skill settings', "When re-applied, the numbers inside these per-skill settings add to the old ones instead of replacing them. Example: each use makes the named skill cost 1 more random chakra."),
     applyStatusAtStack: S('stacks', 'object', 'When the counter reaches', 'Applies another status once the counter reaches a value.', { fields: {
         metadataKey: { kind: 'counterKey', label: 'Counter', required: true },
         value: { kind: 'int', label: 'Reaches', required: true },

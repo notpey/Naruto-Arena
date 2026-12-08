@@ -145,7 +145,7 @@ module.exports = {
                         "triggerOnEnemyHarmfulSkill": true,
                         "counterCancelsSkill": true,
                         "triggerOnEnemyHarmfulNonStrategic": true,
-                        "tooltipText": "The first enemy to use a harmful non-Strategic skill on this character is countered: their skill is cancelled, and they suffer nothing else.",
+                        "tooltipText": "The first enemy to use a harmful non-Strategic skill on this character is countered: their skill is cancelled. Whoever sets it off: their skills cost 1 more random chakra for 1 turn.",
                         "invisible": true,
                         "removeOnSourceDeath": true,
                         "counterEffectsToAttacker": [

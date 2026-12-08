@@ -1,7 +1,8 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const characters = require("../data/characters/index.js");
+// The pre-rework Asuma kit lives on as a test fixture (Asuma was rebuilt in the ACP, 2026-12-05).
+const characters = [...require("../data/characters/index.js"), require("./fixtures/legacy-asuma-dummy")];
 const {
     buildInitialBoard,
     computeTargetOptions,
@@ -200,18 +201,18 @@ test('Kakashi Nin-Dogs prepares Raikiri for his next turn', () => {
 });
 
 test('Asuma Sharpen Blades unlocks Flying Swallow and Finishing Blow cycles with Flying Kick', () => {
-    const match = makeMatch([indexById['sarutobi-asuma']], [indexById.tenten]);
+    const match = makeMatch([indexById['test-asuma-dummy']], [indexById.tenten]);
 
     queueSkill(match, 'p1', 0, 0);
     resolvePendingTurnSkills({ match, actingUsername: 'p1', characters });
     assert.equal(
         resolveEffectiveSkill({
             characters,
-            rosterIndex: indexById['sarutobi-asuma'],
+            rosterIndex: indexById['test-asuma-dummy'],
             skillIndex: 0,
             actorState: match.board.p1[0].state,
         }).id,
-        'sarutobi-asuma-flying-swallow'
+        'test-asuma-dummy-flying-swallow'
     );
 
     queueSkill(match, 'p1', 0, 0);
@@ -219,11 +220,11 @@ test('Asuma Sharpen Blades unlocks Flying Swallow and Finishing Blow cycles with
     assert.equal(
         resolveEffectiveSkill({
             characters,
-            rosterIndex: indexById['sarutobi-asuma'],
+            rosterIndex: indexById['test-asuma-dummy'],
             skillIndex: 0,
             actorState: match.board.p1[0].state,
         }).id,
-        'sarutobi-asuma-sharpen-blades'
+        'test-asuma-dummy-sharpen-blades'
     );
 
     queueSkill(match, 'p1', 0, 1, [{ username: 'p2', slot: 0 }]);
@@ -231,11 +232,11 @@ test('Asuma Sharpen Blades unlocks Flying Swallow and Finishing Blow cycles with
     assert.equal(
         resolveEffectiveSkill({
             characters,
-            rosterIndex: indexById['sarutobi-asuma'],
+            rosterIndex: indexById['test-asuma-dummy'],
             skillIndex: 1,
             actorState: match.board.p1[0].state,
         }).id,
-        'sarutobi-asuma-flying-kick'
+        'test-asuma-dummy-flying-kick'
     );
 
     match.board.p1[0].state.cooldowns = {};
@@ -244,11 +245,11 @@ test('Asuma Sharpen Blades unlocks Flying Swallow and Finishing Blow cycles with
     assert.equal(
         resolveEffectiveSkill({
             characters,
-            rosterIndex: indexById['sarutobi-asuma'],
+            rosterIndex: indexById['test-asuma-dummy'],
             skillIndex: 1,
             actorState: match.board.p1[0].state,
         }).id,
-        'sarutobi-asuma-finishing-blow'
+        'test-asuma-dummy-finishing-blow'
     );
 });
 

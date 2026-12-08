@@ -483,9 +483,10 @@ test('Audit Fixes: 1-Turn enemy debuffs specify turnDurationAnchor = source_turn
     const tentenDebuff = tentenTrap.effects.find((e) => e.statusId === 'tenten_twin_rising_dragons_trap_debuff');
     assert.equal(tentenDebuff.metadata.turnDurationAnchor, 'source_turn');
 
-    const asumaKick = asumaChar.skills.find((s) => s.id === 'sarutobi-asuma-flying-kick');
-    const asumaStun = asumaKick.effects.find((e) => e.statusId === 'asuma_flying_kick_stun');
-    assert.equal(asumaStun.metadata.turnDurationAnchor, 'source_turn');
+    // Asuma was rebuilt in the ACP (2026-12-05): Flying Kick is gone; Flying Swallow is his enemy debuff.
+    const asumaSwallow = asumaChar.skills.find((s) => s.id === 'sarutobi-asuma-flying-swallow');
+    const asumaDamage = asumaSwallow.effects.find((e) => e.statusId === 'sarutobi_asuma_flying_swallow_damageovertime');
+    assert.equal(asumaDamage.metadata.turnDurationAnchor, 'source_turn');
 
     const ankoPin = ankoChar.skills.find((s) => s.id === 'mitarashi-anko-dual-pin');
     const ankoDebuff = ankoPin.effects.find((e) => e.statusId === 'mitarashi_anko_dual_pin_debuff');

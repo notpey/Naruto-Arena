@@ -65,6 +65,14 @@ test('arc sorting changes display order without changing canonical roster indice
         ['cursed-seal-sasuke-lvl-2-v2', 'Cursed Seal Sasuke Lv. 2'],
         ['maito-gai', 'Maito Gai'],
         ['uchiha-itachi', 'Uchiha Itachi'],
+        // Made in the ACP Character Editor (live roster, 2026-12-08).
+        ['shukaku-gaara', 'Shukaku Gaara'],
+        ['yashamaru', 'Yashamaru'],
+        ['kazekage-gaara-s', 'Kazekage Gaara'],
+        ['kyuubi-naruto', 'Kyuubi Naruto'],
+        ['nidaime-hokage', 'Nidaime Hokage'],
+        ['yuhi-kurenai', 'Yuhi Kurenai'],
+        ['sarutobi-asuma', 'Sarutobi Asuma'],
     ]);
     const roster = ACTIVE_ROSTER_IDS.toReversed().map((characterId) => ({
         characterId,
@@ -86,9 +94,9 @@ test('arc sorting changes display order without changing canonical roster indice
         'dosu-kinuta', 'tsuchi-kin', 'zaku-abumi', 'akimichi-chouji', 'nara-shikamaru', 'tsurugi-misumi', 'shiore-orochimaru', 'baki', 'gekko-hayate', 'mitarashi-anko',
         'young-kakashi', 'uchiha-obito', 'nohara-rin', 'namikaze-minato',
         // Characters without a fixed arc (made in the Character Editor) follow, by name.
-        'cursed-seal-sasuke', 'cursed-seal-sasuke-lvl-2-v2', 'hoshigaki-kisame', 'jiraiya-2', 'jirobo', 'kid-gaara', 'kidomaru', 'kimimaro',
-        'kurama', 'maito-gai', 'orochimaru', 'pakkun', 'rehabilitated-gaara', 'sandaime-hokage', 'shizune', 'shodai-hokage', 'tayuya', 'tsunade',
-        'uchiha-itachi',
+        'cursed-seal-sasuke', 'cursed-seal-sasuke-lvl-2-v2', 'hoshigaki-kisame', 'jiraiya-2', 'jirobo', 'kazekage-gaara-s', 'kid-gaara', 'kidomaru', 'kimimaro',
+        'kurama', 'kyuubi-naruto', 'maito-gai', 'nidaime-hokage', 'orochimaru', 'pakkun', 'rehabilitated-gaara', 'sandaime-hokage', 'sarutobi-asuma',
+        'shizune', 'shodai-hokage', 'shukaku-gaara', 'tayuya', 'tsunade', 'uchiha-itachi', 'yashamaru', 'yuhi-kurenai',
     ]);
     assert.deepEqual(catalog.filterRosterIndices(roster, { arc: 'kakashi-gaiden' })
         .map((index) => roster[index].characterId), ['young-kakashi', 'uchiha-obito', 'nohara-rin', 'namikaze-minato']);
@@ -128,16 +136,14 @@ test('roster order preserves team groups as new mission rewards are added', () =
         'hatake-kakashi',
         'demon-brothers', 'haku', 'momochi-zabuza', 'gato', 'zori-and-waraji',
         'sarutobi-hiruzen',
-        'cursed-seal-sasuke', 'cursed-seal-sasuke-lvl-2-v2', 'hoshigaki-kisame', 'jiraiya-2', 'jirobo', 'kid-gaara', 'kidomaru', 'kimimaro',
-        'kurama', 'maito-gai', 'orochimaru', 'pakkun', 'rehabilitated-gaara', 'sandaime-hokage', 'shizune', 'shodai-hokage', 'tayuya', 'tsunade',
-        'uchiha-itachi',
+        'cursed-seal-sasuke', 'cursed-seal-sasuke-lvl-2-v2', 'hoshigaki-kisame', 'jiraiya-2', 'jirobo', 'kazekage-gaara-s', 'kid-gaara', 'kidomaru', 'kimimaro',
+        'kurama', 'kyuubi-naruto', 'maito-gai', 'nidaime-hokage', 'orochimaru', 'pakkun', 'rehabilitated-gaara', 'sandaime-hokage', 'sarutobi-asuma',
+        'shizune', 'shodai-hokage', 'shukaku-gaara', 'tayuya', 'tsunade', 'uchiha-itachi', 'yashamaru', 'yuhi-kurenai',
     ]);
     assert.equal(new Set(order).size, ACTIVE_ROSTER_IDS.length, 'every active character has a roster position');
 
     const missionRewards = new Set(getDefaultMissionCatalog().flatMap((mission) =>
         mission.reward_characters || [mission.reward_character]));
-    // Rewards on the live (ACP) roster ahead of the code roster.
-    const awaitingRoster = new Set(['yuhi-kurenai', 'sarutobi-asuma', 'nidaime-hokage']);
-    assert.deepEqual([...missionRewards].filter((id) => !order.includes(id) && !awaitingRoster.has(id)), [],
+    assert.deepEqual([...missionRewards].filter((id) => id && !order.includes(id)), [],
         'each mission reward retains a roster position');
 });

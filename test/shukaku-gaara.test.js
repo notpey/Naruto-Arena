@@ -222,3 +222,22 @@ test('deploy migration: wires the live Shukaku Gaara and keeps his art and text'
         server.__setTestAppStateCollection(null);
     }
 });
+
+test('tooltips: Sand Claw stacks show their running totals, one idea per line', () => {
+    const frames = run([cast('p1', 0, SAND_CLAW, ['p2', 0]), end, end, cast('p1', 0, SAND_CLAW, ['p2', 0])]);
+    assert.equal(statusOf(frames.at(-1), 'p2', 0, MARK).text, 'Sand Claw stacks: 2.\n' +
+        'Each time Gaara uses Sand Claw, this character takes 20 piercing physical damage.\n' +
+        'Supreme Sand Claw deals 20 more damage to them and removes the stacks.');
+    const prison = run([cast('p1', 0, PRISON, ['p2', 0])]).at(-1);
+    assert.equal(statusOf(prison, 'p2', 0, 'shukaku_gaara_constricting_sand_prison').text.split('\n').length, 3);
+});
+
+test('Jirobo: Earth Prison\'s defense tooltip is current and its weakening effects are harmful', () => {
+    const jirobo = live.find((character) => character.characterId === 'jirobo');
+    const prison = jirobo.skills.find((skill) => skill.id === 'jirobo-earth-prison-of-magnificent-nothingness');
+    assert.equal(prison.effects[0].metadata.tooltipText, 'This character has 50 destructible defense.');
+    prison.effects.filter((effect) => effect.metadata?.damageDebuffBySkillClass).forEach((effect) => {
+        assert.equal(effect.metadata.harmful, true, effect.statusId);
+        assert.equal(effect.metadata.helpful, undefined, effect.statusId);
+    });
+});

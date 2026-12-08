@@ -213,7 +213,7 @@ module.exports = {
             "id": "kyuubi-naruto-quick-reflexes",
             "name": "Quick Reflexes",
             "skillimage": "https://i.imgur.com/lJ01q4I.png",
-            "skilldescription": "This skill makes Naruto invulnerable for 1 turn.",
+            "skilldescription": "Naruto becomes invulnerable for 1 turn.",
             "energy": [
                 "Random"
             ],

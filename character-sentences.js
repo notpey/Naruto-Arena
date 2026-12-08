@@ -1468,7 +1468,10 @@
     if (keep.counterStatusId && metadata.counterStatusId) metadata.counterStatusId = keep.counterStatusId;
     KEEP.forEach(key => { if (keep[key] !== undefined && key !== 'tooltipText') metadata[key] = keep[key]; });
     if (Array.isArray(keep.counterEffectsToAttacker)) metadata.counterEffectsToAttacker = keep.counterEffectsToAttacker;
-    if (keep.tooltipText && keep.tooltipText !== sentence.tooltip(previous, ctx)) metadata.tooltipText = keep.tooltipText;
+    // A hand-written tooltip stays; the one the editor wrote is rewritten, follow-ups included.
+    const wrote = [sentence.tooltip(previous, ctx), withFollowUps(sentence.tooltip(previous, ctx), effect, ctx)];
+    if (keep.tooltipText && !wrote.includes(keep.tooltipText)) metadata.tooltipText = keep.tooltipText;
+    else metadata.tooltipText = withFollowUps(sentence.tooltip(values, ctx), effect, ctx);
     if (JSON.stringify(values) === JSON.stringify(previous)) return; // nothing changed: leave the saved effect alone
     effect.metadata = metadata;
   }
@@ -1772,7 +1775,8 @@
       read(effect) {
         if (!statusShapeOk(effect) || !WHO_IDS.includes(effect.scope || 'target') || (effect.scope || 'target') === 'self') return null;
         const m = effect.metadata || {};
-        if (typeof m.stackMetadataKey !== 'string' || m.stackDelta !== 1 || !onlyKeys(m, ['stackMetadataKey', 'stackDelta', 'stackMax'])) return null;
+        // Running totals for the tooltip ("takes {sandClawDamage} damage") ride along unchanged.
+        if (typeof m.stackMetadataKey !== 'string' || m.stackDelta !== 1 || !onlyKeys(m, ['stackMetadataKey', 'stackDelta', 'stackMax', 'stackDerivedNumericKeys'])) return null;
         if (Boolean(m.harmful) === Boolean(m.helpful)) return null;
         return { name: stackLabel(m.stackMetadataKey), who: effect.scope || 'target', max: Number(m.stackMax) || 1,
           turns: Number(effect.duration) || 1, kind: m.harmful ? 'harmful' : 'helpful' };
@@ -2704,7 +2708,7 @@
         if (found.delayed) return `${cap(conditionText(found.condition, ctx))}, ${delayText(found.values.delay)}, ${rest}`;
         return `${cap(conditionText(found.condition, ctx))}, ${rest}`;
       }
-      if (['counter', 'trap'].includes(found.sentence) && !found.delayed) return text + describeFollowUps(effect, ctx);
+      if (['counter', 'trap'].includes(found.sentence) && !found.delayed) return withFollowUps(text, effect, ctx);
       return found.delayed ? `${cap(delayText(found.values.delay))}, ${rest}` : text;
     }).filter(Boolean).join(' ');
   }
@@ -2739,16 +2743,19 @@
   }
   function addFollowUp(effect, sentenceId, ctx, values) {
     if (!isCounterLine(effect) || !canFollowUp(sentenceId)) return false;
+    const before = counterTooltips(effect, ctx);
     const fresh = BY_ID[sentenceId].create({ ...defaults(sentenceId), ...(values || {}), who: 'target' }, ctx);
     const { scope, ...entry } = fresh;
     const metadata = effect.metadata;
     (metadata[FOLLOW_KEY] = Array.isArray(metadata[FOLLOW_KEY]) ? metadata[FOLLOW_KEY] : []).push(entry);
+    refreshCounterTooltip(effect, ctx, before);
     return true;
   }
   function writeFollowUp(effect, index, change, ctx) {
     const list = effect && effect.metadata && effect.metadata[FOLLOW_KEY];
     const found = readFollowUps(effect)[index];
     if (!found) return false;
+    const before = counterTooltips(effect, ctx);
     const view = { ...list[index], scope: 'target' };
     const values = { ...found.values, ...change, who: 'target' };
     BY_ID[found.sentence].write(view, values, found.values, ctx);
@@ -2756,20 +2763,60 @@
     const next = { ...view };
     if (saved.scope === undefined) delete next.scope;
     list[index] = next;
+    refreshCounterTooltip(effect, ctx, before);
     return true;
   }
-  function removeFollowUp(effect, index) {
+  function removeFollowUp(effect, index, ctx) {
     const list = effect && effect.metadata && effect.metadata[FOLLOW_KEY];
     if (!Array.isArray(list) || !list[index]) return false;
+    const before = ctx ? counterTooltips(effect, ctx) : null;
     list.splice(index, 1);
     if (!list.length) delete effect.metadata[FOLLOW_KEY];
+    if (before) refreshCounterTooltip(effect, ctx, before);
     return true;
+  }
+  // A line about "the target" retold about whoever set it off: "The target takes 10 damage" becomes
+  // "they take 10 damage", "the team of the target loses" becomes "their team loses".
+  const theyVerb = word => ({ is: 'are', has: 'have', was: 'were' }[word] ||
+    (/ies$/.test(word) ? word.replace(/ies$/, 'y') : /(sh|ch|x|ss|z)es$/.test(word) ? word.replace(/es$/, '') : word.replace(/s$/, '')));
+  function followUpLines(effect, ctx) {
+    return readFollowUps(effect).filter(Boolean).map(found => {
+      const line = BY_ID[found.sentence].describe(found.values, ctx)
+        .replace(/^The target's /, 'their ')
+        .replace(/^The target (\w+)/, (all, verb) => `they ${theyVerb(verb)}`)
+        .replace(/the team of the target/g, 'their team')
+        .replace(/the target's /g, 'their ')
+        .replace(/the target/g, 'them')
+        .replace(/\.$/, '');
+      return line.charAt(0).toLowerCase() + line.slice(1);
+    });
   }
   // "Whoever sets it off also: their cooldowns are frozen for 1 turn."
   function describeFollowUps(effect, ctx) {
-    const lines = readFollowUps(effect).filter(Boolean).map(found => BY_ID[found.sentence].describe(found.values, ctx)
-      .replace(/^The target's /, 'Their ').replace(/^The target /, 'They ').replace(/the target/g, 'them'));
-    return lines.length ? ` Whoever sets it off also: ${lines.map(line => line.charAt(0).toLowerCase() + line.slice(1).replace(/\.$/, '')).join('; ')}.` : '';
+    const lines = followUpLines(effect, ctx);
+    return lines.length ? ` Whoever sets it off also: ${lines.join('; ')}.` : '';
+  }
+  // A counter's or trap's sentence with its follow-ups: when the follow-ups are all it does,
+  // "they suffer nothing else" gives way to them.
+  function withFollowUps(text, effect, ctx) {
+    const lines = followUpLines(effect, ctx);
+    if (!lines.length) return text;
+    if (/,? and they suffer nothing else\./.test(text)) return text.replace(/,? and they suffer nothing else\./, `. Whoever sets it off: ${lines.join('; ')}.`);
+    return `${text}${describeFollowUps(effect, ctx)}`;
+  }
+  // The tooltips the editor could have written for this counter or trap (without and with its
+  // follow-ups), so a hand-written one is never replaced.
+  function counterTooltips(effect, ctx) {
+    const found = readEffect(effect);
+    if (!found || found.delayed || !['counter', 'trap'].includes(found.sentence)) return [];
+    const base = BY_ID[found.sentence].tooltip(found.values, ctx);
+    return [base, withFollowUps(base, effect, ctx)];
+  }
+  function refreshCounterTooltip(effect, ctx, before) {
+    const metadata = effect.metadata || {};
+    if (metadata.tooltipText && !before.includes(metadata.tooltipText)) return;
+    const now = counterTooltips(effect, ctx);
+    if (now.length) metadata.tooltipText = now[1];
   }
 
   // ------------------------------------------------------------- status options
@@ -2860,6 +2907,6 @@
     TRIGGER_EVENTS, TRIGGER_TARGETS, canTrigger, triggerTargets, readTrigger, createTrigger, writeTrigger,
     defaults, contextFor, describeSkill, stackKey, stackLabel, readQuest, writeQuest, QUEST_EVENTS, QUEST_GOALS, CLASS_CHOICES,
     syncOngoingClass, ongoingClassProblems, refreshTemplatedTooltips, statusOptions, setStatusOption, landsOnEnemy,
-    canFollowUp, readFollowUps, addFollowUp, writeFollowUp, removeFollowUp, describeFollowUps,
+    canFollowUp, readFollowUps, addFollowUp, writeFollowUp, removeFollowUp, describeFollowUps, counterTooltips,
     readStatusCard, writeCardPart, cardAddable, addCardPart, removeCardPart, describeCard, renderTemplate, PRESENTATION_KEYS: KEEP };
 });

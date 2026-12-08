@@ -33,7 +33,7 @@ module.exports = {
                         "triggerOnlyOnOwnerSkillUse": true,
                         "triggerOnOwnerHelpfulSkill": true,
                         "counterCancelsSkill": false,
-                        "tooltipText": "If this character uses any skill, it still works and they suffer nothing else.",
+                        "tooltipText": "If this character uses any skill, it still works. Whoever sets it off: they take 10 chakra damage each turn for 2 turns; they are unable to reduce damage or become invulnerable for 2 turns; their skills cost 1 more random chakra for 2 turns.",
                         "counterEffectsToAttacker": [
                             {
                                 "type": "apply_status",
@@ -123,7 +123,7 @@ module.exports = {
                         "triggerOnlyOnOwnerSkillUse": true,
                         "triggerOnOwnerHelpfulSkill": true,
                         "counterCancelsSkill": false,
-                        "tooltipText": "If this character uses any skill, it still works and they suffer nothing else.",
+                        "tooltipText": "If this character uses any skill, it still works. Whoever sets it off: they are stunned for 1 turn.",
                         "counterEffectsToAttacker": [
                             {
                                 "type": "apply_status",
@@ -186,7 +186,7 @@ module.exports = {
                         "triggerOnlyOnOwnerSkillUse": true,
                         "triggerOnOwnerHelpfulSkill": true,
                         "counterCancelsSkill": false,
-                        "tooltipText": "If this character uses any skill, it still works and they suffer nothing else.",
+                        "tooltipText": "If this character uses any skill, it still works. Whoever sets it off: for 1 turn, their team loses 1 random chakra each turn, starting this turn; they are unable to reduce damage or become invulnerable for 1 turn.",
                         "counterEffectsToAttacker": [
                             {
                                 "type": "apply_status",

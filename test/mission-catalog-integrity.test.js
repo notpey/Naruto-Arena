@@ -92,7 +92,7 @@ test('mission rewards are reachable except drafts waiting on characters not buil
         'gaara-of-the-desert', 'kankuro', 'temari', 'akimichi-chouji', 'nara-shikamaru',
         'young-kakashi', 'uchiha-obito', 'nohara-rin',
         // Made in the Character Editor without an unlock mission.
-        'kurama']);
+        'kurama', 'kazekage-gaara-s']);
     // Characters hidden from Members (Pakkun while staff test him) aren't free starters.
     const hiddenFromMembers = new Set(Object.keys(INITIAL_POLICIES));
     assert.deepEqual(ACTIVE_ROSTER_IDS.filter((id) => !rewardIds.has(id) && !hiddenFromMembers.has(id)),
@@ -111,8 +111,8 @@ test('mission rewards are reachable except drafts waiting on characters not buil
         }
     } while (changed);
 
-    assert.deepEqual([...remaining.keys()], ['the-beast-inside', 'the-search-for-tayuya', 'the-search-for-kimimaro'],
-        'only missions needing Yashamaru or Sakon & Ukon (not on the roster yet) wait');
+    assert.deepEqual([...remaining.keys()], ['the-search-for-tayuya', 'the-search-for-kimimaro'],
+        'only missions needing Sakon & Ukon (not on the roster yet) wait');
 });
 
 test('new Members get the mission-free roster; staff see and use all active characters', () => {
@@ -128,7 +128,7 @@ test('new Members get the mission-free roster; staff see and use all active char
         'gaara-of-the-desert', 'kankuro', 'temari', 'akimichi-chouji', 'nara-shikamaru',
         'young-kakashi', 'uchiha-obito', 'nohara-rin',
         // Made in the Character Editor without an unlock mission.
-        'kurama']);
+        'kurama', 'kazekage-gaara-s']);
     const guest = ACTIVE_ROSTER_IDS.filter((characterId) => getCharacterAvailability({
         policies: INITIAL_POLICIES, user: null, profile: null,
         characterId, lockedCharacterIds,

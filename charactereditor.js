@@ -1858,8 +1858,10 @@
     }
     const followRemove = event.target.closest('[data-sl-follow-remove]');
     if (followRemove) {
-      const effect = getAt(working, JSON.parse(followRemove.dataset.slFollowRemove));
-      if (effect && SL.removeFollowUp(effect, Number(followRemove.dataset.follow))) rerenderForm();
+      const at = JSON.parse(followRemove.dataset.slFollowRemove);
+      const effect = getAt(working, at);
+      const ctx = at[0] === 'skills' ? slContext(working.skills[at[1]]) : null;
+      if (effect && SL.removeFollowUp(effect, Number(followRemove.dataset.follow), ctx)) rerenderForm();
       return;
     }
     const cardRemove = event.target.closest('[data-sl-card-remove]');

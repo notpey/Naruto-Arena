@@ -240,6 +240,8 @@ const collectTooltipNumericOmissions = () => {
             if (!entry || typeof entry !== 'object') return;
             Object.entries(entry).forEach(([key, child]) => {
                 const childPath = path ? `${path}.${key}` : key;
+                // A status's "when" rules place statuses of their own, each checked against its own tooltip.
+                if (key === 'rules') return;
                 if (
                     typeof child === 'number' &&
                     Number.isFinite(child) &&

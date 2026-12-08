@@ -179,6 +179,142 @@ let CHARACTER_MIGRATIONS = [
             };
         },
     },
+    {
+        // Traps and counters whose punishment is all in their follow-up lines had tooltips saying the
+        // enemy "suffers nothing else". Tooltip text only, and only where it is still that wording.
+        id: 'trap-follow-up-tooltips-2026-12-08',
+        characterIds: ['yuhi-kurenai', 'nidaime-hokage'],
+        apply(stored) {
+            const TRAP = 'If this character uses any skill, it still works and they suffer nothing else.';
+            const fixes = {
+                yuhi_kurenai_entrap_illusion_trap: [TRAP, 'If this character uses any skill, it still works. Whoever sets it off: they take 10 chakra damage each turn for 2 turns; they are unable to reduce damage or become invulnerable for 2 turns; their skills cost 1 more random chakra for 2 turns.'],
+                yuhi_kurenai_tree_binding_death_trap: [TRAP, 'If this character uses any skill, it still works. Whoever sets it off: they are stunned for 1 turn.'],
+                yuhi_kurenai_cherry_blossom_suffocation_trap: [TRAP, 'If this character uses any skill, it still works. Whoever sets it off: for 1 turn, their team loses 1 random chakra each turn, starting this turn; they are unable to reduce damage or become invulnerable for 1 turn.'],
+                nidaime_hokage_bringer_of_darkness_counter: ['The first enemy to use a harmful non-Strategic skill on this character is countered: their skill is cancelled, and they suffer nothing else.',
+                    'The first enemy to use a harmful non-Strategic skill on this character is countered: their skill is cancelled. Whoever sets it off: their skills cost 1 more random chakra for 1 turn.'],
+            };
+            const fix = (value) => {
+                if (Array.isArray(value)) return value.map(fix);
+                if (!value || typeof value !== 'object') return value;
+                const next = Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, fix(entry)]));
+                const wording = fixes[next.statusId];
+                if (wording && next.metadata?.tooltipText === wording[0]) next.metadata = { ...next.metadata, tooltipText: wording[1] };
+                return next;
+            };
+            return { ...stored, skills: fix(stored.skills || []) };
+        },
+    },
+    {
+        // Quick Reflexes in the roster's wording for invulnerability skills. Description text only,
+        // and only while it still reads the old way.
+        id: 'kyuubi-naruto-quick-reflexes-copy-2026-12-08',
+        characterIds: ['kyuubi-naruto'],
+        apply(stored) {
+            return {
+                ...stored,
+                skills: (stored.skills || []).map((skill) => (skill?.id === 'kyuubi-naruto-quick-reflexes' &&
+                    skill.skilldescription === 'This skill makes Naruto invulnerable for 1 turn.'
+                    ? { ...skill, skilldescription: 'Naruto becomes invulnerable for 1 turn.' } : skill)),
+            };
+        },
+    },
+    {
+        // Earth Prison: the defense tooltip no longer promises the "+5 damage each turn" that was taken
+        // out in the ACP, and its "deal 10 less damage" effects on the enemy count as harmful.
+        id: 'jirobo-earth-prison-cleanup-2026-12-08',
+        characterIds: ['jirobo'],
+        apply(stored) {
+            const OLD_DEFENSE = "This character has 50 destructible defense. While it lasts, Jirōbō's damage increases by 5 each turn, permanently.";
+            const WEAKEN = ['jirobo_earth_prison_of_magnificent_nothingness_classboost', 'jirobo_earth_prison_of_magnificent_nothingness_classboost_2'];
+            const fix = (effect) => {
+                if (!effect || effect.type !== 'apply_status' || !effect.metadata) return effect;
+                if (effect.statusId === 'jirobo_earth_prison_of_magnificent_nothingness_defense' && effect.metadata.tooltipText === OLD_DEFENSE) {
+                    return { ...effect, metadata: { ...effect.metadata, tooltipText: 'This character has 50 destructible defense.' } };
+                }
+                if (WEAKEN.includes(effect.statusId) && effect.metadata.helpful === true) {
+                    const { helpful, ...metadata } = effect.metadata;
+                    return { ...effect, metadata: { ...metadata, harmful: true } };
+                }
+                return effect;
+            };
+            return {
+                ...stored,
+                skills: (stored.skills || []).map((skill) => (skill?.id === 'jirobo-earth-prison-of-magnificent-nothingness'
+                    ? { ...skill, effects: (skill.effects || []).map(fix) } : skill)),
+            };
+        },
+    },
+    {
+        // Shukaku Gaara's tooltips, easier to read in a match: one idea per line, and Sand Claw
+        // stacks show their running totals ("takes 30 piercing physical damage") instead of "10 per
+        // stack". Text only (plus the totals the stack tooltips show), and only where a tooltip
+        // still reads as the kit shipped on 2026-12-08.
+        id: 'shukaku-gaara-tooltips-2026-12-08',
+        characterIds: ['shukaku-gaara'],
+        apply(stored) {
+            const RECONSTRUCTION = 'This character has 15 destructible defense. When it ends, Gaara heals by the defense left.';
+            const LATER = 'When this ends, Gaara gains 15 more destructible defense for 1 turn.';
+            // statusId: [field, old text, new text, extra settings]
+            const TEXTS = {
+                shukaku_gaara_sand_claw_mark: ['tooltipTextTemplate',
+                    'Sand Claw stacks: {sandClaw}. Each time Gaara uses Sand Claw, this character takes 10 piercing physical damage per stack. Supreme Sand Claw deals 10 more damage per stack and uses them up.',
+                    'Sand Claw stacks: {sandClaw}.\nEach time Gaara uses Sand Claw, this character takes {sandClawDamage} piercing physical damage.\nSupreme Sand Claw deals {sandClawDamage} more damage to them and removes the stacks.',
+                    { stackDerivedNumericKeys: { sandClawDamage: 10 } }],
+                shukaku_gaara_sand_claw_ally_mark: ['tooltipTextTemplate',
+                    'Sand Claw stacks: {sandClaw}. Each time Gaara uses Sand Claw, this character gains 10 destructible defense per stack for 1 turn. Supreme Sand Claw gives 10 more destructible defense per stack and uses them up.',
+                    'Sand Claw stacks: {sandClaw}.\nEach time Gaara uses Sand Claw, this character gains {sandClawDefense} destructible defense for 1 turn.\nSupreme Sand Claw gives them {sandClawDefense} more destructible defense and removes the stacks.',
+                    { stackDerivedNumericKeys: { sandClawDefense: 10 } }],
+                shukaku_gaara_sand_claw_stack_defense: ['tooltipTextTemplate',
+                    'This character has {destructibleDefensePoints} destructible defense.',
+                    'This character has {destructibleDefensePoints} destructible defense from their Sand Claw stacks.'],
+                shukaku_gaara_constricting_sand_prison: ['tooltipText',
+                    "This character's skills cost 1 additional Taijutsu chakra and their Physical skills deal 20 less damage. Ends once they use a skill.",
+                    "This character's skills cost 1 additional Taijutsu chakra.\nTheir Physical skills deal 20 less damage.\nThis ends once they use a skill."],
+                shukaku_gaara_constricting_sand_prison_lockskills: ['tooltipText',
+                    'Constricting Sand Prison is in effect on an enemy: Gaara cannot use it again until it ends.',
+                    "Gaara can't use Constricting Sand Prison while it is on an enemy."],
+                shukaku_gaara_sand_reconstruction_defense: ['tooltipText', RECONSTRUCTION,
+                    'This character has 15 destructible defense.\nWhen it ends, Gaara heals by whatever is left of it.'],
+                shukaku_gaara_sand_reconstruction_defense_2: ['tooltipText', RECONSTRUCTION,
+                    'This character has 15 destructible defense.\nWhen it ends, Gaara heals by whatever is left of it.'],
+                shukaku_gaara_sand_reconstruction_defense_3: ['tooltipText', RECONSTRUCTION,
+                    'This character has 15 destructible defense.\nWhen it ends, Gaara heals by whatever is left of it.'],
+                shukaku_gaara_sand_reconstruction_later_2: ['tooltipText',
+                    'The following turn: Gaara gains 15 points of destructible defense for 1 turn.', LATER],
+                shukaku_gaara_sand_reconstruction_later: ['tooltipText',
+                    'In 2 turns: Gaara gains 15 points of destructible defense for 1 turn.', LATER],
+                shukaku_gaara_shukaku_take_over_defense: ['tooltipTextTemplate',
+                    "This character has {destructibleDefensePoints} destructible defense. Enemy effects can't destroy it.",
+                    "This character has {destructibleDefensePoints} destructible defense.\nEnemy effects can't destroy it outright; only damage wears it down."],
+            };
+            const fix = (value) => {
+                if (Array.isArray(value)) return value.map(fix);
+                if (!value || typeof value !== 'object') return value;
+                const next = Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, fix(entry)]));
+                const text = TEXTS[next.statusId];
+                if (text && next.metadata && next.metadata[text[0]] === text[1]) {
+                    next.metadata = { ...next.metadata, [text[0]]: text[2], ...(text[3] || {}) };
+                }
+                return next;
+            };
+            const quest = stored.passive?.awakening;
+            const OLD_PROGRESS = "Quest: reach 20 progress (progress comes each time Gaara's team ends a turn, each time Gaara uses a skill or each time Gaara takes damage). Progress: {awakeningProgress}/20.\n\nReward: Gaara Sand Claw becomes Supreme Sand Claw, Constricting Sand Prison becomes Drilling Air Bullet and Sand Reconstruction becomes Shukaku Awakening.";
+            const OLD_COMPLETED = 'Shukaku Take-Over is complete. Gaara Sand Claw becomes Supreme Sand Claw, Constricting Sand Prison becomes Drilling Air Bullet and Sand Reconstruction becomes Shukaku Awakening.';
+            const nextQuest = quest ? {
+                ...quest,
+                ...(quest.progressTooltipTextTemplate === OLD_PROGRESS ? { progressTooltipTextTemplate:
+                    "Quest progress: {awakeningProgress}/20.\nGaara gets 1 progress each time his team ends a turn, each time he uses a skill and each time he takes damage.\n\nReward: Shukaku takes over. Sand Claw becomes Supreme Sand Claw, Constricting Sand Prison becomes Drilling Air Bullet and Sand Reconstruction becomes Shukaku Awakening. Gaara gains destructible defense equal to his current health." } : {}),
+                ...(quest.completedTooltipText === OLD_COMPLETED ? { completedTooltipText:
+                    'Shukaku has taken over.\nSand Claw is now Supreme Sand Claw, Constricting Sand Prison is now Drilling Air Bullet and Sand Reconstruction is now Shukaku Awakening.' } : {}),
+            } : quest;
+            return {
+                ...stored,
+                skills: fix(stored.skills || []),
+                passive: stored.passive ? { ...stored.passive, ...(Array.isArray(stored.passive.rules) ? { rules: fix(stored.passive.rules) } : {}),
+                    ...(quest ? { awakening: nextQuest } : {}) } : stored.passive,
+            };
+        },
+    },
 ];
 const completedMigrationFields = (migrations, at) =>
     Object.fromEntries(migrations.map((migration) => [`completed.${migration.id}`, at]));

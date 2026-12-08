@@ -108,7 +108,8 @@ const SHARINGAN_SKILLS = [
     'uchiha-itachi-mangekyo-sharingan', 'uchiha-itachi-sharingan-insight',
 ];
 // Planned rewards not on the live roster yet; their missions are drafted with no reward linked.
-const DRAFT_REWARD_IDS = ['yashamaru', 'shukaku-gaara', 'yakushi-kabuto', 'sakon-and-ukon', 'drunken-lee', 'kyuubi-naruto'];
+// Yashamaru, Shukaku Gaara and Kyuubi Naruto are on the roster now (2026-12-08), so their missions unlock them.
+const DRAFT_REWARD_IDS = ['yakushi-kabuto', 'sakon-and-ukon', 'drunken-lee'];
 // Reward characters with no code file (made in the ACP Character Editor, or not built yet).
 const NEW_REWARD_NAMES = { yashamaru: 'Yashamaru', 'nidaime-hokage': 'Nidaime Hokage' };
 const winAny = (ids, wins, label) => ({ type: 'win_matches_any', character_ids: ids, character_name: label, wins });

@@ -72,7 +72,10 @@ module.exports = {
                         "stackMetadataKey": "sandClaw",
                         "stackDelta": 1,
                         "stackMax": 99,
-                        "tooltipTextTemplate": "Sand Claw stacks: {sandClaw}. Each time Gaara uses Sand Claw, this character takes 10 piercing physical damage per stack. Supreme Sand Claw deals 10 more damage per stack and uses them up."
+                        "tooltipTextTemplate": "Sand Claw stacks: {sandClaw}.\nEach time Gaara uses Sand Claw, this character takes {sandClawDamage} piercing physical damage.\nSupreme Sand Claw deals {sandClawDamage} more damage to them and removes the stacks.",
+                        "stackDerivedNumericKeys": {
+                            "sandClawDamage": 10
+                        }
                     }
                 },
                 {
@@ -89,7 +92,10 @@ module.exports = {
                         "stackMetadataKey": "sandClaw",
                         "stackDelta": 1,
                         "stackMax": 99,
-                        "tooltipTextTemplate": "Sand Claw stacks: {sandClaw}. Each time Gaara uses Sand Claw, this character gains 10 destructible defense per stack for 1 turn. Supreme Sand Claw gives 10 more destructible defense per stack and uses them up."
+                        "tooltipTextTemplate": "Sand Claw stacks: {sandClaw}.\nEach time Gaara uses Sand Claw, this character gains {sandClawDefense} destructible defense for 1 turn.\nSupreme Sand Claw gives them {sandClawDefense} more destructible defense and removes the stacks.",
+                        "stackDerivedNumericKeys": {
+                            "sandClawDefense": 10
+                        }
                     }
                 }
             ]
@@ -124,7 +130,7 @@ module.exports = {
                         "removeOnSourceDeath": true,
                         "uniqueEnemyMarkFromSource": true,
                         "endsAfterOwnerUsesSkill": true,
-                        "tooltipText": "This character's skills cost 1 additional Taijutsu chakra and their Physical skills deal 20 less damage. Ends once they use a skill."
+                        "tooltipText": "This character's skills cost 1 additional Taijutsu chakra.\nTheir Physical skills deal 20 less damage.\nThis ends once they use a skill."
                     }
                 },
                 {
@@ -140,7 +146,7 @@ module.exports = {
                         "helpful": true,
                         "cannotBeCleansed": true,
                         "endsWithPlacedStatusId": "shukaku_gaara_constricting_sand_prison",
-                        "tooltipText": "Constricting Sand Prison is in effect on an enemy: Gaara cannot use it again until it ends."
+                        "tooltipText": "Gaara can't use Constricting Sand Prison while it is on an enemy."
                     }
                 }
             ],
@@ -175,7 +181,7 @@ module.exports = {
                         "helpful": true,
                         "destructibleDefensePoints": 15,
                         "healRemainingDefenseOnExpire": true,
-                        "tooltipText": "This character has 15 destructible defense. When it ends, Gaara heals by the defense left."
+                        "tooltipText": "This character has 15 destructible defense.\nWhen it ends, Gaara heals by whatever is left of it."
                     }
                 },
                 {
@@ -185,7 +191,7 @@ module.exports = {
                     "scope": "self",
                     "metadata": {
                         "helpful": true,
-                        "tooltipText": "The following turn: Gaara gains 15 points of destructible defense for 1 turn.",
+                        "tooltipText": "When this ends, Gaara gains 15 more destructible defense for 1 turn.",
                         "onExpireEffects": [
                             {
                                 "type": "apply_status",
@@ -195,7 +201,7 @@ module.exports = {
                                     "helpful": true,
                                     "destructibleDefensePoints": 15,
                                     "healRemainingDefenseOnExpire": true,
-                                    "tooltipText": "This character has 15 destructible defense. When it ends, Gaara heals by the defense left."
+                                    "tooltipText": "This character has 15 destructible defense.\nWhen it ends, Gaara heals by whatever is left of it."
                                 }
                             }
                         ]
@@ -208,7 +214,7 @@ module.exports = {
                     "scope": "self",
                     "metadata": {
                         "helpful": true,
-                        "tooltipText": "In 2 turns: Gaara gains 15 points of destructible defense for 1 turn.",
+                        "tooltipText": "When this ends, Gaara gains 15 more destructible defense for 1 turn.",
                         "onExpireEffects": [
                             {
                                 "type": "apply_status",
@@ -218,7 +224,7 @@ module.exports = {
                                     "helpful": true,
                                     "destructibleDefensePoints": 15,
                                     "healRemainingDefenseOnExpire": true,
-                                    "tooltipText": "This character has 15 destructible defense. When it ends, Gaara heals by the defense left."
+                                    "tooltipText": "This character has 15 destructible defense.\nWhen it ends, Gaara heals by whatever is left of it."
                                 }
                             }
                         ]
@@ -401,8 +407,8 @@ module.exports = {
         "description": "Quest: End 20 turns. When Gaara uses a skill or when he takes damage, this quest also advances +1.\nReward: Shukaku will take over, replacing Gaara's abilities. When this happens, Gaara will gain destructible defense equal to his current health. This destructible defense cannot be instantly destroyed by enemy effects.",
         "awakening": {
             "statusId": "shukaku_gaara_shukaku_take_over_awakened",
-            "progressTooltipTextTemplate": "Quest: reach 20 progress (progress comes each time Gaara's team ends a turn, each time Gaara uses a skill or each time Gaara takes damage). Progress: {awakeningProgress}/20.\n\nReward: Gaara Sand Claw becomes Supreme Sand Claw, Constricting Sand Prison becomes Drilling Air Bullet and Sand Reconstruction becomes Shukaku Awakening.",
-            "completedTooltipText": "Shukaku Take-Over is complete. Gaara Sand Claw becomes Supreme Sand Claw, Constricting Sand Prison becomes Drilling Air Bullet and Sand Reconstruction becomes Shukaku Awakening.",
+            "progressTooltipTextTemplate": "Quest progress: {awakeningProgress}/20.\nGaara gets 1 progress each time his team ends a turn, each time he uses a skill and each time he takes damage.\n\nReward: Shukaku takes over. Sand Claw becomes Supreme Sand Claw, Constricting Sand Prison becomes Drilling Air Bullet and Sand Reconstruction becomes Shukaku Awakening. Gaara gains destructible defense equal to his current health.",
+            "completedTooltipText": "Shukaku has taken over.\nSand Claw is now Supreme Sand Claw, Constricting Sand Prison is now Drilling Air Bullet and Sand Reconstruction is now Shukaku Awakening.",
             "metadata": {
                 "helpful": true,
                 "permanent": true,
@@ -487,7 +493,7 @@ module.exports = {
                                     "destructibleDefensePoints"
                                 ]
                             },
-                            "tooltipTextTemplate": "This character has {destructibleDefensePoints} destructible defense."
+                            "tooltipTextTemplate": "This character has {destructibleDefensePoints} destructible defense from their Sand Claw stacks."
                         }
                     }
                 ]
@@ -508,7 +514,7 @@ module.exports = {
                             "cannotBeCleansed": true,
                             "destructibleDefenseFromHolderHealth": true,
                             "defenseCannotBeDestroyedByEnemies": true,
-                            "tooltipTextTemplate": "This character has {destructibleDefensePoints} destructible defense. Enemy effects can't destroy it."
+                            "tooltipTextTemplate": "This character has {destructibleDefensePoints} destructible defense.\nEnemy effects can't destroy it outright; only damage wears it down."
                         }
                     }
                 ]

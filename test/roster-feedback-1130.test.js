@@ -84,12 +84,11 @@ test('roster feedback: Kisame\'s Samehada Guard hits every Physical attacker wit
     });
 });
 
-test('roster feedback: Jirōbō\'s prison adds 5 damage each turn after the first; Kid Gaara\'s bonus lands the following turn', () => {
-    const prison = play(byId('jirobo'), [cast('p1', 0, 'jirobo-earth-prison-of-magnificent-nothingness', { side: 'p2', slot: 0 }), END, END, END, END, END]);
-    assert.ok(unit(last(prison), 'p1', 0).statuses.some((status) => status.text === 'This character deals 10 additional damage.'));
-
-    const gaara = play(byId('kid-gaara'), [cast('p1', 0, 'kid-gaara-controlled-sand-binding', { side: 'p2', slot: 0 }), END, END, END, END,
+// Jirōbō's "5 more damage each turn" was taken out of Earth Prison in the ACP (2026-12-05).
+test('roster feedback: Kid Gaara\'s bonus lands the following turn', () => {
+    // Since 2026-12-08 (ACP) the bonus needs Sand Binding still on its way: Dune Funeral on Gaara's next turn.
+    const gaara = play(byId('kid-gaara'), [cast('p1', 0, 'kid-gaara-controlled-sand-binding', { side: 'p2', slot: 0 }), END, END,
         cast('p1', 0, 'kid-gaara-dune-funeral', { side: 'p2', slot: 0 }), END, END, END]);
-    assert.equal(unit(gaara[6], 'p2', 0).hp, 80, '20 now');
+    assert.equal(unit(gaara[4], 'p2', 0).hp, 80, '20 now');
     assert.equal(unit(last(gaara), 'p2', 0).hp, 70, 'and 10 the following turn');
 });

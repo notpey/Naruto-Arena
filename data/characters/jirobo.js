@@ -139,7 +139,7 @@ module.exports = {
                     "scope": "self",
                     "metadata": {
                         "helpful": true,
-                        "tooltipText": "This character has 50 destructible defense. While it lasts, Jirōbō's damage increases by 5 each turn, permanently.",
+                        "tooltipText": "This character has 50 destructible defense.",
                         "destructibleDefensePoints": 50
                     }
                 },
@@ -186,12 +186,12 @@ module.exports = {
                     "duration": 99,
                     "scope": "target",
                     "metadata": {
-                        "helpful": true,
                         "tooltipText": "This character's Physical skills deal 10 less damage.",
                         "endsWithCasterStatusId": "jirobo_earth_prison_of_magnificent_nothingness_defense",
                         "damageDebuffBySkillClass": {
                             "Physical": 10
-                        }
+                        },
+                        "harmful": true
                     }
                 },
                 {
@@ -200,12 +200,12 @@ module.exports = {
                     "duration": 99,
                     "scope": "target",
                     "metadata": {
-                        "helpful": true,
                         "tooltipText": "This character's Chakra skills deal 10 less damage.",
                         "damageDebuffBySkillClass": {
                             "Chakra": 10
                         },
-                        "endsWithCasterStatusId": "jirobo_earth_prison_of_magnificent_nothingness_defense"
+                        "endsWithCasterStatusId": "jirobo_earth_prison_of_magnificent_nothingness_defense",
+                        "harmful": true
                     }
                 }
             ],
