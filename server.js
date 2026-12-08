@@ -3494,6 +3494,12 @@ const buildCharacterCatalog = () =>
         name: typeof character.name === 'string' ? character.name : '',
         facePicture: typeof character.facePicture === 'string' ? character.facePicture : '',
         requiredMissionId: typeof character.requiredMissionId === 'string' ? character.requiredMissionId.trim() : '',
+        // The roster description (the field name's typo is canonical). News posts quote it when a character is released.
+        description: typeof character.characterdeescription === 'string' ? character.characterdeescription : '',
+        // The passive can be balanced like any skill, so patch notes need it too. It has no id of its own.
+        passive: character.passive && typeof character.passive.name === 'string' && character.passive.name.trim()
+            ? { id: 'passive', name: character.passive.name, skillimage: typeof character.passive.icon === 'string' ? character.passive.icon : '' }
+            : null,
         skills: (Array.isArray(character.skills) ? character.skills : []).map((skill = {}) => ({
             id: typeof skill.id === 'string' ? skill.id : '',
             name: typeof skill.name === 'string' ? skill.name : '',
@@ -3811,14 +3817,102 @@ const normalizeNewsChanges = (value) =>
         .filter(Boolean)
         .slice(0, 200);
 
+const NEWS_CHANGE_TAGS = ['buff', 'nerf', 'adjustment', 'rework'];
+
+const cleanNewsString = (value, maxLength) =>
+    (typeof value === 'string' ? value.replace(/\r\n?/g, '\n').trim() : '').slice(0, maxLength);
+
+// News images are links to pictures hosted elsewhere (https) or files the site serves itself.
+const cleanNewsImageUrl = (value) => {
+    const url = cleanNewsString(value, 600);
+    if (/^https:\/\/[^\s"'<>\\]+$/i.test(url)) return url;
+    if (/^\/?[A-Za-z0-9_\-/.]+\.(png|jpe?g|gif|webp)$/i.test(url) && !url.includes('..')) return url;
+    return '';
+};
+
+// Name, portrait and skill pictures follow the current roster, so a renamed skill or new art shows in old
+// posts too. The copy saved with the post is the fallback for a character that is no longer listed.
+const resolveNewsCharacter = (entry = {}) => {
+    const characterId = cleanNewsString(entry.characterId, 120);
+    const character = characterId ? characterCatalog.find((item) => item.characterId === characterId) : null;
+    return {
+        character,
+        characterId,
+        characterName: character ? character.name : cleanNewsString(entry.characterName, 120),
+        facePicture: character ? character.facePicture : cleanNewsImageUrl(entry.facePicture),
+    };
+};
+
+const normalizeNewsChangeSkill = (entry, character) => {
+    if (!entry || typeof entry !== 'object') return null;
+    const text = cleanNewsString(entry.text, 2000);
+    if (!text) return null;
+    const skillId = cleanNewsString(entry.skillId, 120);
+    if (skillId === 'general') {
+        return { skillId, skillName: 'General', skillimage: '', text };
+    }
+    const known = character
+        ? (skillId === 'passive' ? character.passive : (character.skills || []).find((skill) => skill.id === skillId))
+        : null;
+    const skillName = known ? known.name : cleanNewsString(entry.skillName, 120);
+    if (!skillId && !skillName) return null;
+    return {
+        skillId,
+        skillName: skillName || skillId,
+        skillimage: known ? known.skillimage || '' : cleanNewsImageUrl(entry.skillimage),
+        text,
+    };
+};
+
+const normalizeNewsBlock = (entry) => {
+    if (!entry || typeof entry !== 'object') return null;
+    const type = typeof entry.type === 'string' ? entry.type.trim().toLowerCase() : 'paragraph';
+    if (type === 'divider') return { type, text: '' };
+    if (type === 'paragraph') {
+        const text = typeof entry.text === 'string' ? entry.text.trim() : '';
+        return text ? { type, text } : null;
+    }
+    if (type === 'image') {
+        const url = cleanNewsImageUrl(entry.url);
+        return url ? { type, url, caption: cleanNewsString(entry.caption, 300) } : null;
+    }
+    if (type === 'release') {
+        const resolved = resolveNewsCharacter(entry);
+        if (!resolved.characterId && !resolved.characterName) return null;
+        return {
+            type,
+            characterId: resolved.characterId,
+            characterName: resolved.characterName,
+            facePicture: resolved.facePicture,
+            description: cleanNewsString(entry.description, 1500),
+            note: cleanNewsString(entry.note, 300),
+        };
+    }
+    if (type === 'changes') {
+        const resolved = resolveNewsCharacter(entry);
+        if (!resolved.characterId && !resolved.characterName) return null;
+        const tag = typeof entry.tag === 'string' ? entry.tag.trim().toLowerCase() : '';
+        return {
+            type,
+            characterId: resolved.characterId,
+            characterName: resolved.characterName,
+            facePicture: resolved.facePicture,
+            tag: NEWS_CHANGE_TAGS.includes(tag) ? tag : '',
+            why: cleanNewsString(entry.why, 500),
+            skills: (Array.isArray(entry.skills) ? entry.skills : [])
+                .map((skill) => normalizeNewsChangeSkill(skill, resolved.character))
+                .filter(Boolean)
+                .slice(0, 12),
+        };
+    }
+    return null;
+};
+
 const normalizeNewsBlocks = (value, fallbackContent) => {
     if (Array.isArray(value) && value.length) {
         return value
-            .map((entry) => ({
-                type: typeof entry?.type === 'string' ? entry.type.trim().toLowerCase() : 'paragraph',
-                text: typeof entry?.text === 'string' ? entry.text.trim() : '',
-            }))
-            .filter((entry) => entry.type === 'divider' || (entry.type === 'paragraph' && entry.text))
+            .map(normalizeNewsBlock)
+            .filter(Boolean)
             .slice(0, 200);
     }
     if (typeof fallbackContent === 'string' && fallbackContent.trim()) {
@@ -4525,6 +4619,7 @@ const PUBLIC_ROOT_SCRIPTS = new Set([
     'news-author.js',
     'news-composer.js',
     'news-page.js',
+    'news-render.js',
     'recovery-client.js',
     'roster-catalog.js',
     'script.js',

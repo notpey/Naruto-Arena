@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="brand.css" />
+  <link rel="stylesheet" href="news-render.css" />
   <style>
     :root {
       --line: var(--ca-iron);
@@ -1221,8 +1222,7 @@
                 <input type="checkbox" id="news-supporters-only" />
                 <span><strong>Supporters only</strong> Only supporters (any tier) and staff can see this post. Everyone else won't know it exists.</span>
               </label>
-              <div class="news-compose-section"><div class="news-compose-heading"><div><h3>Article</h3><p>Arrange paragraphs, section headings, lists, and dividers.</p></div></div><div id="news-block-editor" class="news-block-editor"></div><div class="news-add-actions"><button type="button" data-news-add-block="paragraph">+ Paragraph</button><button type="button" data-news-add-block="heading">+ Heading</button><button type="button" data-news-add-block="list">+ List</button><button type="button" data-news-add-block="divider">+ Divider</button></div></div>
-              <div class="news-compose-section"><div class="news-compose-heading"><div><h3>Character changes</h3><p>Choose a roster portrait and skill. Their images appear automatically in the published post.</p></div><button type="button" class="news-admin-button secondary" id="news-add-change">+ Add change</button></div><p class="news-admin-status" id="news-catalog-status" aria-live="polite">Loading characters…</p><div id="news-change-editor" class="news-change-editor"></div></div>
+              <div class="news-compose-section"><div class="news-compose-heading"><div><h3>Post</h3><p>Write from top to bottom. Use <strong>Add here</strong> to put a heading, list, picture, new character or character changes exactly where you want it. Drag the handle on the left to move a block.</p></div></div><p class="news-admin-status" id="news-catalog-status" aria-live="polite">Loading characters…</p><div id="news-block-editor" class="nc-doc"></div></div>
               <p class="news-admin-status" id="news-admin-status" aria-live="polite"></p>
               <div class="news-admin-actions">
                 <button class="news-admin-button primary" type="submit" id="news-save-button">Publish post</button>
@@ -1242,6 +1242,7 @@
 
   </div>
   <script src="./news-composer.js" defer></script>
+  <script src="./news-render.js" defer></script>
   <script src="./news-author.js" defer></script>
   <script src="./site.js" defer></script>
   <script src="./nav.js" defer></script>

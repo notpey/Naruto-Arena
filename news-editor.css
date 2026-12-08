@@ -111,3 +111,118 @@ body ::selection { color: #161419; background: #dca86a; }
   body .news-change-fields { grid-template-columns: 1fr; }
   body .news-composer-row-top > select { min-width: 0; }
 }
+
+/* ---------- Post editor (news-composer.js) ----------
+   One column of blocks. Fields stay quiet until hovered or focused so the column reads like the post;
+   the block tools and the "Add here" lines come forward on hover and on keyboard focus. */
+#newsroom .nc-doc { display: grid; margin: 0 -8px; }
+#newsroom .nc-block { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 6px; align-items: start; padding: 8px 8px 8px 0; border-radius: 6px; transition: background-color .15s ease-out; }
+#newsroom .nc-block:hover, #newsroom .nc-block:focus-within { background: #191a21; }
+#newsroom .nc-block.is-dragging { opacity: .45; }
+#newsroom .nc-block.is-drop-before { box-shadow: inset 0 2px 0 #e3ad68; }
+#newsroom .nc-block.is-drop-after { box-shadow: inset 0 -2px 0 #e3ad68; }
+#newsroom .nc-grip { display: grid; place-items: center; width: 28px; height: 32px; margin-top: 18px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #8f8a92; cursor: grab; touch-action: none; }
+#newsroom .nc-grip:hover { color: #f1ece5; background: #25262e; }
+#newsroom .nc-grip:active { cursor: grabbing; }
+#newsroom .nc-body { min-width: 0; display: grid; gap: 6px; }
+#newsroom .nc-kind { color: #9c96a0; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+#newsroom .nc-tools { display: flex; gap: 2px; padding-top: 18px; }
+#newsroom .nc-icon { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 4px; background: transparent; color: #b8b3b9; cursor: pointer; }
+#newsroom .nc-icon:hover:not(:disabled) { border-color: #4b4750; background: #25262e; color: #fff; }
+#newsroom .nc-icon[data-action="remove"]:hover, #newsroom .nc-icon[data-action="skill-remove"]:hover { border-color: #a3484b; color: #ffb3aa; }
+#newsroom .nc-icon:disabled { opacity: .3; cursor: default; }
+@media (hover: hover) {
+  #newsroom .nc-tools, #newsroom .nc-grip { opacity: 0; transition: opacity .15s ease-out; }
+  #newsroom .nc-block:hover .nc-tools, #newsroom .nc-block:focus-within .nc-tools,
+  #newsroom .nc-block:hover .nc-grip, #newsroom .nc-block:focus-within .nc-grip, #newsroom .nc-grip:focus-visible { opacity: 1; }
+}
+
+/* Fields */
+#newsroom .nc-input { width: 100%; box-sizing: border-box; min-height: 40px; padding: 9px 11px; border: 1px solid #45434b; border-radius: 4px; background: #0e0f13; color: #f4f1ed; font: inherit; font-size: 14px; line-height: 1.5; }
+#newsroom .nc-input::placeholder { color: #a5a0a5; }
+#newsroom .nc-input:focus { outline: 0; border-color: #d69a55; box-shadow: 0 0 0 2px rgba(214, 154, 85, .2); }
+#newsroom .nc-textarea { min-height: 64px; resize: vertical; overflow: hidden; }
+#newsroom .nc-prose, #newsroom .nc-heading-input { border-color: transparent; background: transparent; padding-left: 10px; }
+#newsroom .nc-prose { font-size: 15px; line-height: 1.65; }
+#newsroom .nc-block:hover .nc-prose, #newsroom .nc-block:hover .nc-heading-input { border-color: #3d3a42; }
+#newsroom .nc-prose:focus, #newsroom .nc-heading-input:focus { background: #0e0f13; }
+#newsroom .nc-heading-input { min-height: 44px; color: #f1cf9e; font-size: 22px; font-weight: 800; letter-spacing: -.015em; }
+#newsroom .nc-divider { height: 1px; margin: 14px 10px; border: 0; background: #5b4a3c; }
+#newsroom .nc-field { display: grid; gap: 6px; }
+#newsroom .nc-field-label { color: #d6cec4; font-size: 12px; font-weight: 700; }
+#newsroom .nc-hint { margin: 0; color: #b8b3b9; font-size: 12.5px; }
+#newsroom .nc-warn { color: #f2b0a9; }
+#newsroom .nc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+#newsroom .nc-empty { margin: 8px 0; color: #b8b3b9; font-size: 13px; }
+
+/* Buttons */
+#newsroom .nc-chip { min-height: 34px; padding: 6px 12px; border: 1px solid #4b4750; border-radius: 4px; background: #222127; color: #f1e7db; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+#newsroom .nc-chip:hover { border-color: #d69a55; background: #2d2a2f; }
+#newsroom .nc-chip.is-character { border-color: #6b5640; }
+#newsroom .nc-link { justify-self: start; min-height: 32px; padding: 4px 2px; border: 0; background: none; color: #efb36d; font: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#newsroom .nc-link:hover { color: #ffd19a; }
+
+/* Add here */
+#newsroom .nc-insert { padding: 0 8px 0 34px; }
+#newsroom .nc-insert-toggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 26px; padding: 0; border: 0; background: none; color: #8f8a92; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+#newsroom .nc-insert-toggle::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .3; }
+#newsroom .nc-insert-toggle svg { flex: none; }
+#newsroom .nc-insert-toggle:hover, #newsroom .nc-insert-toggle[aria-expanded="true"] { color: #efb36d; }
+@media (hover: hover) {
+  #newsroom .nc-insert-toggle { opacity: .55; transition: opacity .15s ease-out, color .15s ease-out; }
+  #newsroom .nc-insert-toggle:hover, #newsroom .nc-insert-toggle:focus-visible, #newsroom .nc-insert-toggle[aria-expanded="true"] { opacity: 1; }
+}
+#newsroom .nc-insert-menu { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; padding: 10px; border: 1px solid #3d3a42; border-radius: 6px; background: #1b1c23; }
+
+/* Character, picture and change blocks */
+#newsroom .nc-card { display: grid; gap: 12px; padding: 14px; border: 1px solid #3d3a42; border-radius: 6px; background: #1b1c23; }
+#newsroom .nc-character { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+#newsroom .nc-face { flex: none; object-fit: cover; border: 1px solid #67584b; border-radius: 4px; background: #0e0f13; }
+#newsroom .nc-character-name { color: #f3c98e !important; font-size: 18px; font-weight: 800; }
+#newsroom .nc-character .nc-link { margin-left: auto; }
+#newsroom .nc-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+#newsroom .nc-tag { min-height: 32px; padding: 4px 10px; border: 1px solid #4b4750; border-radius: 3px; background: transparent; color: #d6cec4; font: inherit; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; cursor: pointer; }
+#newsroom .nc-tag:hover { border-color: #8a8290; color: #fff; }
+#newsroom .nc-tag[aria-pressed="true"] { color: #fff; }
+#newsroom .nc-tag--buff[aria-pressed="true"] { border-color: #3f7a4c; background: #3f7a4c; }
+#newsroom .nc-tag--nerf[aria-pressed="true"] { border-color: #a3484b; background: #a3484b; }
+#newsroom .nc-tag--adjustment[aria-pressed="true"] { border-color: #4a5563; background: #4a5563; }
+#newsroom .nc-tag--rework[aria-pressed="true"] { border-color: #6a55b0; background: #6a55b0; }
+#newsroom .nc-skill { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid #34323a; }
+#newsroom .nc-skill-head { display: flex; align-items: center; gap: 10px; }
+#newsroom .nc-skill-head strong { color: #f7f2eb; font-size: 14px; }
+#newsroom .nc-skill-head .nc-icon { margin-left: auto; }
+#newsroom .nc-skill-icon { flex: none; width: 32px; height: 32px; object-fit: cover; border: 1px solid #4b4750; border-radius: 3px; }
+#newsroom .nc-skill-icon--empty { display: grid; place-items: center; background: #25262e; color: #b8b3b9; font-size: 13px; font-weight: 800; }
+#newsroom .nc-skill-kind { color: #b8b3b9; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+#newsroom .nc-add-skills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 12px; border-top: 1px solid #34323a; }
+#newsroom .nc-add-skills .nc-field-label { margin-right: 4px; }
+#newsroom .nc-image-preview { display: block; max-width: 100%; max-height: 260px; border-radius: 4px; object-fit: contain; justify-self: start; }
+
+/* Character picker */
+#newsroom .nc-picker { display: grid; gap: 10px; padding: 14px; border: 1px solid #6b5640; border-radius: 6px; background: #1b1c23; }
+#newsroom .nc-picker-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; max-height: 300px; overflow: auto; }
+#newsroom .nc-picker-results .nc-hint { grid-column: 1 / -1; }
+#newsroom .nc-pick { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 5px 10px 5px 5px; border: 1px solid #3d3a42; border-radius: 4px; background: #222127; color: #f1e7db; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+#newsroom .nc-pick:hover { border-color: #d69a55; background: #2d2a2f; }
+#newsroom .nc-pick img { flex: none; width: 32px; height: 32px; object-fit: cover; border-radius: 3px; }
+
+#newsroom .nc-grip:focus-visible, #newsroom .nc-icon:focus-visible, #newsroom .nc-chip:focus-visible, #newsroom .nc-link:focus-visible,
+#newsroom .nc-insert-toggle:focus-visible, #newsroom .nc-tag:focus-visible, #newsroom .nc-pick:focus-visible { outline: 2px solid #e6ad6e; outline-offset: 2px; }
+#news-live-preview .news-post { background: #101620 !important; }
+
+@media (max-width: 640px) {
+  #newsroom .nc-doc { margin: 0; }
+  #newsroom .nc-block { grid-template-columns: minmax(0, 1fr); padding: 8px 0; }
+  #newsroom .nc-grip { display: none; }
+  #newsroom .nc-tools { grid-row: 1; justify-content: flex-end; padding-top: 0; }
+  #newsroom .nc-insert { padding: 0; }
+  #newsroom .nc-icon { width: 40px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #newsroom .nc-block, #newsroom .nc-tools, #newsroom .nc-grip, #newsroom .nc-insert-toggle { transition: none; }
+}
+/* brand.css paints bold text and paragraphs near-black with !important on legacy-light pages. */
+#newsroom .nc-skill-head strong, #newsroom .news-compose-heading p strong, #newsroom .news-supporters-option strong { color: #f7f2eb !important; }
+#newsroom p.nc-warn { color: #f2b0a9 !important; }
+#newsroom .nc-tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }

@@ -1,0 +1,107 @@
+/* News post body, drawn by news-render.js on the news page, the homepage feed and the newsroom
+   preview, all of which are dark. Sizes are in em so the body follows its page's text size. */
+.nr {
+  --nr-ink: #e4ddd5;
+  --nr-strong: #f7f1ea;
+  --nr-muted: #bdb4aa;
+  --nr-heading: #f1cf9e;
+  --nr-name: #f0d0a2;
+  --nr-line: #39404b;
+  --nr-rule: #5b4a3c;
+  --nr-link: #e9ad6a;
+  --nr-frame: #59524d;
+  --nr-well: #1a2029;
+  color: var(--nr-ink);
+}
+.nr > :first-child { margin-top: 0; }
+.nr a { color: var(--nr-link); text-underline-offset: 3px; }
+.nr .nr-text { margin: 0 0 1.25em; color: var(--nr-ink) !important; white-space: pre-line; }
+.nr .nr-heading { scroll-margin-top: 24px; margin: 2.4em 0 .9em; padding-bottom: .45em; border-bottom: 1px solid var(--nr-rule); color: var(--nr-heading) !important; font-size: 1.6em; line-height: 1.25; letter-spacing: -.015em; text-shadow: none !important; }
+.nr .nr-heading::before, .nr .nr-heading::after { content: none; }
+.nr .nr-list { display: grid; gap: .4em; margin: 0 0 1.4em; padding-left: 1.4em; }
+.nr .nr-list li::marker, .nr .nr-lines li::marker { color: var(--nr-link); }
+.nr .nr-divider { height: 1px; margin: 2em 0; border: 0; background: var(--nr-rule); }
+.nr .nr-figure { margin: 0 0 1.6em; }
+.nr .nr-figure img { display: block; max-width: 100%; height: auto; border-radius: 4px; }
+.nr .nr-figure figcaption { margin-top: .5em; color: var(--nr-muted); font-size: .85em; }
+
+/* At a glance */
+.nr .nr-summary { display: grid; gap: .45em; margin: 0 0 2em; padding: .9em 1.1em; border: 1px solid var(--nr-line); border-radius: 6px; }
+.nr .nr-summary-row { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: .8em; align-items: baseline; }
+.nr .nr-summary dt { color: var(--nr-muted); font-size: .8em; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.nr .nr-summary dd { margin: 0; color: var(--nr-strong); font-weight: 600; }
+.nr .nr-summary a { color: inherit; text-decoration-color: var(--nr-link); }
+.nr .nr-summary a:hover { color: var(--nr-link); }
+
+/* Portraits and tags */
+.nr .nr-portrait { display: block; flex: none; align-self: start; border-radius: 4px; transition: transform .15s ease-out, box-shadow .15s ease-out; }
+.nr .nr-portrait img { display: block; object-fit: cover; border: 1px solid var(--nr-frame); border-radius: 4px; background: var(--nr-well); }
+.nr a.nr-portrait:hover { transform: translateY(-1px); box-shadow: 0 0 0 2px var(--nr-link); }
+.nr .nr-tag { display: inline-flex; align-items: center; min-height: 1.6em; padding: 0 .6em; border-radius: 3px; font-size: .68em; font-weight: 800; letter-spacing: .08em; line-height: 1; text-transform: uppercase; vertical-align: .25em; white-space: nowrap; }
+.nr .nr-tag--new { background: #e3ad68; color: #1c1206; }
+.nr .nr-tag--buff { background: #3f7a4c; color: #f2fbf3; }
+.nr .nr-tag--nerf { background: #a3484b; color: #fff3f3; }
+.nr .nr-tag--adjustment { background: #4a5563; color: #eef1f4; }
+.nr .nr-tag--rework { background: #6a55b0; color: #f5f1ff; }
+.nr .nr-name { scroll-margin-top: 24px; margin: 0; color: var(--nr-name) !important; font-size: 1.3em; font-weight: 800; line-height: 1.25; text-shadow: none !important; }
+
+/* New character */
+.nr .nr-release { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 1.2em; padding: 1.3em 0; scroll-margin-top: 24px; }
+.nr .nr-release + .nr-release, .nr .nr-change + .nr-change, .nr .nr-release + .nr-change, .nr .nr-change + .nr-release { border-top: 1px solid var(--nr-line); }
+.nr .nr-release.nr-no-portrait { grid-template-columns: minmax(0, 1fr); }
+.nr .nr-release .nr-portrait img { width: 96px; height: 96px; }
+.nr .nr-release .nr-name { margin-bottom: .35em; }
+.nr .nr-desc { margin: 0; color: var(--nr-ink) !important; max-width: 72ch; }
+.nr .nr-note { margin: .6em 0 0; color: var(--nr-muted) !important; font-style: italic; font-size: .93em; }
+
+/* Character changes */
+.nr .nr-change { padding: 1.4em 0; scroll-margin-top: 24px; }
+.nr .nr-change-head { display: flex; align-items: center; flex-wrap: wrap; gap: .5em 14px; }
+.nr .nr-change-head .nr-portrait img { width: 64px; height: 64px; }
+.nr .nr-why,
+.nr .nr-skill { margin-left: 78px; }
+.nr .nr-why { margin-top: .75em; margin-bottom: 0; max-width: 70ch; color: var(--nr-muted) !important; font-style: italic; }
+.nr .nr-skill { margin-top: 1em; padding-top: 1em; border-top: 1px solid var(--nr-line); }
+.nr .nr-skill-head { display: flex; align-items: center; gap: 10px; }
+.nr .nr-skill-icon { flex: none; width: 32px; height: 32px; object-fit: cover; border: 1px solid var(--nr-frame); border-radius: 3px; background: var(--nr-well); }
+.nr .nr-skill-name { color: var(--nr-strong); font-weight: 800; }
+.nr .nr-skill-kind { color: var(--nr-muted); font-size: .78em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.nr .nr-lines { display: grid; gap: .3em; margin: .55em 0 0; padding-left: 1.2em; }
+.nr .nr-lines li { color: var(--nr-ink); }
+.nr .nr-label { margin-right: .3em; color: var(--nr-strong); font-weight: 700; }
+.nr .nr-old { color: var(--nr-muted); }
+.nr .nr-arrow { margin: 0 .45em; color: var(--nr-link); vertical-align: middle; }
+.nr .nr-new { color: var(--nr-strong); font-weight: 800; }
+.nr .nr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.nr a.nr-portrait:focus-visible, .nr .nr-summary a:focus-visible { outline: 2px solid var(--nr-link); outline-offset: 3px; }
+
+@media (max-width: 600px) {
+  .nr .nr-release { grid-template-columns: 64px minmax(0, 1fr); gap: 14px; }
+  .nr .nr-release .nr-portrait img { width: 64px; height: 64px; }
+  .nr .nr-change-head .nr-portrait img { width: 52px; height: 52px; }
+  .nr .nr-why, .nr .nr-skill { margin-left: 0; }
+  .nr .nr-summary-row { grid-template-columns: minmax(0, 1fr); gap: .1em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nr .nr-portrait { transition: none; }
+  .nr a.nr-portrait:hover { transform: none; }
+}
+
+/* Legacy page rules (brand.css) paint every heading, bold and paragraph with !important and
+   selectors as strong as (0,5,1). The :not(#nr-x) below adds id-level weight so the post's own
+   colours and spacing win on every page that shows it. */
+.nr .nr-heading:not(#nr-x) { margin: 2.4em 0 .9em !important; color: var(--nr-heading) !important; font-weight: 800 !important; }
+.nr > .nr-heading:first-child:not(#nr-x) { margin-top: 0 !important; }
+.nr .nr-name:not(#nr-x) { margin: 0 !important; color: var(--nr-name) !important; font-weight: 800 !important; }
+.nr .nr-release .nr-name:not(#nr-x) { margin-bottom: .35em !important; }
+.nr .nr-new:not(#nr-x), .nr .nr-label:not(#nr-x), .nr .nr-skill-name:not(#nr-x) { color: var(--nr-strong) !important; }
+.nr .nr-text:not(#nr-x), .nr .nr-desc:not(#nr-x) { color: var(--nr-ink) !important; font-weight: 400 !important; }
+.nr .nr-why:not(#nr-x), .nr .nr-note:not(#nr-x) { color: var(--nr-muted) !important; font-weight: 400 !important; font-style: italic !important; }
+.nr .nr-summary dt:not(#nr-x) { color: var(--nr-muted) !important; font-weight: 800 !important; }
+.nr .nr-tag:not(#nr-x) { font-weight: 800 !important; opacity: 1; }
+.nr .nr-tag--new:not(#nr-x) { background: #e3ad68 !important; color: #1c1206 !important; }
+.nr .nr-tag--buff:not(#nr-x) { color: #f2fbf3 !important; }
+.nr .nr-tag--nerf:not(#nr-x) { color: #fff3f3 !important; }
+.nr .nr-tag--adjustment:not(#nr-x) { color: #eef1f4 !important; }
+.nr .nr-tag--rework:not(#nr-x) { color: #f5f1ff !important; }
