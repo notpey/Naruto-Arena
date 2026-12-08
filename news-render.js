@@ -219,7 +219,7 @@
   function renderSummary(rows, anchors) {
     var box = make("dl", "nr-summary");
     rows.forEach(function (row) {
-      var line = make("div", "nr-summary-row");
+      var line = make("div", "nr-summary-row nr-summary-row--" + row.key);
       line.appendChild(make("dt", "", row.label));
       var names = make("dd");
       row.entries.forEach(function (entry, index) {

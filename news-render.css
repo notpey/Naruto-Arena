@@ -105,3 +105,7 @@
 .nr .nr-tag--nerf:not(#nr-x) { color: #fff3f3 !important; }
 .nr .nr-tag--adjustment:not(#nr-x) { color: #eef1f4 !important; }
 .nr .nr-tag--rework:not(#nr-x) { color: #f5f1ff !important; }
+/* Summary labels take their tag's colour, lightened to read as text on the dark page. */
+.nr .nr-summary-row--new dt:not(#nr-x) { color: #e3ad68 !important; }
+.nr .nr-summary-row--buff dt:not(#nr-x) { color: #6fbf8e !important; }
+.nr .nr-summary-row--nerf dt:not(#nr-x) { color: #ef8a80 !important; }
