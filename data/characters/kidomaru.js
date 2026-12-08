@@ -312,7 +312,8 @@ module.exports = {
             "cooldown": 1,
             "classes": [
                 "Physical",
-                "Instant"
+                "Instant",
+                "Unique"
             ],
             "effects": [
                 {
@@ -352,7 +353,8 @@ module.exports = {
             "cooldown": 2,
             "classes": [
                 "Strategic",
-                "Instant"
+                "Instant",
+                "Unique"
             ],
             "effects": [
                 {

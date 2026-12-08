@@ -99,7 +99,10 @@
     // "Adds up when used again" and "only on one enemy at a time".
     'mergeNumericAddKeys', 'uniqueEnemyMarkFromSource', 'endsWhenHealed', 'activeOnlyWhileOwnerHasDestructibleDefense',
     // "While this lasts, when something happens": the status's own Character Rules.
-    'rules'];
+    'rules',
+    // More options: ends after its holder acts, ends with a status the user placed on anyone, and
+    // destructible defense enemy effects can't destroy.
+    'endsAfterOwnerUsesSkill', 'endsWithPlacedStatusId', 'defenseCannotBeDestroyedByEnemies'];
   // Skill classes a line can pick (Mental is the same class as Strategic).
   const CLASS_CHOICES = [
     { id: 'Physical', label: 'Physical' },
@@ -126,6 +129,10 @@
     { id: 'Strategic', label: 'Strategic' },
   ];
   const costMoreLabel = id => (COST_MORE_WHICH.find(entry => entry.id === id) || { label: id }).label;
+  // Chakra types every skill can cost more of (taijutsuCostIncrease...). Harmful-only and class-only
+  // increases are always random chakra.
+  const TYPED_COST_INCREASE = ['taijutsu', 'bloodline', 'ninjutsu', 'genjutsu'];
+  const costMoreChakra = v => (!v.which && TYPED_COST_INCREASE.includes(v.chakra) ? cap(v.chakra) : 'random');
   // Which enemy skills set off "hurt enemies who use skills on them", and what the damage is.
   const RETALIATE_BY = [
     { id: '', label: 'skill' },
@@ -161,6 +168,17 @@
     invulnerability: 'ignoreInvulnerabilityForSkillIds',
     reduction: 'ignoreDamageReductionForSkillIds',
     defense: 'ignoreDestructibleDefenseForSkillIds',
+    counters: 'uncounterableSkillIds',
+    reflects: 'unreflectableSkillIds',
+  };
+  // "Leaf Whirlwind ignores invulnerability", "Drilling Air Bullet can't be countered or reflected".
+  const pierceText = (v, ctx) => {
+    const one = (v.skills || []).length === 1;
+    const what = { reduction: 'damage reduction', defense: 'destructible defense' }[v.what] || 'invulnerability';
+    if (v.what === 'counters') return `${skillList(v.skills, ctx)} can't be countered`;
+    if (v.what === 'reflects') return `${skillList(v.skills, ctx)} can't be reflected`;
+    if (v.what === 'counters-reflects') return `${skillList(v.skills, ctx)} can't be countered or reflected`;
+    return `${skillList(v.skills, ctx)} ignore${one ? 's' : ''} ${what}`;
   };
   const skillList = (ids, ctx) => {
     const names = (Array.isArray(ids) ? ids : []).map(id => ctx.skillName(id));
@@ -542,32 +560,42 @@
       describe: (v, ctx) => `${cap(whoText(v.who, ctx))} can't be healed ${turnsText(v.turns)}.`,
     }),
     statusSentence({
+      // All skills can cost more of one chakra type ("1 additional Taijutsu chakra"); skills of
+      // one kind (harmful, a class) only cost more random chakra.
       id: 'costMore', group: 'Control', label: 'Skills cost more',
       fields: [
         { key: 'which', label: 'Which skills', kind: 'choice', options: COST_MORE_WHICH, default: '' },
         { key: 'who', label: 'Who', kind: 'who', default: 'target', exclude: ['all-allies'] },
-        { key: 'amount', label: 'Extra random chakra', kind: 'number', min: 1, max: 5, default: 1 },
+        { key: 'amount', label: 'Extra chakra', kind: 'number', min: 1, max: 5, default: 1 },
+        { key: 'chakra', label: 'Type', kind: 'choice', options: CHAKRA, default: 'random' },
         { key: 'turns', label: 'Turns', kind: 'turns', default: 1 },
       ],
-      parts: ['Make the', 'which', 'skills of', 'who', 'cost', 'amount', 'more random chakra', 'turns'],
-      keys: ['randomCostIncrease', 'randomCostIncreaseForSkillClasses', 'randomCostIncreaseForHarmfulSkills'],
+      parts: ['Make the', 'which', 'skills of', 'who', 'cost', 'amount', 'more', 'chakra', 'chakra', 'turns'],
+      keys: ['randomCostIncrease', 'randomCostIncreaseForSkillClasses', 'randomCostIncreaseForHarmfulSkills',
+        ...TYPED_COST_INCREASE.map(type => `${type}CostIncrease`)],
       harmful: () => true,
-      toSettings: v => (!v.which ? { randomCostIncrease: Number(v.amount) || 1 }
-        : v.which === 'harmful' ? { randomCostIncreaseForHarmfulSkills: Number(v.amount) || 1 }
-          : { randomCostIncreaseForSkillClasses: { [v.which]: Number(v.amount) || 1 } }),
+      toSettings: v => {
+        const amount = Number(v.amount) || 1;
+        if (!v.which && TYPED_COST_INCREASE.includes(v.chakra)) return { [`${v.chakra}CostIncrease`]: amount };
+        return !v.which ? { randomCostIncrease: amount }
+          : v.which === 'harmful' ? { randomCostIncreaseForHarmfulSkills: amount }
+            : { randomCostIncreaseForSkillClasses: { [v.which]: amount } };
+      },
       fromSettings(m) {
-        const keys = ['randomCostIncrease', 'randomCostIncreaseForSkillClasses', 'randomCostIncreaseForHarmfulSkills'].filter(key => m[key] !== undefined);
+        const keys = this.keys.filter(key => m[key] !== undefined);
         if (keys.length !== 1) return null;
-        if (m.randomCostIncrease > 0) return { which: '', amount: m.randomCostIncrease };
-        if (m.randomCostIncreaseForHarmfulSkills > 0) return { which: 'harmful', amount: m.randomCostIncreaseForHarmfulSkills };
+        const typed = TYPED_COST_INCREASE.find(type => keys[0] === `${type}CostIncrease`);
+        if (typed) return m[keys[0]] > 0 ? { which: '', amount: m[keys[0]], chakra: typed } : null;
+        if (m.randomCostIncrease > 0) return { which: '', amount: m.randomCostIncrease, chakra: 'random' };
+        if (m.randomCostIncreaseForHarmfulSkills > 0) return { which: 'harmful', amount: m.randomCostIncreaseForHarmfulSkills, chakra: 'random' };
         const map = m.randomCostIncreaseForSkillClasses;
         const entries = map && typeof map === 'object' && !Array.isArray(map) ? Object.entries(map) : [];
         if (entries.length !== 1 || !(Number(entries[0][1]) > 0)) return null;
         const found = COST_MORE_WHICH.find(entry => entry.id && entry.id === entries[0][0]);
-        return found ? { which: found.id, amount: Number(entries[0][1]) } : null;
+        return found ? { which: found.id, amount: Number(entries[0][1]), chakra: 'random' } : null;
       },
-      tooltip: v => `This character's ${v.which ? `${costMoreLabel(v.which)} ` : ''}skills cost ${v.amount} additional random chakra.`,
-      describe: (v, ctx) => `${cap(whoText(v.who, ctx))}'${many(v.who) ? '' : 's'} ${v.which ? `${costMoreLabel(v.which)} ` : ''}skills cost ${v.amount} more random chakra ${turnsText(v.turns)}.`,
+      tooltip: v => `This character's ${v.which ? `${costMoreLabel(v.which)} ` : ''}skills cost ${v.amount} additional ${costMoreChakra(v)} chakra.`,
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))}'${many(v.who) ? '' : 's'} ${v.which ? `${costMoreLabel(v.which)} ` : ''}skills cost ${v.amount} more ${costMoreChakra(v)} chakra ${turnsText(v.turns)}.`,
     }),
     statusSentence({
       id: 'costLess', group: 'Chakra', label: 'Skills cost less',
@@ -806,19 +834,78 @@
       describe: (v, ctx) => `${cap(whoText(v.who, ctx))} can use skills while stunned, but they cost ${v.amount} more random chakra ${turnsText(v.turns)}.`,
     }),
     statusSentence({
+      // Supreme Sand Claw: "25 destructible defense, plus 10 for each Sand Claw stack they carry". The
+      // stacks are read from whoever gets the defense. With 0 defense and no stacks, nothing is given.
+      id: 'defensePerStack', group: 'Protection', label: 'Destructible defense that grows with their stacks',
+      fields: [
+        { key: 'who', label: 'Who', kind: 'who', default: 'target', exclude: ['all-enemy'] },
+        { key: 'amount', label: 'Defense', kind: 'number', min: 0, max: 999, default: 20 },
+        { key: 'turns', label: 'Turns', kind: 'turns', default: 1 },
+        { key: 'per', label: 'Extra per stack', kind: 'number', min: 1, max: 99, default: 10 },
+        { key: 'stack', label: 'Stack', kind: 'stack', default: '' },
+      ],
+      parts: ['Give', 'who', 'amount', 'destructible defense', 'turns', ', plus', 'per', 'for each', 'stack', 'they carry'],
+      keys: ['destructibleDefensePoints', 'scaleFromHolderStatusMetadata'],
+      harmful: () => false,
+      toSettings: v => {
+        const [statusId, metadataKey] = String(v.stack || '|').split('|');
+        return { destructibleDefensePoints: Number(v.amount) || 0, scaleFromHolderStatusMetadata: {
+          statusId, metadataKey, multiplier: Number(v.per) || 0, targetKeys: ['destructibleDefensePoints'] } };
+      },
+      extraSettings: () => ({ tooltipTextTemplate: 'This character has {destructibleDefensePoints} destructible defense.' }),
+      fromSettings(m) {
+        const scale = m.scaleFromHolderStatusMetadata;
+        if (!scale || typeof scale !== 'object' || Array.isArray(scale) ||
+          Object.keys(scale).some(key => !['statusId', 'metadataKey', 'multiplier', 'targetKeys'].includes(key))) return null;
+        if (!Array.isArray(scale.targetKeys) || scale.targetKeys.join() !== 'destructibleDefensePoints') return null;
+        return { amount: Number(m.destructibleDefensePoints) || 0, per: Number(scale.multiplier) || 0,
+          stack: `${scale.statusId || ''}|${scale.metadataKey || ''}` };
+      },
+      tooltip: v => `This character has ${v.amount} destructible defense.`,
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} gain${many(v.who) ? '' : 's'} ${v.amount} points of destructible defense ${turnsText(v.turns)}, plus ${v.per} for each ${ctx.stackName(v.stack)} stack they carry.`,
+    }),
+    statusSentence({
+      // Shukaku Take-Over: "Gaara gains destructible defense equal to his current health. It can't be
+      // destroyed by enemy effects" (damage still wears it down).
+      id: 'defenseFromHealth', group: 'Protection', label: 'Destructible defense equal to their health',
+      fields: [
+        { key: 'who', label: 'Who', kind: 'who', default: 'self', exclude: ['all-enemy'] },
+        { key: 'turns', label: 'Turns', kind: 'turns', default: 99 },
+        { key: 'protect', label: 'Enemy effects', kind: 'choice', default: 'protected', options: [
+          { id: 'protected', label: "(enemy effects can't destroy it)" },
+          { id: '', label: '(enemy effects can destroy it)' },
+        ] },
+      ],
+      parts: ['Give', 'who', 'destructible defense equal to their current health', 'turns', 'protect'],
+      keys: ['destructibleDefenseFromHolderHealth', 'defenseCannotBeDestroyedByEnemies'],
+      harmful: () => false,
+      toSettings: v => ({ destructibleDefenseFromHolderHealth: true, ...(v.protect === 'protected' ? { defenseCannotBeDestroyedByEnemies: true } : {}) }),
+      extraSettings: v => ({ tooltipTextTemplate: `This character has {destructibleDefensePoints} destructible defense.${v.protect === 'protected' ? " Enemy effects can't destroy it." : ''}` }),
+      fromSettings: m => (m.destructibleDefenseFromHolderHealth === true
+        ? { protect: m.defenseCannotBeDestroyedByEnemies === true ? 'protected' : '' } : null),
+      tooltip: v => `This character has destructible defense equal to their health.${v.protect === 'protected' ? " Enemy effects can't destroy it." : ''}`,
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} gain${many(v.who) ? '' : 's'} destructible defense equal to their current health ${turnsText(v.turns)}${v.protect === 'protected' ? ", which enemy effects can't destroy" : ''}.`,
+    }),
+    statusSentence({
+      // "Afterwards" lets what is left heal its holder when it runs out (Sand Reconstruction).
       id: 'defense', group: 'Protection', label: 'Destructible defense',
       fields: [
         { key: 'who', label: 'Who', kind: 'who', default: 'self', exclude: ['all-enemy'] },
         { key: 'amount', label: 'Defense', kind: 'number', min: 1, max: 999, default: 20 },
         { key: 'turns', label: 'Turns', kind: 'turns', default: 2 },
+        { key: 'after', label: 'Afterwards', kind: 'choice', default: '', options: [
+          { id: '', label: '(nothing more)' },
+          { id: 'heal', label: '; when it runs out, they heal by the defense left' },
+        ] },
       ],
-      parts: ['Give', 'who', 'amount', 'destructible defense', 'turns'],
-      keys: ['destructibleDefensePoints'],
+      parts: ['Give', 'who', 'amount', 'destructible defense', 'turns', 'after'],
+      keys: ['destructibleDefensePoints', 'healRemainingDefenseOnExpire'],
       harmful: () => false,
-      toSettings: v => ({ destructibleDefensePoints: Number(v.amount) || 0 }),
-      fromSettings: m => (m.destructibleDefensePoints > 0 ? { amount: m.destructibleDefensePoints } : null),
-      tooltip: v => `This character has ${v.amount} destructible defense.`,
-      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} gain${many(v.who) ? '' : 's'} ${v.amount} points of destructible defense ${turnsText(v.turns)}.`,
+      toSettings: v => ({ destructibleDefensePoints: Number(v.amount) || 0, ...(v.after === 'heal' ? { healRemainingDefenseOnExpire: true } : {}) }),
+      fromSettings: m => (m.destructibleDefensePoints > 0 && (m.healRemainingDefenseOnExpire === undefined || m.healRemainingDefenseOnExpire === true)
+        ? { amount: m.destructibleDefensePoints, after: m.healRemainingDefenseOnExpire ? 'heal' : '' } : null),
+      tooltip: v => `This character has ${v.amount} destructible defense.${v.after === 'heal' ? ' When it runs out, this character heals by the defense left.' : ''}`,
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} gain${many(v.who) ? '' : 's'} ${v.amount} points of destructible defense ${turnsText(v.turns)}${v.after === 'heal' ? ', healing by whatever is left of it when it runs out' : ''}.`,
     }),
     statusSentence({
       id: 'boost', group: 'Protection', label: 'Deal more damage',
@@ -959,21 +1046,33 @@
           { id: 'invulnerability', label: 'invulnerability' },
           { id: 'reduction', label: 'damage reduction' },
           { id: 'defense', label: 'destructible defense' },
+          { id: 'counters', label: 'counters (they can\'t be countered)' },
+          { id: 'reflects', label: 'reflects (they can\'t be reflected)' },
+          { id: 'counters-reflects', label: 'counters and reflects' },
         ] },
         { key: 'turns', label: 'Turns', kind: 'turns', default: 1 },
       ],
       parts: ['Let', 'skills', 'ignore', 'what', 'turns'],
-      keys: ['ignoreInvulnerabilityForSkillIds', 'ignoreDamageReductionForSkillIds', 'ignoreDestructibleDefenseForSkillIds'],
+      keys: Object.values(PIERCE_KEYS),
       fixedWho: 'self',
       harmful: () => false,
-      toSettings: v => ({ [PIERCE_KEYS[v.what] || PIERCE_KEYS.invulnerability]: (Array.isArray(v.skills) ? v.skills : []).filter(Boolean) }),
+      toSettings: v => {
+        const skills = (Array.isArray(v.skills) ? v.skills : []).filter(Boolean);
+        if (v.what === 'counters-reflects') return { uncounterableSkillIds: skills, unreflectableSkillIds: skills.slice() };
+        return { [PIERCE_KEYS[v.what] || PIERCE_KEYS.invulnerability]: skills };
+      },
       fromSettings(m) {
         const set = Object.entries(PIERCE_KEYS).filter(([, key]) => m[key] !== undefined);
-        if (set.length !== 1 || !Array.isArray(m[set[0][1]])) return null;
+        if (set.some(([, key]) => !Array.isArray(m[key]))) return null;
+        if (set.length === 2 && set.every(([what]) => what === 'counters' || what === 'reflects') &&
+          m.uncounterableSkillIds.join() === m.unreflectableSkillIds.join()) {
+          return { what: 'counters-reflects', skills: m.uncounterableSkillIds.slice() };
+        }
+        if (set.length !== 1) return null;
         return { what: set[0][0], skills: m[set[0][1]].slice() };
       },
-      tooltip: (v, ctx) => `${skillList(v.skills, ctx)} ignore${(v.skills || []).length === 1 ? 's' : ''} ${v.what === 'reduction' ? 'damage reduction' : v.what === 'defense' ? 'destructible defense' : 'invulnerability'}.`,
-      describe: (v, ctx) => `${cap(turnsText(v.turns))}, ${skillList(v.skills, ctx)} ignore${(v.skills || []).length === 1 ? 's' : ''} ${v.what === 'reduction' ? 'damage reduction' : v.what === 'defense' ? 'destructible defense' : 'invulnerability'}.`,
+      tooltip: (v, ctx) => `${pierceText(v, ctx)}.`,
+      describe: (v, ctx) => `${cap(turnsText(v.turns))}, ${pierceText(v, ctx)}.`,
     }),
 
     // ------------------------------------------------------------- skill modifiers
@@ -1621,26 +1720,131 @@
     {
       // Spends every stack once the skill's damage is done, so "plus N for each stack" counts them
       // on every target first. The stack's key rides along only so the line can name it again.
+      // Usually the user's own stacks; Supreme Sand Claw uses up the stacks on everyone it hits.
       id: 'spendStacks', group: 'Signature mechanics', label: 'Use up all stacks after the damage',
-      fields: [{ key: 'stack', label: 'Stack', kind: 'stack', default: '' }],
-      parts: ['Lose all', 'stack', 'after the damage'],
+      fields: [
+        { key: 'stack', label: 'Stack', kind: 'stack', default: '' },
+        { key: 'who', label: 'From', kind: 'who', default: 'self' },
+      ],
+      parts: ['Remove all', 'stack', 'stacks from', 'who', 'after the damage'],
       create(values) {
         const [statusId, metadataKey] = String(values.stack || '|').split('|');
-        return { type: 'remove_status', statusId, scope: 'self', metadata: { deferUntilAfterDamage: true, stackMetadataKey: metadataKey } };
+        return { type: 'remove_status', statusId, scope: values.who || 'self', metadata: { deferUntilAfterDamage: true, stackMetadataKey: metadataKey } };
       },
       read(effect) {
-        if (!effect || effect.type !== 'remove_status' || effect.condition || (effect.scope || 'target') !== 'self' || typeof effect.statusId !== 'string') return null;
+        if (!effect || effect.type !== 'remove_status' || effect.condition || !WHO_IDS.includes(effect.scope || 'target') || typeof effect.statusId !== 'string') return null;
         if (Object.keys(effect).some(key => !['type', 'statusId', 'scope', 'metadata'].includes(key))) return null;
         const m = effect.metadata || {};
         if (m.deferUntilAfterDamage !== true || typeof m.stackMetadataKey !== 'string' || !onlyKeys(m, ['deferUntilAfterDamage', 'stackMetadataKey'])) return null;
-        return { stack: `${effect.statusId}|${m.stackMetadataKey}` };
+        return { stack: `${effect.statusId}|${m.stackMetadataKey}`, who: effect.scope || 'target' };
       },
       write(effect, values) {
         const [statusId, metadataKey] = String(values.stack || '|').split('|');
         effect.statusId = statusId;
+        effect.scope = values.who || 'self';
         (effect.metadata || (effect.metadata = {})).stackMetadataKey = metadataKey;
       },
-      describe: (v, ctx) => `${ctx.name} then loses all ${ctx.stackName(v.stack)} stacks.`,
+      describe: (v, ctx) => ((v.who || 'self') === 'self' ? `${ctx.name} then loses all ${ctx.stackName(v.stack)} stacks.`
+        : `${cap(whoText(v.who, ctx))} then lose${many(v.who) ? '' : 's'} all ${ctx.stackName(v.stack)} stacks.`),
+    },
+    {
+      // Sand Claw: each hit puts 1 more Sand Claw stack on the target, for other lines to count
+      // ("10 more damage for each Sand Claw stack they carry"). The status keeps the stack count.
+      id: 'stackOn', group: 'Signature mechanics', label: 'Put a stack on someone', cardKeys: ['stackMetadataKey', 'stackDelta', 'stackMax'],
+      askName: true,
+      fields: [
+        { key: 'name', label: 'Stack', kind: 'label', default: 'Stack' },
+        { key: 'who', label: 'On', kind: 'who', default: 'target', exclude: ['self'] },
+        { key: 'max', label: 'Most', kind: 'number', min: 1, max: 99, default: 99 },
+        { key: 'turns', label: 'Turns', kind: 'turns', default: 99 },
+        { key: 'kind', label: 'Kind', kind: 'choice', options: [{ id: 'harmful', label: 'harmful' }, { id: 'helpful', label: 'helpful' }], default: 'harmful' },
+      ],
+      parts: ['Put 1', 'name', 'stack on', 'who', '(up to', 'max', ')', 'turns', ', as a', 'kind', 'status'],
+      create(values, ctx) {
+        const key = stackKey(values.name);
+        const harmful = values.kind !== 'helpful';
+        const metadata = { [harmful ? 'harmful' : 'helpful']: true, ...(harmful ? { turnDurationAnchor: 'source_turn' } : {}),
+          stackMetadataKey: key, stackDelta: 1, stackMax: Number(values.max) || 99,
+          tooltipTextTemplate: `${values.name} stacks: {${key}}.` };
+        return { type: 'apply_status', statusId: ctx.newStatusId(slug(values.name) || 'stacks'), duration: Math.max(1, Number(values.turns) || 1),
+          scope: values.who || 'target', metadata };
+      },
+      read(effect) {
+        if (!statusShapeOk(effect) || !WHO_IDS.includes(effect.scope || 'target') || (effect.scope || 'target') === 'self') return null;
+        const m = effect.metadata || {};
+        if (typeof m.stackMetadataKey !== 'string' || m.stackDelta !== 1 || !onlyKeys(m, ['stackMetadataKey', 'stackDelta', 'stackMax'])) return null;
+        if (Boolean(m.harmful) === Boolean(m.helpful)) return null;
+        return { name: stackLabel(m.stackMetadataKey), who: effect.scope || 'target', max: Number(m.stackMax) || 1,
+          turns: Number(effect.duration) || 1, kind: m.harmful ? 'harmful' : 'helpful' };
+      },
+      write(effect, values, previous) {
+        effect.scope = values.who || 'target';
+        effect.duration = Math.max(1, Number(values.turns) || 1);
+        const metadata = effect.metadata || (effect.metadata = {});
+        metadata.stackMax = Number(values.max) || 1;
+        if (previous && previous.kind !== values.kind) {
+          delete metadata.harmful;
+          delete metadata.helpful;
+          delete metadata.turnDurationAnchor;
+          metadata[values.kind === 'helpful' ? 'helpful' : 'harmful'] = true;
+          if (values.kind !== 'helpful') metadata.turnDurationAnchor = 'source_turn';
+        }
+      },
+      describe: (v, ctx) => `${cap(whoText(v.who, ctx))} get${many(v.who) ? '' : 's'} 1 ${v.name} stack (up to ${v.max}) ${turnsText(v.turns)}.`,
+    },
+    {
+      // Supreme Sand Claw: "25 damage to all enemies, plus 10 for each Sand Claw stack they carry".
+      // The stacks are counted on whoever is hit. With 0 damage, those without stacks take nothing.
+      id: 'damagePerTheirStack', group: 'Signature mechanics', label: 'Damage that grows with their stacks',
+      fields: [
+        { key: 'amount', label: 'Damage', kind: 'number', min: 0, max: 999, default: 20 },
+        { key: 'kind', label: 'Kind', kind: 'choice', options: DAMAGE_KINDS, default: 'normal' },
+        { key: 'type', label: 'Type', kind: 'choice', options: DAMAGE_TYPES, default: '' },
+        { key: 'who', label: 'To', kind: 'who', default: 'target', exclude: ['self', 'all-allies'] },
+        { key: 'per', label: 'Extra per stack', kind: 'number', min: 1, max: 99, default: 10 },
+        { key: 'stack', label: 'Stack', kind: 'stack', default: '' },
+      ],
+      parts: ['Deal', 'amount', 'kind', 'type', 'damage to', 'who', ', plus', 'per', 'for each', 'stack', 'stack they carry'],
+      create(values) {
+        const [statusId, metadataKey] = String(values.stack || '|').split('|');
+        return { type: 'damage', amount: Number(values.amount) || 0, scope: values.who,
+          metadata: { ...kindSettings(values.kind), ...(values.type ? { damageType: values.type } : {}),
+            bonusPerStatusMetadata: { statusId, metadataKey, multiplier: Number(values.per) || 0, scope: 'target' } } };
+      },
+      read(effect) {
+        if (!effect || effect.type !== 'damage' || effect.condition || !WHO_IDS.includes(effect.scope || 'target')) return null;
+        if (Object.keys(effect).some(key => !['type', 'amount', 'scope', 'metadata'].includes(key))) return null;
+        const m = { ...(effect.metadata || {}) };
+        const bonus = m.bonusPerStatusMetadata;
+        if (!bonus || typeof bonus !== 'object' || bonus.scope !== 'target' ||
+          Object.keys(bonus).some(key => !['statusId', 'metadataKey', 'multiplier', 'scope'].includes(key))) return null;
+        delete m.bonusPerStatusMetadata;
+        const type = readDamageType(m);
+        if (type === null) return null;
+        delete m.damageType;
+        delete m.skillClasses;
+        const kind = readKind(m);
+        if (kind === null) return null;
+        return { amount: Number(effect.amount) || 0, kind, type, who: effect.scope || 'target', per: Number(bonus.multiplier) || 0,
+          stack: `${bonus.statusId || ''}|${bonus.metadataKey || ''}` };
+      },
+      write(effect, values, previous) {
+        effect.amount = Number(values.amount) || 0;
+        effect.scope = values.who;
+        const metadata = effect.metadata || (effect.metadata = {});
+        const bonus = metadata.bonusPerStatusMetadata || (metadata.bonusPerStatusMetadata = { scope: 'target' });
+        bonus.multiplier = Number(values.per) || 0;
+        if (previous.stack !== values.stack) {
+          const [statusId, metadataKey] = String(values.stack || '|').split('|');
+          bonus.statusId = statusId;
+          bonus.metadataKey = metadataKey;
+        }
+        if (previous.kind !== values.kind || (previous.type || '') !== (values.type || '')) {
+          ['afflictionDamage', 'ignoreDamageReduction', 'ignoreDestructibleDefense', 'damageType', 'skillClasses'].forEach(key => { delete metadata[key]; });
+          Object.assign(metadata, kindSettings(values.kind), values.type ? { damageType: values.type } : {});
+        }
+      },
+      describe: (v, ctx) => `${ctx.name} deals ${v.amount} ${v.kind === 'normal' ? '' : `${v.kind} `}${typeWord(v.type)}damage to ${whoText(v.who, ctx)}, plus ${v.per} for each ${ctx.stackName(v.stack)} stack they carry.`,
     },
   ];
 
@@ -1881,11 +2085,15 @@
     { id: 'self-lacks', label: "Only if {name} doesn't have", status: true },
     { id: 'target-has', label: 'Only if the target has', status: true },
     { id: 'target-lacks', label: "Only if the target doesn't have", status: true },
+    // A skill that can target allies or enemies (Sand Claw) does one thing to an enemy, another to an ally.
+    { id: 'target-enemy', label: 'Only if the target is an enemy', relation: true },
+    { id: 'target-ally', label: 'Only if the target is an ally', relation: true },
   ];
   function readCondition(condition) {
     if (!condition || typeof condition !== 'object' || Array.isArray(condition)) return null;
     const keys = Object.keys(condition);
     const who = condition.scope === 'target' ? 'target' : 'self';
+    if (keys.length === 1 && ['enemy', 'ally'].includes(condition.targetRelation)) return { id: `target-${condition.targetRelation}` };
     if (keys.every(key => ['scope', 'statusId'].includes(key)) && typeof condition.statusId === 'string') return { id: `${who}-has`, status: condition.statusId };
     if (keys.every(key => ['scope', 'missingStatusId'].includes(key)) && typeof condition.missingStatusId === 'string') return { id: `${who}-lacks`, status: condition.missingStatusId };
     if (keys.some(key => !['scope', 'sourceCurrentHpAtMost', 'sourceCurrentHpAtLeast'].includes(key))) return null;
@@ -1900,6 +2108,7 @@
     if (!effect) return;
     const [who, test] = String(id || '').split('-');
     if (!who || !test) { delete effect.condition; return; }
+    if (test === 'enemy' || test === 'ally') { effect.condition = { targetRelation: test }; return; }
     if (test === 'has' || test === 'lacks') {
       const statusId = String(status || '');
       effect.condition = test === 'has' ? { scope: who, statusId } : { scope: who, missingStatusId: statusId };
@@ -1912,6 +2121,8 @@
   }
   function conditionText(condition, ctx) {
     const subject = condition.id.startsWith('target') ? 'the target' : ctx.name;
+    if (condition.id === 'target-enemy') return 'if the target is an enemy';
+    if (condition.id === 'target-ally') return 'if the target is an ally';
     if (condition.id.endsWith('-has')) return `if ${subject} has ${ctx.statusName(condition.status)}`;
     if (condition.id.endsWith('-lacks')) return `if ${subject} doesn't have ${ctx.statusName(condition.status)}`;
     return condition.id.endsWith('atMost') ? `if ${subject} has ${condition.health} health or less` : `if ${subject} has more than ${condition.health} health`;
@@ -2076,7 +2287,10 @@
   ];
   // Traps and marks too: "each turn, put a trap on a random enemy" (Kidomaru's spiders). And stacks:
   // "each turn, gain 1 Attack Blades" (Yashamaru's Manipulating Attack Blades).
-  const TRIGGER_EXTRA_SENTENCES = ['portrait', 'transform', 'removeStatus', 'resetCooldown', 'marker', 'trap', 'mark', 'gainStack'];
+  // Stacks on others and damage that counts them: "when Gaara uses Sand Claw, deal 10 piercing damage
+  // to all enemies for each Sand Claw stack they carry" (Shukaku Gaara).
+  const TRIGGER_EXTRA_SENTENCES = ['portrait', 'transform', 'removeStatus', 'resetCooldown', 'marker', 'trap', 'mark', 'gainStack',
+    'stackOn', 'damagePerTheirStack'];
   // Effect types a trigger line can run: everything a status can run, plus removing a status.
   const TRIGGER_TYPES = TRIGGERED_TYPES.concat(['remove_status', 'clear_cooldown']);
   function canTrigger(sentenceId) {
@@ -2261,6 +2475,12 @@
         }
       }
       return value;
+    });
+    // Two stacks with one name (Sand Claw on enemies and Sand Claw on allies) get told apart.
+    const shared = stacks.filter(entry => stacks.filter(other => other.label === entry.label).length > 1);
+    shared.forEach(entry => {
+      const m = entry.metadata || {};
+      entry.label = `${entry.label} (${m.harmful ? 'on enemies' : m.helpful ? 'on allies' : entry.statusId.replace(/_/g, ' ')})`;
     });
     // Every status this character's skills, passive and starting statuses create, named in words.
     // The quest's reward status reads "Cursed Seal: quest complete".
@@ -2473,7 +2693,8 @@
       const rest = /^(The|All|Harmful|Enemy) /.test(text) ? `${text.charAt(0).toLowerCase()}${text.slice(1)}` : text;
       if (found.condition) {
         // Area lines check each enemy's own health: "…are stunned for 1 turn if they have 50 health or less."
-        if (found.condition.id.startsWith('target') && ['all-enemy', 'all-other-enemy'].includes(found.values.who)) {
+        if (found.condition.id.startsWith('target') && !['target-enemy', 'target-ally'].includes(found.condition.id) &&
+          ['all-enemy', 'all-other-enemy'].includes(found.values.who)) {
           const id = found.condition.id;
           const test = id.endsWith('-has') ? `if they have ${ctx.statusName(found.condition.status)}`
             : id.endsWith('-lacks') ? `if they don't have ${ctx.statusName(found.condition.status)}`
@@ -2562,7 +2783,11 @@
     { id: 'single', label: 'Only on one enemy at a time (using it on a new enemy ends it on the old one)', key: 'uniqueEnemyMarkFromSource', enemyOnly: true },
     { id: 'healed', label: 'Ends when its holder is healed (a bleed)', key: 'endsWhenHealed', harmfulOnly: true },
     { id: 'shielded', label: 'Works only while its holder has destructible defense', key: 'activeOnlyWhileOwnerHasDestructibleDefense' },
+    { id: 'used', label: 'Ends once its holder uses a skill (after that skill lands)', key: 'endsAfterOwnerUsesSkill' },
+    { id: 'unbreakable', label: "Enemy effects can't destroy this destructible defense (damage still wears it down)", key: 'defenseCannotBeDestroyedByEnemies', defenseOnly: true },
   ];
+  const givesDefense = metadata => metadata.destructibleDefensePoints !== undefined || metadata.destructibleDefenseFromHolderHealth === true ||
+    Boolean(metadata.scaleFromHolderStatusMetadata);
   // The numbers a status carries that could add up: its own settings, not presentation or timing.
   function statusNumbers(effect) {
     const metadata = (effect && effect.metadata) || {};
@@ -2574,6 +2799,7 @@
     const metadata = effect.metadata || {};
     return STATUS_OPTIONS.filter(option => {
       if (option.harmfulOnly && !metadata.harmful) return false;
+      if (option.defenseOnly && !givesDefense(metadata)) return false;
       if (option.enemyOnly && !(metadata.harmful && onEnemy)) return false;
       if (option.numbers && !statusNumbers(effect).length && !Array.isArray(metadata.mergeNumericAddKeys)) return false;
       return true;

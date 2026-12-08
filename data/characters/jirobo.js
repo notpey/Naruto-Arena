@@ -128,7 +128,8 @@ module.exports = {
             "cooldown": 6,
             "classes": [
                 "Chakra",
-                "Instant"
+                "Instant",
+                "Unique"
             ],
             "effects": [
                 {

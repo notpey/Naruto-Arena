@@ -137,7 +137,8 @@ module.exports = {
             "cooldown": 3,
             "classes": [
                 "Strategic",
-                "Instant"
+                "Instant",
+                "Unique"
             ],
             "effects": [
                 {
@@ -291,7 +292,9 @@ module.exports = {
             "target": "all-allies",
             "cooldown": 4,
             "classes": [
-                "Instant"
+                "Strategic",
+                "Instant",
+                "Unique"
             ],
             "effects": [
                 {

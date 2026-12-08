@@ -135,5 +135,5 @@ test('editor: health checks and "use up all stacks" read back as lines', () => {
     assert.equal(SL.readEffect({ ...line, condition: { all: [] } }), null, 'other conditions stay special');
 
     const spend = SL.BY_ID.spendStacks.create({ stack: 'x_stacks|fury' });
-    assert.deepEqual(SL.readEffect(spend), { sentence: 'spendStacks', values: { stack: 'x_stacks|fury' } });
+    assert.deepEqual(SL.readEffect(spend), { sentence: 'spendStacks', values: { stack: 'x_stacks|fury', who: 'self' } });
 });

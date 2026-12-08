@@ -123,6 +123,8 @@ const ensureUnitStateShape = (unit) => {
 //   endsWithCasterStatusId: the parent is a status on the character who applied this one (Earth
 //     Prison's chakra drain on an enemy ends when Jirobo's prison defense is gone or he dies).
 //   endsWithOwnerStatusId: the parent is a status on the holder itself.
+//   endsWithPlacedStatusId: the parent is a status the same user placed on anyone (Gaara can't use
+//     Constricting Sand Prison again while any enemy still carries it).
 // The parent only counts if it is still in force (a defense-only status with no defense left is not).
 const endDependentStatuses = (match) => {
     Object.entries(match?.board || {}).forEach(([username, units]) => {
@@ -134,7 +136,8 @@ const endDependentStatuses = (match) => {
             state.statuses = state.statuses.filter((status) => {
                 const casterParent = status?.metadata?.endsWithCasterStatusId;
                 const ownerParent = status?.metadata?.endsWithOwnerStatusId;
-                if (!casterParent && !ownerParent) return true;
+                const placedParent = status?.metadata?.endsWithPlacedStatusId;
+                if (!casterParent && !ownerParent && !placedParent) return true;
                 const hasParent = (holder, parentId, placedBy) => Boolean(holder) && holder.alive !== false &&
                     ensureUnitStateShape(holder).statuses.some((entry) => entry !== status && entry?.id === parentId &&
                         isStatusActiveForMetadata(entry, holder) &&
@@ -148,6 +151,13 @@ const endDependentStatuses = (match) => {
                         caster ? { username: status.sourceUsername, slot: status.sourceSlot } : null);
                 }
                 if (keep && typeof ownerParent === 'string' && ownerParent) keep = hasParent(unit, ownerParent, null);
+                if (keep && typeof placedParent === 'string' && placedParent) {
+                    // Whoever carries it: the user still has this status in play on someone.
+                    const placedBy = status.sourceUsername && Number.isInteger(status.sourceSlot)
+                        ? { username: status.sourceUsername, slot: status.sourceSlot } : { username, slot };
+                    keep = Object.values(match.board || {}).some((team) => (Array.isArray(team) ? team : [])
+                        .some((holder) => hasParent(holder, placedParent, placedBy)));
+                }
                 if (!keep && hasRules(status)) ended.push(status);
                 return keep;
             });
@@ -2406,6 +2416,48 @@ const noteInvulnerabilityGained = ({ targetState, statusId, metadata } = {}) => 
     }
 };
 
+// The unit a state belongs to, in the match being resolved (null outside a resolution).
+const findUnitForState = (targetState) => {
+    const board = activeResolution?.match?.board;
+    if (!board || !targetState) return null;
+    for (const units of Object.values(board)) {
+        const found = (Array.isArray(units) ? units : []).find((unit) => unit?.state === targetState);
+        if (found) return found;
+    }
+    return null;
+};
+
+// Settings worked out from the holder at the moment a status lands:
+//   scaleFromHolderStatusMetadata { statusId, metadataKey, multiplier, targetKeys }: adds counter x
+//     multiplier, read from one of the holder's own statuses, to these settings ("25 destructible
+//     defense, plus 10 for each Sand Claw stack they carry"). If that leaves every one of them at 0
+//     or less, the status is not placed at all (an ally with no stacks gets no empty defense).
+//   destructibleDefenseFromHolderHealth: the destructible defense equals the holder's current health.
+// Returns the metadata to place, or null to place nothing.
+const resolveHolderScaledMetadata = ({ metadata, targetState, targetUnit }) => {
+    if (!metadata || typeof metadata !== 'object') return metadata;
+    const scale = metadata.scaleFromHolderStatusMetadata;
+    const fromHealth = Boolean(metadata.destructibleDefenseFromHolderHealth);
+    if (!(scale && typeof scale === 'object') && !fromHealth) return metadata;
+    // Worked out once: the placed status keeps the resulting numbers, not the instructions.
+    const { scaleFromHolderStatusMetadata: _scale, destructibleDefenseFromHolderHealth: _fromHealth, ...next } = metadata;
+    if (scale && typeof scale === 'object') {
+        const keys = (Array.isArray(scale.targetKeys) ? scale.targetKeys : []).filter((key) => typeof key === 'string' && key);
+        const counter = (targetState?.statuses || []).find((entry) =>
+            entry?.id === scale.statusId && (Number(entry?.remainingTurns) || 0) > 0);
+        const value = Math.max(0, Number(counter?.metadata?.[scale.metadataKey]) || 0) * (Number(scale.multiplier) || 0);
+        keys.forEach((key) => { next[key] = (Number(next[key]) || 0) + value; });
+        if (keys.length && keys.every((key) => !(Number(next[key]) > 0))) return null;
+    }
+    if (fromHealth) {
+        const unit = targetUnit || findUnitForState(targetState);
+        const health = Math.max(0, Number(unit?.hp) || 0);
+        if (health <= 0) return null;
+        next.destructibleDefensePoints = health;
+    }
+    return next;
+};
+
 const applyStatusCore = ({
     targetState,
     statusId,
@@ -2415,8 +2467,11 @@ const applyStatusCore = ({
     sourceSlot = null,
     metadata,
     fresh = false,
+    targetUnit = null,
 }) => {
     if (!targetState || !statusId) return;
+    metadata = resolveHolderScaledMetadata({ metadata, targetState, targetUnit });
+    if (!metadata) return;
     if (metadata?.cannotUseSkills && getStatusMetadataTotals(targetState).stunImmune) {
         return;
     }
@@ -5311,9 +5366,13 @@ const destroyAllDestructibleDefenseOnUnit = (unit, maxPoints = Infinity, context
     const removeIds = new Set();
     const applyOnBreakStatuses = [];
     const survivors = [];
+    // defenseCannotBeDestroyedByEnemies: enemy effects that destroy destructible defense leave this
+    // status's defense alone (damage still wears it down as usual).
+    const byEnemy = context.byEnemy !== undefined ? Boolean(context.byEnemy)
+        : Boolean(context.sourceUsername && context.targetUsername && context.sourceUsername !== context.targetUsername);
     statuses.forEach((status) => {
         const points = Math.max(0, Number(status?.metadata?.destructibleDefensePoints) || 0);
-        if (points <= 0 || remainingBudget <= 0) {
+        if (points <= 0 || remainingBudget <= 0 || (byEnemy && status?.metadata?.defenseCannotBeDestroyedByEnemies)) {
             survivors.push(status);
             return;
         }
@@ -9612,6 +9671,12 @@ const resolveQueuedTurnSkills = ({ match, actingUsername, characters }) => {
                     if (Array.isArray(removeSkillIds) && removeSkillIds.includes(skill.id)) {
                         return false;
                     }
+                    // endsAfterOwnerUsesSkill: ends once its holder has used any skill, after that
+                    // skill lands (so a cost increase or damage penalty still applies to it).
+                    if (existingStatus?.metadata?.endsAfterOwnerUsesSkill &&
+                        (Number(existingStatus?.remainingTurns) || 0) > 0) {
+                        return false;
+                    }
                     return true;
                 }
             );
@@ -10238,7 +10303,9 @@ const tickStatusesAtTurnEnd = ({ match, endingUsername }) => {
                     }
                 }
                 if (Boolean(status?.metadata?.turnEndDestroyDestructibleDefense)) {
-                    destroyAllDestructibleDefenseOnUnit(unit);
+                    destroyAllDestructibleDefenseOnUnit(unit, Infinity, {
+                        byEnemy: Boolean(status?.sourceUsername) && status.sourceUsername !== username,
+                    });
                 }
 
                 const baseTurnEndRandomEnemyDamage = Math.max(
@@ -11209,7 +11276,20 @@ const applyTriggeredEffectsFromStatus = ({
             const statusMetadataKey = effect?.metadata?.bonusFromStatusMetadataKey;
             const statusBonus = statusMetadataKey
                 ? Math.max(0, Number(status?.metadata?.[statusMetadataKey]) || 0) : 0;
-            let amount = Math.max(0, Number(effect?.amount) || 0) + bonus + statusBonus;
+            // bonusPerStatusMetadata: extra damage per point of a counter, on the recipient ('target')
+            // or on the status's user ('self'), as it does in a skill's own damage.
+            const perCounter = effect?.metadata?.bonusPerStatusMetadata;
+            let counterBonus = 0;
+            if (perCounter && typeof perCounter === 'object' && perCounter.statusId && perCounter.metadataKey) {
+                const userUnit = perCounter.scope === 'self' && match && status?.sourceUsername && Number.isInteger(status?.sourceSlot)
+                    ? match.board?.[status.sourceUsername]?.[status.sourceSlot] : null;
+                const counterState = perCounter.scope === 'self' ? (userUnit ? ensureUnitStateShape(userUnit) : null) : targetState;
+                const counterStatus = (counterState?.statuses || []).find((entry) =>
+                    entry?.id === perCounter.statusId && (Number(entry?.remainingTurns) || 0) > 0);
+                counterBonus = Math.max(0, Number(counterStatus?.metadata?.[perCounter.metadataKey]) || 0) *
+                    (Number(perCounter.multiplier) || 0);
+            }
+            let amount = Math.max(0, Number(effect?.amount) || 0) + bonus + statusBonus + counterBonus;
             const sourceUsername = status?.sourceUsername || null;
             const sourceSlot = Number.isInteger(status?.sourceSlot) ? status.sourceSlot : null;
             // A line that waits ("the following turn, deal 30 damage") opts in to the user's damage
@@ -11323,6 +11403,7 @@ const applyTriggeredEffectsFromStatus = ({
                         sourceSlot: Number.isInteger(status?.sourceSlot) ? status.sourceSlot : null,
                         metadata: effect.metadata || {},
                         fresh: false,
+                        targetUnit: teamUnit,
                     });
                 });
                 return;
@@ -11334,8 +11415,13 @@ const applyTriggeredEffectsFromStatus = ({
                 sourceSkillId: status?.sourceSkillId || null,
                 sourceUsername: status?.sourceUsername || null,
                 sourceSlot: Number.isInteger(status?.sourceSlot) ? status.sourceSlot : null,
-                metadata: effect.metadata || {},
+                // Settings read from the holder (its health, its stacks) come from the real character,
+                // even while the status waits on a holding list.
+                metadata: Array.isArray(pendingStatuses)
+                    ? resolveHolderScaledMetadata({ metadata: effect.metadata || {}, targetState, targetUnit })
+                    : effect.metadata || {},
                 fresh: Boolean(effect.fresh),
+                targetUnit,
             });
             if (!Array.isArray(pendingStatuses)) {
                 applyPassiveStunDamage({
@@ -11509,6 +11595,12 @@ const triggerStoredStatusEffects = ({
     pendingStatuses = null,
 }) => {
     if (!status || !match || !targetUnit || !targetState) return;
+    // healRemainingDefenseOnExpire: when the status runs out, its holder heals by the destructible
+    // defense it still has (Sand Reconstruction). A defense already broken has nothing left.
+    if (status?.metadata?.healRemainingDefenseOnExpire && targetUnit.alive !== false) {
+        const left = Math.max(0, Number(status.metadata.destructibleDefensePoints) || 0);
+        if (left > 0) applyHealToUnit(targetUnit, left);
+    }
     const endSourceStatusIds = Array.isArray(status?.metadata?.endSourceStatusIdsOnExpire)
         ? status.metadata.endSourceStatusIdsOnExpire : [];
     const expiringSourceUnit = status?.sourceUsername && Number.isInteger(status?.sourceSlot)

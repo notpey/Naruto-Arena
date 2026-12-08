@@ -855,7 +855,8 @@
         ? [{ id: found.condition.status, label: `${humanId(found.condition.status)} (not made by this character)` }] : [])
         .map(entry => `<option value="${escapeHtml(entry.id)}"${entry.id === found.condition.status ? ' selected' : ''}>${escapeHtml(entry.label)}</option>`).join('') || '<option value="">(no statuses yet)</option>'}</select>`
       : '';
-    const number = chosen && !(option && option.status)
+    // "Only if the target is an enemy" needs no number.
+    const number = chosen && !(option && (option.status || option.relation))
       ? ` <input type="number" class="sl-num" data-sl-if-health="${pathAttr(at)}" value="${escapeHtml(health)}" min="0" max="999" aria-label="Health"> health`
       : '';
     return `<span class="sl-if"><select class="sl-select sl-if-pick" data-sl-if="${pathAttr(at)}" aria-label="When line ${j + 1} applies">${options}</select>${status}${number}</span>`;
@@ -866,13 +867,19 @@
     if (!effect || effect.type !== 'apply_status') return '';
     const meta = effect.metadata || {};
     const parent = meta.endsWithCasterStatusId || '';
+    // "Ends once no one has Constricting Sand Prison from Gaara": the status Gaara placed on anyone.
+    const placed = meta.endsWithPlacedStatusId || '';
+    const placedList = placed && !(ctx.statuses || []).some(entry => entry.id === placed)
+      ? [{ id: placed, label: `${humanId(placed)} (not made by this character)` }, ...(ctx.statuses || [])] : (ctx.statuses || []);
     const others = (ctx.statuses || []).filter(entry => entry.id !== effect.statusId);
     const list = parent && !others.some(entry => entry.id === parent) ? [{ id: parent, label: `${humanId(parent)} (not made by this character)` }, ...others] : others;
-    const summary = [meta.removeOnSourceDeath ? `ends if ${ctx.name} dies` : '', parent ? `ends when ${ctx.statusName(parent)} ends` : ''];
+    const summary = [meta.removeOnSourceDeath ? `ends if ${ctx.name} dies` : '', parent ? `ends when ${ctx.statusName(parent)} ends` : '',
+      placed ? `ends once no one has ${ctx.statusName(placed)}` : ''];
     // How it behaves: can't be removed, adds up when used again, one enemy at a time...
     const onEnemy = at[0] === 'skills' ? SL.landsOnEnemy(effect, working.skills[at[1]]) : false;
     const options = SL.statusOptions(effect, onEnemy);
-    const short = { cleanse: "can't be cleansed", remove: "can't be removed", ignore: "can't be ignored", stack: 'adds up', single: 'one enemy at a time', healed: 'ends when healed', shielded: 'only while shielded' };
+    const short = { cleanse: "can't be cleansed", remove: "can't be removed", ignore: "can't be ignored", stack: 'adds up', single: 'one enemy at a time', healed: 'ends when healed', shielded: 'only while shielded',
+      used: 'ends once its holder uses a skill', unbreakable: "enemies can't destroy it" };
     options.filter(option => option.on).forEach(option => summary.push(short[option.id]));
     const said = summary.filter(Boolean).join(', ');
     const switches = options.map(option => `<label class="sl-check"><input type="checkbox" data-sl-life="${pathAttr(at)}" data-life="option" data-option="${option.id}"${option.on ? ' checked' : ''}>${escapeHtml(option.label)}</label>`).join('');
@@ -882,6 +889,9 @@
       <label class="sl-extra-num">Ends when this ends on ${escapeHtml(ctx.name)}: <select class="sl-select" data-sl-life="${pathAttr(at)}" data-life="parent" aria-label="Ends with">
         <option value="">(nothing else)</option>${list.map(entry => `<option value="${escapeHtml(entry.id)}"${entry.id === parent ? ' selected' : ''}>${escapeHtml(entry.label)}</option>`).join('')}</select></label>
       <p class="sl-note">Pick a destructible defense to end this when the defense is destroyed. The other status must be on ${escapeHtml(ctx.name)}.</p>
+      <label class="sl-extra-num">Ends once no one has this from ${escapeHtml(ctx.name)}: <select class="sl-select" data-sl-life="${pathAttr(at)}" data-life="placed" aria-label="Ends once no one has">
+        <option value="">(nothing else)</option>${placedList.map(entry => `<option value="${escapeHtml(entry.id)}"${entry.id === placed ? ' selected' : ''}>${escapeHtml(entry.label)}</option>`).join('')}</select></label>
+      <p class="sl-note">For a status ${escapeHtml(ctx.name)} puts on someone else: this ends as soon as nobody carries it any more.</p>
     </details>`;
   }
   function slAddPicker(attrs, filter, label = '+ Add a line') {
@@ -1712,6 +1722,8 @@
         SL.setStatusOption(effect, target.dataset.option, target.checked);
       } else if (target.dataset.life === 'death') {
         if (target.checked) metadata.removeOnSourceDeath = true; else delete metadata.removeOnSourceDeath;
+      } else if (target.dataset.life === 'placed') {
+        if (target.value) metadata.endsWithPlacedStatusId = target.value; else delete metadata.endsWithPlacedStatusId;
       } else if (target.value) metadata.endsWithCasterStatusId = target.value;
       else delete metadata.endsWithCasterStatusId;
       rerenderForm();

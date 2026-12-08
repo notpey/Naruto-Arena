@@ -17,7 +17,8 @@ module.exports = {
             "cooldown": 4,
             "classes": [
                 "Strategic",
-                "Instant"
+                "Instant",
+                "Unique"
             ],
             "effects": []
         },
@@ -33,7 +34,8 @@ module.exports = {
             "cooldown": 0,
             "classes": [
                 "Affliction",
-                "Instant"
+                "Instant",
+                "Unique"
             ],
             "effects": [
                 {
@@ -81,7 +83,8 @@ module.exports = {
             "classes": [
                 "Chakra",
                 "Affliction*",
-                "Instant"
+                "Instant",
+                "Unique"
             ],
             "effects": [
                 {

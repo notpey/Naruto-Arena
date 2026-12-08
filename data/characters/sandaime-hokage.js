@@ -67,7 +67,8 @@ module.exports = {
             "cooldown": 0,
             "classes": [
                 "Affliction",
-                "Instant"
+                "Instant",
+                "Unique"
             ],
             "effects": [
                 {

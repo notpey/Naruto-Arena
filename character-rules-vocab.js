@@ -322,7 +322,9 @@
                 const target = byId(TARGETS, action.on || 'owner');
                 if (!target) add('error', `${where} lands on "${action.on}", which isn't someone the engine knows.`);
                 else if (target.events && !target.events.includes(event.id)) add('error', `${where} lands on ${target.label}, but there is no attacker when ${event.label}.`);
-                if (['damage', 'heal'].includes(action.type) && !(Number(action.amount) > 0)) add('warning', `${where} has no amount.`);
+                // Damage of 0 plus some per stack is fine: those without stacks take nothing (Shukaku Gaara).
+                const perStack = action.type === 'damage' && action.metadata && action.metadata.bonusPerStatusMetadata;
+                if (['damage', 'heal'].includes(action.type) && !(Number(action.amount) > 0) && !perStack) add('warning', `${where} has no amount.`);
                 if (['apply_status', 'remove_status'].includes(action.type) && !action.statusId) add('error', `${where} doesn't name a status.`);
                 if (action.type === 'quest_progress' && ctx && ctx.hasQuest === false) {
                     add('error', `${where} adds quest progress, but this character's passive has no quest with a progress goal.`);

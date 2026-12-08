@@ -51,12 +51,12 @@ test('roster tooltips describe every visible effect without generic defensive bo
 });
 
 test('stacking defense tooltips show the current defense amount', () => {
-    const shukaku = characters.find((character) => character.id === 'shukaku-gaara');
-    const effect = shukaku.skills.find((skill) => skill.name === 'Sand Claw').effects
-        .find((entry) => entry.statusId === 'shukaku_gaara_sand_claw_defense');
+    // Shukaku Gaara's earlier Sand Claw: permanent defense that adds up each use.
+    const effect = { statusId: 'shukaku_gaara_sand_claw_defense', duration: 99, metadata: { helpful: true, destructibleDefensePoints: 10,
+        mergeNumericAddKeys: ['destructibleDefensePoints'], tooltipTextTemplate: 'This character has {destructibleDefensePoints} permanent destructible defense.' } };
     const targetState = { statuses: [] };
     const apply = () => battle.applyStatus({ targetState, statusId: effect.statusId,
-        duration: effect.duration, sourceSkillId: shukaku.skills[0].id, metadata: effect.metadata });
+        duration: effect.duration, sourceSkillId: 'shukaku-gaara-sand-claw', metadata: structuredClone(effect.metadata) });
 
     apply();
     assert.equal(targetState.statuses[0].metadata.tooltipText,

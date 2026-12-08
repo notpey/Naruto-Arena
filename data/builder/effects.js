@@ -278,7 +278,7 @@ const EFFECT_SETTINGS = {
     ignoreDestructibleDefense: { kind: 'bool', label: 'Ignore destructible defense' },
     damageType: { kind: 'enum', label: 'Damage type', options: [{ id: '', label: "From the skill's classes" }, { id: 'physical', label: 'Physical' }, { id: 'chakra', label: 'Chakra' }], description: "Physical or Chakra damage, in place of the skill's own Physical or Chakra class, for this damage only. Physical and chakra damage reduction, class bonuses and class invulnerability follow it. Piercing and affliction still work the same." },
     skillClasses: { kind: 'classes', label: 'Damage classes', description: "Classes this damage counts as, instead of the skill's. Used when one skill deals two kinds of damage." },
-    bonusPerStatusMetadata: { kind: 'object', label: 'Bonus per counter', description: 'Adds damage for each point of a counter kept on a status. Example: 5 extra damage per Shadow Clone.', fields: {
+    bonusPerStatusMetadata: { kind: 'object', label: 'Bonus per counter', description: 'Adds damage for each point of a counter kept on a status. Example: 5 extra damage per Shadow Clone. With "The target", the counter is read from each character hit (Supreme Sand Claw).', fields: {
         statusId: { kind: 'statusId', label: 'Status holding the counter', required: true },
         metadataKey: { kind: 'counterKey', label: 'Counter', required: true },
         multiplier: { kind: 'int', label: 'Damage per point', required: true },

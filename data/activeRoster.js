@@ -67,6 +67,7 @@ const ACTIVE_ROSTER_IDS = [
     'kyuubi-naruto',
     'kazekage-gaara-s',
     'yashamaru',
+    'shukaku-gaara',
 ];
 
 const ACTIVE_ROSTER_SET = new Set(ACTIVE_ROSTER_IDS);

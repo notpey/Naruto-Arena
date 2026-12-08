@@ -152,6 +152,33 @@ let CHARACTER_MIGRATIONS = [
             };
         },
     },
+    {
+        // Shukaku Gaara as published in the ACP, wired to work as his descriptions say: Sand Claw
+        // stacks, Constricting Sand Prison (Taijutsu cost, Physical damage, ends once they act),
+        // Sand Reconstruction healing, Supreme Sand Claw using up stacks, Shukaku Awakening getting
+        // past counters and reflects, and the Take-Over defense. Only these skills' effects, the
+        // prison's "can't use while in effect" check and the passive's rules change; names, art,
+        // descriptions, costs, classes, cooldowns and the quest stay as they are on the live site.
+        id: 'shukaku-gaara-kit-2026-12-08',
+        characterIds: ['shukaku-gaara'],
+        apply(stored, seed) {
+            const wiredSkills = ['shukaku-gaara-sand-claw', 'shukaku-gaara-constricting-sand-prison', 'shukaku-gaara-sand-reconstruction',
+                'shukaku-gaara-supreme-sand-claw', 'shukaku-gaara-shukaku-awakening'];
+            const seedSkills = new Map((seed.skills || []).map((skill) => [skill.id, skill]));
+            const copy = (value) => JSON.parse(JSON.stringify(value));
+            return {
+                ...stored,
+                skills: (stored.skills || []).map((skill) => {
+                    const wired = seedSkills.get(skill?.id);
+                    if (!wired || !wiredSkills.includes(skill.id)) return skill;
+                    const next = { ...skill, effects: copy(wired.effects || []) };
+                    if (wired.actorCondition) next.actorCondition = copy(wired.actorCondition);
+                    return next;
+                }),
+                passive: { ...(stored.passive || {}), rules: copy(seed.passive?.rules || []) },
+            };
+        },
+    },
 ];
 const completedMigrationFields = (migrations, at) =>
     Object.fromEntries(migrations.map((migration) => [`completed.${migration.id}`, at]));

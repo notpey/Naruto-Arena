@@ -122,11 +122,12 @@ test('new lines: a line can wait and have a check, and a kill can reset a cooldo
     // Start from the bonus happening now, with its check.
     if (S.readEffect(skill.effects[1]).delayed) assert.ok(S.setDelay(skill.effects, 1, 0, ctx));
     const saved = structuredClone(skill.effects[1]);
+    const checkedStatus = skill.effects[1].condition.statusId;
     assert.ok(S.readEffect(skill.effects[1]).condition, 'the bonus has a check');
     assert.ok(S.setDelay(skill.effects, 1, 1, ctx));
     const found = S.readEffect(skill.effects[1]);
     assert.ok(found.delayed && found.condition, 'it waits and keeps its check');
-    assert.equal(skill.effects[1].condition.statusId, 'kid_gaara_controlled_sand_binding_stun');
+    assert.equal(skill.effects[1].condition.statusId, checkedStatus);
     assert.match(S.describeSkill(skill, character), /If the target has .*, the following turn, Gaara deals 10 affliction damage/);
     assert.ok(S.setDelay(skill.effects, 1, 0, ctx));
     assert.deepEqual(skill.effects[1], saved, 'back to the line it was');

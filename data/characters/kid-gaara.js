@@ -3,7 +3,7 @@ module.exports = {
     "characterId": "kid-gaara",
     "name": "Kid Gaara",
     "facePicture": "https://i.imgur.com/JWVug7M.png",
-    "characterdeescription": "Is Gaara but also is kid.",
+    "characterdeescription": "As a child, Gaara was a lonely and misunderstood boy, feared by the villagers of Sunagakure for the beast sealed within him. Despite his gentle nature and desire to be loved, the betrayal of his beloved caretaker, Yashamaru, would forever change his perception of love and his reason for living.",
     "skills": [
         {
             "id": "kid-gaara-controlled-sand-binding",
@@ -106,7 +106,7 @@ module.exports = {
                 },
                 {
                     "type": "apply_status",
-                    "statusId": "kid_gaara_dune_funeral_later",
+                    "statusId": "kid_gaara_dune_funeral_later_2",
                     "duration": 1,
                     "scope": "target",
                     "metadata": {
@@ -126,7 +126,7 @@ module.exports = {
                     },
                     "condition": {
                         "scope": "target",
-                        "statusId": "kid_gaara_controlled_sand_binding_stun"
+                        "statusId": "kid_gaara_controlled_sand_binding_later"
                     }
                 }
             ],
