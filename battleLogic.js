@@ -4331,6 +4331,15 @@ const getTurnMitigationKey = (mitigation, unit) => {
 // hits loses no more than half a point overall.
 const roundHpAmount = (value) => Math.round(Math.max(0, Number(value) || 0));
 
+// The slot of the unit that was hit, for its death triggers. Some damage (damage over time at the
+// end of a turn) names only the team, so the slot is found on the board.
+const targetSlotOf = (unit, context = {}) => {
+    if (Number.isInteger(context?.targetSlot)) return context.targetSlot;
+    const team = context?.match?.board?.[context?.targetUsername];
+    const slot = Array.isArray(team) ? team.indexOf(unit) : -1;
+    return slot >= 0 ? slot : null;
+};
+
 // Tower matches report every damage instance to the augment hooks after it lands.
 const applyDamageToUnit = (unit, rawAmount, context = {}) => {
     const match = context?.match || activeResolution?.match || null;
@@ -4971,13 +4980,13 @@ const applyDamageToUnitCore = (unit, rawAmount, context = {}) => {
         triggerTeamMemberDeathHooks({
             match: context.match,
             deadUsername: context.targetUsername,
-            deadSlot: Number.isInteger(context?.targetSlot) ? context.targetSlot : null,
+            deadSlot: targetSlotOf(unit, context),
         });
         triggerOwnerDeathHooks({
             unit,
             match: context.match,
             username: context.targetUsername,
-            slot: Number.isInteger(context?.targetSlot) ? context.targetSlot : null,
+            slot: targetSlotOf(unit, context),
         });
         triggerSourceKillHooks({
             match: context.match,
@@ -5270,13 +5279,13 @@ const applyHealthLossToUnitCore = (unit, rawAmount, context = {}) => {
         triggerTeamMemberDeathHooks({
             match: context.match,
             deadUsername: context.targetUsername,
-            deadSlot: Number.isInteger(context?.targetSlot) ? context.targetSlot : null,
+            deadSlot: targetSlotOf(unit, context),
         });
         triggerOwnerDeathHooks({
             unit,
             match: context.match,
             username: context.targetUsername,
-            slot: Number.isInteger(context?.targetSlot) ? context.targetSlot : null,
+            slot: targetSlotOf(unit, context),
         });
         triggerSourceKillHooks({
             match: context.match,
@@ -5313,13 +5322,13 @@ const applyHealthCapLossToUnit = (unit, rawAmount, context = {}) => {
         triggerTeamMemberDeathHooks({
             match: context.match,
             deadUsername: context.targetUsername,
-            deadSlot: Number.isInteger(context?.targetSlot) ? context.targetSlot : null,
+            deadSlot: targetSlotOf(unit, context),
         });
         triggerOwnerDeathHooks({
             unit,
             match: context.match,
             username: context.targetUsername,
-            slot: Number.isInteger(context?.targetSlot) ? context.targetSlot : null,
+            slot: targetSlotOf(unit, context),
         });
         triggerSourceKillHooks({
             match: context.match,

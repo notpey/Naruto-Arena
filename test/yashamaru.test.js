@@ -145,6 +145,20 @@ test('Explosive Finale: when Yashamaru dies, all enemies take 25 affliction, the
     assert.equal(hp(last, 'p2', 2), 100 - 25);
 });
 
+test('Explosive Finale: also goes off when damage over time kills Yashamaru', () => {
+    const frames = run([
+        end,
+        cast('p2', 1, 'aburame-shino-infestation', ['p1', 0]),
+        setHealth('p1', 0, 3),
+        end,
+    ]);
+    const last = frames.at(-1);
+    assert.equal(unit(last, 'p1', 0).alive, false);
+    assert.equal(hp(last, 'p2', 0), 100 - 25);
+    assert.equal(hp(last, 'p2', 1), 100 - 25);
+    assert.equal(hp(last, 'p2', 2), 100 - 25);
+});
+
 test('Play-Along: invulnerable for 1 turn', () => {
     const frames = run([cast('p1', 0, 'yashamaru-play-along'), end, cast('p2', 0, 'uchiha-sasuke-dragon-flame-jutsu', ['p1', 0])]);
     assert.match(frames.at(-1).note, /can't target Yashamaru/);

@@ -315,6 +315,36 @@ let CHARACTER_MIGRATIONS = [
             };
         },
     },
+    {
+        // The defense Sand Claw stacks give an ally is placed by Gaara's passive, so it had no icon
+        // or name of its own: the match screen showed it as a copy of another status's icon,
+        // titled "Status". Display only: it now shows Sand Claw's icon and name. Kept as an admin
+        // left it if they already gave it an icon or a name.
+        id: 'shukaku-gaara-stack-defense-icon-2026-12-08',
+        characterIds: ['shukaku-gaara'],
+        apply(stored) {
+            const sandClaw = (stored.skills || []).find((skill) => skill?.id === 'shukaku-gaara-sand-claw');
+            const icon = sandClaw?.skillimage || 'https://i.imgur.com/SBibatM.png';
+            const fix = (value) => {
+                if (Array.isArray(value)) return value.map(fix);
+                if (!value || typeof value !== 'object') return value;
+                const next = Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, fix(entry)]));
+                if (next.statusId === 'shukaku_gaara_sand_claw_stack_defense' && next.metadata) {
+                    next.metadata = {
+                        ...next.metadata,
+                        statusIcon: next.metadata.statusIcon || icon,
+                        sourceSkillName: next.metadata.sourceSkillName || 'Sand Claw',
+                    };
+                }
+                return next;
+            };
+            return {
+                ...stored,
+                passive: stored.passive && Array.isArray(stored.passive.rules)
+                    ? { ...stored.passive, rules: fix(stored.passive.rules) } : stored.passive,
+            };
+        },
+    },
 ];
 const completedMigrationFields = (migrations, at) =>
     Object.fromEntries(migrations.map((migration) => [`completed.${migration.id}`, at]));

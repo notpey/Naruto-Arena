@@ -485,6 +485,8 @@ module.exports = {
                             "helpful": true,
                             "destructibleDefensePoints": 0,
                             "removeOnSourceDeath": true,
+                            "statusIcon": "https://i.imgur.com/SBibatM.png",
+                            "sourceSkillName": "Sand Claw",
                             "scaleFromHolderStatusMetadata": {
                                 "statusId": "shukaku_gaara_sand_claw_ally_mark",
                                 "metadataKey": "sandClaw",
@@ -521,4 +523,4 @@ module.exports = {
             }
         ]
     }
-};
+};

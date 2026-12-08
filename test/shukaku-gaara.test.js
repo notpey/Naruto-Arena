@@ -223,6 +223,36 @@ test('deploy migration: wires the live Shukaku Gaara and keeps his art and text'
     }
 });
 
+test('deploy migration: the defense from Sand Claw stacks shows Sand Claw\'s icon and name', async () => {
+    const server = require('../server.js');
+    // The live Gaara as the earlier migrations left him: the stack defense has no icon or name.
+    const asLive = structuredClone(gaara);
+    const stackDefense = (character) => character.passive.rules
+        .flatMap((rule) => rule.do).find((action) => action.statusId === 'shukaku_gaara_sand_claw_stack_defense');
+    delete stackDefense(asLive).metadata.statusIcon;
+    delete stackDefense(asLive).metadata.sourceSkillName;
+    asLive.skills[0].skillimage = 'https://example.com/sand-claw.png';
+    const done = new Date();
+    const store = new Map([
+        ['characters', { key: 'characters', characters: [asLive] }],
+        ['character_migrations', { key: 'character_migrations', completed: { 'yashamaru-kit-2026-12-05': done,
+            'shukaku-gaara-kit-2026-12-08': done, 'shukaku-gaara-tooltips-2026-12-08': done } }],
+    ]);
+    server.__setTestAppStateCollection({
+        findOne: async ({ key }) => store.get(key) || null,
+        updateOne: async ({ key }, update) => { store.set(key, { ...(store.get(key) || {}), ...(update.$set || {}) }); },
+    });
+    try {
+        const loaded = (await server.getStoredCharacters()).find((entry) => entry.characterId === 'shukaku-gaara');
+        const { metadata } = stackDefense(loaded);
+        assert.equal(metadata.statusIcon, 'https://example.com/sand-claw.png', 'uses the live Sand Claw art');
+        assert.equal(metadata.sourceSkillName, 'Sand Claw');
+        assert.ok(store.get('character_migrations')['completed.shukaku-gaara-stack-defense-icon-2026-12-08']);
+    } finally {
+        server.__setTestAppStateCollection(null);
+    }
+});
+
 test('tooltips: Sand Claw stacks show their running totals, one idea per line', () => {
     const frames = run([cast('p1', 0, SAND_CLAW, ['p2', 0]), end, end, cast('p1', 0, SAND_CLAW, ['p2', 0])]);
     assert.equal(statusOf(frames.at(-1), 'p2', 0, MARK).text, 'Sand Claw stacks: 2.\n' +
