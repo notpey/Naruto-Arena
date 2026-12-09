@@ -31,7 +31,9 @@ document.addEventListener('DOMContentLoaded', function () {
             stageScroll.remove();
         }
         for (const { element, marker } of entries) {
-            const detached = element.matches('.selection-hub-nav') ? compactSelectionNav : mobile;
+            // The hub panel (Missions/Shop/Profile) leaves the stage only together with the nav;
+            // otherwise it would sit above the stage and hide the nav, leaving no way back.
+            const detached = element.matches('.academy-guide-overlay') ? mobile : compactSelectionNav;
             if (detached) (mobile ? stageScroll : stage).before(element);
             else marker.after(element);
         }
