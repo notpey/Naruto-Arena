@@ -103,6 +103,19 @@
     return text ? { type: "text", text: text } : null;
   }
 
+  // The server says what a player still needs before a mission opens (level, required missions).
+  function normalizeUnlock(unlock) {
+    if (!unlock || typeof unlock !== "object") return null;
+    return {
+      locked: Boolean(unlock.locked),
+      levelRequired: Number(unlock.levelRequired) || 0,
+      levelMet: unlock.levelMet !== false,
+      requiredMissions: (Array.isArray(unlock.requiredMissions) ? unlock.requiredMissions : []).map(function (entry) {
+        return { missionId: slug(entry && entry.missionId), title: String((entry && entry.title) || "").trim(), done: Boolean(entry && entry.done) };
+      }).filter(function (entry) { return entry.missionId; })
+    };
+  }
+
   function normalizeMissionCatalog(missions) {
     var list = Array.isArray(missions) ? missions : [];
     return list.map(function (mission, index) {
@@ -134,6 +147,7 @@
         excluded_label: String(src.excluded_label || "").trim(),
         goals: Array.isArray(src.goals) ? src.goals.map(normalizeMissionGoal).filter(Boolean) : [],
         available: src.available !== false,
+        unlock: normalizeUnlock(src.unlock),
         sortOrder: Number.isFinite(Number(src.sortOrder)) ? Number(src.sortOrder) : index + 1
       };
     }).filter(function (m) { return m.missionId && m.title; })
@@ -219,8 +233,8 @@
     var sw = m && m.win_streak ? m.win_streak : null;
     if (sw && sw.wins > 0 && sw.character_name) lines.push("Win " + sw.wins + " battles in a row with " + sw.character_name + ".");
     (Array.isArray(m && m.requirements) ? m.requirements : []).forEach(function (r) { if (r && lines.indexOf(r) === -1) lines.push(r); });
-    getRequiredMissions(m).forEach(function (required) {
-      lines.push("Requires: " + required.title + (isMissionCompleted(required.missionId) ? " (completed)." : "."));
+    getPrerequisites(m).forEach(function (required) {
+      lines.push("Requires: " + required.title + (required.done ? " (completed)." : "."));
     });
     if (m && m.excluded_character_ids && m.excluded_character_ids.length) {
       lines.push("Battles won with " + (m.excluded_label || "the excluded characters") + " on your team don't count.");
@@ -233,21 +247,67 @@
     if (rcn) return "Unlock " + rcn + ".";
     return String(m && m.reward ? m.reward : "").trim();
   }
+  // Required missions with whether each is done: the server's answer when it gave one.
+  function getPrerequisites(m) {
+    if (m && m.unlock) return m.unlock.requiredMissions;
+    return getRequiredMissions(m).map(function (required) {
+      return { missionId: required.missionId, title: required.title, done: isMissionCompleted(required.missionId) };
+    });
+  }
+  function isLevelMet(m) {
+    if (m && m.unlock) return m.unlock.levelMet;
+    return getLevelRequirementValue(m) <= currentPlayerLevel;
+  }
   function statusOf(m) {
     if (isMissionCompleted(m.missionId)) return "completed";
     if (m.available === false) return "locked";
-    if (getLevelRequirementValue(m) > currentPlayerLevel) return "locked";
-    if (getRequiredMissions(m).some(function (required) { return !isMissionCompleted(required.missionId); })) return "locked";
+    if (m.unlock) return m.unlock.locked ? "locked" : "available";
+    if (!isLevelMet(m)) return "locked";
+    if (getPrerequisites(m).some(function (required) { return !required.done; })) return "locked";
     return "available";
+  }
+  // What is still missing, one line each, for locked missions.
+  function getUnlockSteps(m) {
+    var steps = [];
+    var level = getLevelRequirementValue(m);
+    if (level) steps.push({ text: "Reach level " + level, done: isLevelMet(m) });
+    getPrerequisites(m).forEach(function (required) {
+      steps.push({ text: "Complete " + required.title, done: required.done, missionId: required.missionId });
+    });
+    return steps;
+  }
+  function buildUnlockList(m, withLinks) {
+    var list = document.createElement("ul");
+    list.className = "ms-unlock-list";
+    getUnlockSteps(m).forEach(function (step) {
+      var item = document.createElement("li");
+      item.className = step.done ? "done" : "todo";
+      var mark = document.createElement("span");
+      mark.className = "ms-unlock-mark";
+      mark.setAttribute("aria-hidden", "true");
+      mark.textContent = step.done ? "✓" : "✕";
+      item.appendChild(mark);
+      var label = document.createElement(withLinks && step.missionId && missionMap.has(step.missionId) ? "a" : "span");
+      label.textContent = step.text;
+      if (label.tagName === "A") label.href = "missions.html?mission=" + encodeURIComponent(step.missionId);
+      item.appendChild(label);
+      var sr = document.createElement("span");
+      sr.className = "sr-only";
+      sr.textContent = step.done ? " (done)" : " (not done yet)";
+      item.appendChild(sr);
+      list.appendChild(item);
+    });
+    return list;
   }
 
   // ── CARD / CATEGORY / LANDING ───────────────────────────
   function buildCard(m) {
     var st = statusOf(m);
     var meta = RANK_META[rankOf(m)];
-    var card = document.createElement("a");
-    card.className = "ms-card";
-    card.href = "missions.html?mission=" + encodeURIComponent(m.missionId);
+    // Locked missions stay in the gallery but can't be opened.
+    var card = document.createElement(st === "locked" ? "div" : "a");
+    card.className = "ms-card" + (st === "locked" ? " is-locked" : "");
+    if (st !== "locked") card.href = "missions.html?mission=" + encodeURIComponent(m.missionId);
 
     var lvl = document.createElement("div");
     lvl.className = "ms-card-level";
@@ -286,15 +346,25 @@
     art.appendChild(img);
     art.appendChild(overlay);
 
-    var view = document.createElement("div");
-    view.className = "ms-card-view";
-    view.textContent = "» View this mission";
-
     card.appendChild(lvl);
     card.appendChild(name);
     card.appendChild(section);
     card.appendChild(art);
-    card.appendChild(view);
+    if (st === "locked") {
+      var lock = document.createElement("div");
+      lock.className = "ms-card-lock";
+      var lockHead = document.createElement("div");
+      lockHead.className = "ms-card-lock-head";
+      lockHead.textContent = "To unlock this mission:";
+      lock.appendChild(lockHead);
+      lock.appendChild(buildUnlockList(m, true));
+      card.appendChild(lock);
+    } else {
+      var view = document.createElement("div");
+      view.className = "ms-card-view";
+      view.textContent = "» View this mission";
+      card.appendChild(view);
+    }
     return card;
   }
 
@@ -351,9 +421,45 @@
   }
 
   // ── DETAIL ──────────────────────────────────────────────
+  // A locked mission shows only what it takes to unlock it, never its goals or reward.
+  function renderLockedDetail(mission) {
+    var mrank = rankOf(mission);
+    var mmeta = RANK_META[mrank];
+    var crumb = document.createElement("div");
+    crumb.className = "ms-crumb";
+    crumb.innerHTML = '<a href="index.html">Naruto-Arena</a> &gt; ' +
+      '<a href="missions.html">Ninja Missions</a> &gt; ' +
+      '<a href="missions.html?rank=' + mrank + '">' + mmeta.label + '</a>';
+    var nav = document.createElement("div");
+    nav.className = "ms-detail-nav";
+    var back = document.createElement("a");
+    back.href = "missions.html?rank=" + mrank;
+    back.textContent = "‹ Back to " + mmeta.label;
+    nav.appendChild(back);
+    var panel = document.createElement("section");
+    panel.className = "ms-locked-panel";
+    var pill = document.createElement("span");
+    pill.className = "ms-status-pill locked";
+    pill.textContent = "✕ Locked";
+    panel.appendChild(pill);
+    var title = document.createElement("h1");
+    title.className = "ms-detail-title";
+    title.textContent = mission.title;
+    panel.appendChild(title);
+    var note = document.createElement("p");
+    note.className = "ms-locked-note";
+    note.textContent = "This mission's goals and reward are revealed once you unlock it. To unlock it:";
+    panel.appendChild(note);
+    panel.appendChild(buildUnlockList(mission, true));
+    detailView.appendChild(crumb);
+    detailView.appendChild(nav);
+    detailView.appendChild(panel);
+  }
+
   function renderDetail(mission) {
     if (!detailView || !mission) return;
     detailView.innerHTML = "";
+    if (statusOf(mission) === "locked") { renderLockedDetail(mission); return; }
     var idx = missionCatalog.indexOf(mission);
     var next = missionCatalog[(idx + 1 + missionCatalog.length) % missionCatalog.length];
 

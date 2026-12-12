@@ -2998,6 +2998,34 @@ const isRequiredMissionDone = (missionCatalog, progressByMissionId, unlockedIds,
     return rewardIds.length > 0 && rewardIds.every((id) => unlockedIds.has(id));
 };
 
+// What a player still needs before a mission counts: the same level and required-mission checks
+// applyMissionProgressForUsers makes after each battle. A finished mission is never locked.
+const getMissionUnlockState = (missionCatalog, missionState, playerLevel, mission) => {
+    const progressByMissionId = missionState?.progressByMissionId || {};
+    const unlockedIds = new Set(missionState?.unlockedCharacterIds || []);
+    const levelRequired = Math.max(0, Number(mission?.level_requirement) || 0);
+    const levelMet = !levelRequired || playerLevel >= levelRequired;
+    const requiredMissions = (Array.isArray(mission?.required_mission_ids) ? mission.required_mission_ids : [])
+        .map((missionId) => {
+            const required = missionCatalog.find((entry) => entry?.missionId === missionId);
+            if (!required) return null;
+            return {
+                missionId,
+                title: required.title || missionId,
+                done: isRequiredMissionDone(missionCatalog, progressByMissionId, unlockedIds, missionId),
+            };
+        })
+        .filter(Boolean);
+    const completed = Boolean(getProgressForMissionRevision(progressByMissionId[mission?.missionId] || {}, mission)
+        ?.completedAt);
+    return {
+        locked: !completed && (!levelMet || requiredMissions.some((entry) => !entry.done)),
+        levelRequired,
+        levelMet,
+        requiredMissions,
+    };
+};
+
 const getSkillUseCountForUser = (match, username, skillId, characterId = '') => {
     if (!match || !username || !skillId) {
         return 0;
@@ -10235,13 +10263,19 @@ app.get('/api/missions', async (req, res) => {
         } catch (sessionError) {
             console.warn('Mission session lookup failed:', sessionError);
         }
-        const missions = filterMissionsForViewer({
-            missions: await getStoredMissionCatalog(),
+        const missionCatalog = await getStoredMissionCatalog();
+        const visibleMissions = filterMissionsForViewer({
+            missions: missionCatalog,
             user: authUser,
             profile: normalizedProfile || {},
             policies: await characterRankAccess.getPolicies(),
             lockedCharacterIds: await getMissionLockedCharacterIds(),
         });
+        const playerLevel = Number(normalizedProfile?.ladder?.level) || 1;
+        const missions = visibleMissions.map((mission) => ({
+            ...mission,
+            unlock: getMissionUnlockState(missionCatalog, missionState, playerLevel, mission),
+        }));
         const visibleProgress = Object.fromEntries(missions
             .filter((mission) => missionState.progressByMissionId[mission.missionId])
             .map((mission) => [mission.missionId, getProgressForMissionRevision(
@@ -10252,6 +10286,7 @@ app.get('/api/missions', async (req, res) => {
             missions,
             missionProgressByMissionId: visibleProgress,
             unlockedCharacterIds: missionState.unlockedCharacterIds,
+            playerLevel,
         });
     } catch (error) {
         console.error('Mission catalog load error:', error);
@@ -11709,6 +11744,7 @@ module.exports = {
     getCharacterAvailability,
     getMissionLockedCharacterIds,
     filterMissionsForViewer,
+    getMissionUnlockState,
     createBattleBotPlayer,
     getBattleBotQueueWaitMs,
     pickBattleBotQueueWaitMs,

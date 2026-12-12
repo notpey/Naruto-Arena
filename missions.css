@@ -235,3 +235,15 @@ body.selection-client-page.game-remaster .mission-workspace .selection-hub-env-e
     .mission-list-row { min-height: 96px; }
     .mission-detail-art { height: 170px; }
 }
+
+/* Locked missions: listed, but only their unlock steps can be opened. */
+.mission-list-row.locked .mission-row-title { color: #c9d2d4; }
+.mission-row-requires { color: #eab9ab; font-weight: 600; }
+.mission-unlock-list { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.mission-unlock-step { display: flex; align-items: baseline; gap: 9px; color: #f0eee8; font-size: 13px; line-height: 1.4; }
+.mission-unlock-step.done { color: #afdabb; }
+.mission-unlock-mark { flex: none; width: 14px; color: #eab9ab; font-weight: 900; }
+.mission-unlock-step.done .mission-unlock-mark { color: #8fd3a2; }
+.mission-unlock-link { padding: 0; border: 0; background: none; color: #f2c58b; font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 2px; text-transform: none; cursor: pointer; }
+.mission-unlock-link:hover { color: #fff; }
+.mission-unlock-link:focus-visible { outline: 2px solid #f2c58b; outline-offset: 2px; }

@@ -158,6 +158,9 @@
             (Array.isArray(mission && mission.requirements) ? mission.requirements : []).forEach(function (r) {
                 if (r && lines.indexOf(r) === -1) lines.push(r);
             });
+            (mission && mission.unlock ? mission.unlock.requiredMissions : []).forEach(function (required) {
+                lines.push("Requires: " + (required.title || required.missionId) + (required.done ? " (completed)" : ""));
+            });
             return lines;
         }
 
@@ -166,6 +169,35 @@
             var rcn = String((mission && mission.reward_character_name) || (mission && mission.reward_character) || "").trim();
             if (rcn) return "Unlock " + rcn + ".";
             return String(mission && mission.reward ? mission.reward : "").trim();
+        }
+
+        // The server says what a player still needs before a mission opens (level, required missions).
+        function normalizeUnlock(unlock) {
+            var source = unlock && typeof unlock === "object" ? unlock : {};
+            return {
+                locked: Boolean(source.locked),
+                levelMet: source.levelMet !== false,
+                requiredMissions: (Array.isArray(source.requiredMissions) ? source.requiredMissions : []).map(function (entry) {
+                    return { missionId: slug(entry && entry.missionId), title: String((entry && entry.title) || "").trim(), done: Boolean(entry && entry.done) };
+                }).filter(function (entry) { return entry.missionId; })
+            };
+        }
+
+        // What it takes to open a mission, one step each.
+        function getUnlockSteps(mission) {
+            var steps = [];
+            var level = getLevelRequirementValue(mission);
+            if (level) steps.push({ text: "Reach level " + level, done: mission.unlock.levelMet });
+            mission.unlock.requiredMissions.forEach(function (required) {
+                steps.push({ text: "Complete " + (required.title || required.missionId), done: required.done, missionId: required.missionId });
+            });
+            return steps;
+        }
+
+        function getUnlockSummary(mission) {
+            var missing = getUnlockSteps(mission).filter(function (step) { return !step.done; })
+                .map(function (step) { return step.text; });
+            return missing.length ? "Requires: " + missing.join(" · ") : "Locked";
         }
 
         function normalizeMission(mission, index) {
@@ -193,6 +225,7 @@
                 requirements: Array.isArray(src.requirements) ? src.requirements.map(function (e) { return String(e || "").trim(); }).filter(Boolean) : [],
                 goals: Array.isArray(src.goals) ? src.goals.map(normalizeMissionGoal).filter(Boolean) : [],
                 available: src.available !== false,
+                unlock: normalizeUnlock(src.unlock),
                 sortOrder: Number.isFinite(Number(src.sortOrder)) ? Number(src.sortOrder) : index + 1
             };
         }
@@ -223,7 +256,7 @@
         function statusOf(mission) {
             var progress = missionProgressByMissionId[mission.missionId];
             if (progress && progress.completedAt) return "completed";
-            if (mission.available === false) return "locked";
+            if (mission.available === false || mission.unlock.locked) return "locked";
             return "available";
         }
 
@@ -297,7 +330,8 @@
                 var main = missionNode("span", "mission-row-main");
                 main.appendChild(missionNode("strong", "mission-row-title", mission.title));
                 main.appendChild(missionNode("span", "mission-row-reward", getRewardText(mission) || "View reward"));
-                if (mission.goals[0]) main.appendChild(missionNode("span", "mission-row-goal", formatMissionGoal(mission.goals[0], getGoalProgress(mission.missionId, 0))));
+                if (state === "locked") main.appendChild(missionNode("span", "mission-row-goal mission-row-requires", getUnlockSummary(mission)));
+                else if (mission.goals[0]) main.appendChild(missionNode("span", "mission-row-goal", formatMissionGoal(mission.goals[0], getGoalProgress(mission.missionId, 0))));
                 var meta = missionNode("span", "mission-row-meta");
                 meta.appendChild(missionNode("span", "mission-row-level", "LEVEL " + (getLevelRequirementValue(mission) || 1)));
                 meta.appendChild(missionNode("span", "mission-row-state " + state, state === "completed" ? "Complete" : state === "locked" ? "Locked" : "Available"));
@@ -339,6 +373,10 @@
             top.appendChild(back);
             top.appendChild(missionNode("span", "mission-detail-state " + state, state === "completed" ? "Completed" : state === "locked" ? "Locked" : "Available"));
             missionDetailEl.appendChild(top);
+            if (state === "locked") {
+                showLockedMission(mission);
+                return;
+            }
 
             var hero = missionNode("div", "mission-detail-hero");
             if (mission.image || mission.portrait) {
@@ -414,6 +452,31 @@
                 rewardSection.appendChild(rewardRow);
             } else rewardSection.appendChild(missionNode("p", "mission-detail-note", getRewardText(mission) || "Mission completion reward."));
             missionDetailEl.appendChild(rewardSection);
+        }
+
+        // A locked mission shows only what it takes to unlock it, never its goals or reward.
+        function showLockedMission(mission) {
+            missionDetailEl.appendChild(missionNode("span", "mission-detail-level", "Level " + (getLevelRequirementValue(mission) || 1) + " / " + (rankMeta[rankOf(mission)] || "Ninja Missions")));
+            missionDetailEl.appendChild(missionNode("h2", "mission-detail-title", mission.title));
+            var section = missionNode("section", "mission-detail-section mission-unlock");
+            section.appendChild(missionNode("h3", "mission-detail-section-title", "How to unlock"));
+            section.appendChild(missionNode("p", "mission-detail-note", "This mission's objectives and reward are revealed once you unlock it."));
+            var list = missionNode("ul", "mission-unlock-list");
+            getUnlockSteps(mission).forEach(function (step) {
+                var item = missionNode("li", "mission-unlock-step " + (step.done ? "done" : "todo"));
+                item.appendChild(missionNode("span", "mission-unlock-mark", step.done ? "✓" : "✕")).setAttribute("aria-hidden", "true");
+                var target = step.missionId && missions.find(function (entry) { return entry.missionId === step.missionId; });
+                if (target) {
+                    var link = missionNode("button", "mission-unlock-link", step.text);
+                    link.type = "button";
+                    link.addEventListener("click", function () { showMissionDetail(target, true); });
+                    item.appendChild(link);
+                } else item.appendChild(missionNode("span", "mission-unlock-text", step.text));
+                item.appendChild(missionNode("span", "sr-only", step.done ? " (done)" : " (not done yet)"));
+                list.appendChild(item);
+            });
+            section.appendChild(list);
+            missionDetailEl.appendChild(section);
         }
 
         function loadMissionEnvironment(force) {
@@ -553,4 +616,4 @@
                 }
             } catch (e) {}
         });
-    })();
+    })();

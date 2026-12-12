@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const server = require('../server.js');
-const { filterMissionsForViewer } = server;
+const { filterMissionsForViewer, getMissionUnlockState } = server;
 
 const missions = [
     { missionId: 'no-reward', title: 'Ryo only' },
@@ -104,4 +104,29 @@ test('battles only progress missions whose reward character is released to the p
         server.__setTestUsersCollection(undefined);
         server.__setTestAppStateCollection(null);
     }
+});
+
+test('a mission is locked until the player reaches its level and finishes the missions it requires', () => {
+    const catalog = [
+        { missionId: 'god-of-the-shinobi', title: 'The God of the Shinobi', reward_character: 'sandaime-hokage' },
+        { missionId: 'the-resurrection-of-the-first', title: 'The Resurrection of the First',
+            level_requirement: 26, required_mission_ids: ['god-of-the-shinobi', 'retired-mission'] },
+    ];
+    const first = catalog[1];
+    const state = (progressByMissionId = {}, unlockedCharacterIds = []) => ({ progressByMissionId, unlockedCharacterIds });
+
+    const fresh = getMissionUnlockState(catalog, state(), 10, first);
+    assert.deepEqual(fresh, { locked: true, levelRequired: 26, levelMet: false,
+        requiredMissions: [{ missionId: 'god-of-the-shinobi', title: 'The God of the Shinobi', done: false }] },
+        'a required mission no longer in the catalog holds nothing back');
+
+    assert.equal(getMissionUnlockState(catalog, state(), 30, first).locked, true, 'level alone is not enough');
+    const done = state({ 'god-of-the-shinobi': { completedAt: '2026-11-01T00:00:00.000Z' } });
+    assert.equal(getMissionUnlockState(catalog, done, 30, first).locked, false);
+    assert.equal(getMissionUnlockState(catalog, done, 25, first).locked, true, 'the level still counts');
+    // Owning the required mission's reward counts as having finished it, as it does after battles.
+    assert.equal(getMissionUnlockState(catalog, state({}, ['sandaime-hokage']), 30, first).locked, false);
+    // A finished mission is never shown as locked.
+    const finished = state({ 'the-resurrection-of-the-first': { completedAt: '2026-11-02T00:00:00.000Z' } });
+    assert.equal(getMissionUnlockState(catalog, finished, 1, first).locked, false);
 });
