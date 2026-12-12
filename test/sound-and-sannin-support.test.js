@@ -93,6 +93,38 @@ test('Rehabilitated Gaara: stunned, he still uses Desert Imperial Funeral, and Q
     [0, 1, 2].forEach((slot) => assert.equal(unitAt(last, 'p2', slot).hp, 55));
 });
 
+test('stunsBecomeRandomCost: gaining it frees the owner from stuns it already has', () => {
+    const state = { statuses: [], cooldowns: {} };
+    const wall = (target) => battle.applyStatus({ targetState: target, statusId: 'test_wall', duration: 1,
+        sourceSkillId: null, metadata: { helpful: true, stunsBecomeRandomCost: 1 } });
+    stun(state, 'test_stun', { cannotUseSkills: true, tooltipText: 'This character is stunned.' });
+    assert.equal(battle.isActorUnableToUseSkills(state), true);
+    wall(state);
+    const placed = state.statuses.find((status) => status.id === 'test_stun');
+    assert.deepEqual(placed.metadata.stunLocksAsCost, { cannotUseSkills: true });
+    assert.equal(battle.isActorUnableToUseSkills(state), false);
+
+    const unignorable = { statuses: [], cooldowns: {} };
+    stun(unignorable, 'test_unignorable', { cannotUseSkills: true, cannotIgnoreStuns: true });
+    wall(unignorable);
+    assert.equal(battle.isActorUnableToUseSkills(unignorable), true, 'stuns that cannot be ignored still lock');
+    // Gaining it again doesn't convert the same stun twice.
+    wall(state);
+    assert.equal((placed.metadata.tooltipText.match(/doesn't stop/g) || []).length, 1);
+});
+
+test('Nidaime: Water Formation Wall lets an already stunned ally act', () => {
+    const result = bench('nidaime-hokage', ['nidaime-hokage', 'tsunade', 'shizune'], ['gaara-of-the-desert', 'haku', 'ebisu'], [
+        end, cast('p2', 0, 'gaara-of-the-desert-sand-binding-coffin', { side: 'p1', slot: 1 }), end,
+        cast('p1', 0, 'nidaime-hokage-water-formation-wall'),
+        cast('p1', 1, 'tsunade-heavenly-foot-of-pain', { side: 'p2', slot: 0 }),
+    ]);
+    const last = result.frames.at(-1);
+    assert.equal(last.note, '');
+    assert.ok(hasStatus(last, 'p1', 1, 'gaara_sand_binding_coffin_stun'), 'the stun is still on Tsunade');
+    assert.ok(unitAt(last, 'p2', 0).hp < 100, 'Tsunade hit Gaara');
+});
+
 test('Rehabilitated Gaara: Sand Mastery deals physical damage and ends if Gaara dies', () => {
     const mastery = skillOf('rehabilitated-gaara', 'rehabilitated-gaara-sand-mastery');
     const damage = mastery.effects.find((effect) => effect.statusId === 'rehabilitated_gaara_sand_mastery_damageovertime');

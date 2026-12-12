@@ -1768,6 +1768,16 @@ const convertStunToCostForTarget = (targetState, statusId, metadata) => {
     };
 };
 
+// Gaining stunsBecomeRandomCost (Nidaime's Water Formation Wall) frees the unit from stuns it
+// already has too: each one is turned into extra cost, as if it had landed now.
+const convertExistingStunsToCost = (targetState) => {
+    (Array.isArray(targetState?.statuses) ? targetState.statuses : []).forEach((status) => {
+        if (!status?.metadata || status.metadata.stunLocksAsCost) return;
+        if ((Number(status.remainingTurns) || 0) <= 0) return;
+        status.metadata = convertStunToCostForTarget(targetState, status.id, status.metadata);
+    });
+};
+
 // Whether a set of stun locks (as stored in stunLocksAsCost) covers a skill.
 const stunLocksCoverSkill = (locks, skill) => {
     if (!locks || typeof locks !== 'object') return false;
@@ -2618,6 +2628,7 @@ const applyStatusCore = ({
                 });
             }
         }
+        if (Number(nextMetadata?.stunsBecomeRandomCost) > 0) convertExistingStunsToCost(targetState);
         refreshDerivedStatusTooltips(targetState);
         return;
     }
@@ -2709,6 +2720,7 @@ const applyStatusCore = ({
             });
         }
     }
+    if (Number(createdStatus.metadata?.stunsBecomeRandomCost) > 0) convertExistingStunsToCost(targetState);
     refreshDerivedStatusTooltips(targetState);
 };
 
