@@ -569,7 +569,50 @@ let CHARACTER_MIGRATIONS = [
             return { ...stored, skills };
         },
     },
+    {
+        // Display only: when Sandaime's Enma Assist saves him, he shows a 1-turn "Enma Assist"
+        // status with the passive's icon, so both players can see it happened (it used to just
+        // vanish). How the passive plays is unchanged.
+        id: 'sandaime-enma-assist-indicator-2026-12-12',
+        characterIds: ['sandaime-hokage'],
+        apply: (stored) => addEnmaAssistIndicator(stored),
+    },
 ];
+// Adds the "Enma Assist" indicator to the rule that heals Sandaime when he would die. Only a rule
+// that still removes Enma Assist when it fires gets it, and never twice.
+const ENMA_ASSIST_STATUS_ID = 'sandaime_hokage_enma_assist';
+const ENMA_ASSIST_TRIGGERED_STATUS_ID = 'sandaime_hokage_enma_assist_triggered';
+function addEnmaAssistIndicator(stored) {
+    const icon = stored?.passive?.icon || 'https://i.imgur.com/ETOptUZ.png';
+    const indicator = {
+        type: 'apply_status',
+        statusId: ENMA_ASSIST_TRIGGERED_STATUS_ID,
+        duration: 1,
+        metadata: {
+            helpful: true,
+            cannotBeCleansed: true,
+            cannotBeRemoved: true,
+            statusIcon: icon,
+            tooltipText: 'Enma Assist: Enma saved Sandaime from a killing blow and healed him back to 20 health. This can only happen once.',
+        },
+        on: 'owner',
+    };
+    const fixRule = (rule) => {
+        const actions = Array.isArray(rule?.do) ? rule.do : null;
+        if (!actions || rule?.when?.event !== 'healthBelow') return rule;
+        if (!actions.some((action) => action?.type === 'remove_status' && action.statusId === ENMA_ASSIST_STATUS_ID)) return rule;
+        if (actions.some((action) => action?.statusId === ENMA_ASSIST_TRIGGERED_STATUS_ID)) return rule;
+        return { ...rule, do: [...actions, indicator] };
+    };
+    const skills = (stored.skills || []).map((skill) => ({
+        ...skill,
+        effects: (skill?.effects || []).map((effect) =>
+            (effect?.statusId === ENMA_ASSIST_STATUS_ID && Array.isArray(effect.metadata?.rules)
+                ? { ...effect, metadata: { ...effect.metadata, rules: effect.metadata.rules.map(fixRule) } }
+                : effect)),
+    }));
+    return { ...stored, skills };
+}
 const completedMigrationFields = (migrations, at) =>
     Object.fromEntries(migrations.map((migration) => [`completed.${migration.id}`, at]));
 const DEFAULT_MISSION_CATALOG = require('./data/launchMissions');
@@ -11784,6 +11827,7 @@ module.exports = {
     // Tests only: run the boot-time roster load and retirement rules against in-memory data.
     getStoredCharacters,
     __setTestCharacterMigrations: (migrations) => { CHARACTER_MIGRATIONS = migrations; },
+    addEnmaAssistIndicator,
     __setTestAppStateCollection: (collection) => { appStateCollection = collection; },
     // Tests only: Character Mastery storage.
     __setTestMasteryCollections: ({ records, awards, log } = {}) => {

@@ -236,6 +236,19 @@ module.exports = {
                                         "type": "remove_status",
                                         "statusId": "sandaime_hokage_enma_assist",
                                         "on": "owner"
+                                    },
+                                    {
+                                        "type": "apply_status",
+                                        "statusId": "sandaime_hokage_enma_assist_triggered",
+                                        "duration": 1,
+                                        "metadata": {
+                                            "helpful": true,
+                                            "cannotBeCleansed": true,
+                                            "cannotBeRemoved": true,
+                                            "statusIcon": "https://i.imgur.com/ETOptUZ.png",
+                                            "tooltipText": "Enma Assist: Enma saved Sandaime from a killing blow and healed him back to 20 health. This can only happen once."
+                                        },
+                                        "on": "owner"
                                     }
                                 ],
                                 "once": true
