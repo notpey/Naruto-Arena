@@ -9,7 +9,7 @@ module.exports = {
             "id": "shukaku-gaara-sand-claw",
             "name": "Sand Claw",
             "skillimage": "https://i.imgur.com/SBibatM.png",
-            "skilldescription": "Gaara deals 15 piercing physical damage to an enemy or gives an ally 20 destructible defense for 1 turn. Gaara also gains 10 destructible defense this turn. For the rest of the game, when Gaara uses this skill again, enemies affected by it will take 10 piercing physical damage and allies affected by it will gain 10 destructible defense for 1 turn. These effects stacks and end if Gaara dies.",
+            "skilldescription": "Gaara deals 15 piercing physical damage to an enemy or gives an ally 20 destructible defense for 1 turn. Gaara also gains 10 destructible defense this turn. For the rest of the game, when Gaara uses this skill again, enemies affected by it will take 10 piercing physical damage and allies affected by it will gain 10 destructible defense for 1 turn. These effects stack and end if Gaara dies.",
             "energy": [
                 "Bloodline"
             ],
@@ -263,7 +263,7 @@ module.exports = {
         {
             "id": "shukaku-gaara-supreme-sand-claw",
             "name": "Supreme Sand Claw",
-            "skillimage": "https://www.animehistory.org/uploads/screencaps/naruto-episode-078-naruto_s-ninja-handbook/cap_14-32_4457.jpg",
+            "skillimage": "https://i.imgur.com/nV4ol51.png",
             "skilldescription": "Shukaku Gaara deals 25 physical damage to all enemies and gives all allies 25 destructible defense for 1 turn. Each stack of Sand Claw on them increases this skill's damage or destructible defense by 10, consuming the stacks. This skill ignores invulnerability.",
             "energy": [
                 "Bloodline",
@@ -273,7 +273,8 @@ module.exports = {
             "cooldown": 2,
             "classes": [
                 "Physical",
-                "Instant"
+                "Instant",
+                "Unique"
             ],
             "effects": [
                 {
@@ -344,7 +345,8 @@ module.exports = {
             "cooldown": 1,
             "classes": [
                 "Chakra",
-                "Instant"
+                "Instant",
+                "Unique"
             ],
             "effects": [
                 {
@@ -371,7 +373,8 @@ module.exports = {
             "cooldown": 1,
             "classes": [
                 "Strategic",
-                "Instant"
+                "Instant",
+                "Unique"
             ],
             "effects": [
                 {
@@ -403,7 +406,7 @@ module.exports = {
     ],
     "passive": {
         "name": "Shukaku Take-Over",
-        "icon": "https://www.animehistory.org/uploads/screencaps/naruto-episode-078-naruto_s-ninja-handbook/cap_15-58_9869.jpg",
+        "icon": "https://i.imgur.com/erz9EEO.png",
         "description": "Quest: End 20 turns. When Gaara uses a skill or when he takes damage, this quest also advances +1.\nReward: Shukaku will take over, replacing Gaara's abilities. When this happens, Gaara will gain destructible defense equal to his current health. This destructible defense cannot be instantly destroyed by enemy effects.",
         "awakening": {
             "statusId": "shukaku_gaara_shukaku_take_over_awakened",
@@ -417,7 +420,8 @@ module.exports = {
                     "shukaku-gaara-sand-claw": "shukaku-gaara-supreme-sand-claw",
                     "shukaku-gaara-constricting-sand-prison": "shukaku-gaara-drilling-air-bullet",
                     "shukaku-gaara-sand-reconstruction": "shukaku-gaara-shukaku-awakening"
-                }
+                },
+                "facePictureOverride": "https://i.imgur.com/IZXVi32.png"
             },
             "progressGoal": 20,
             "progressEvents": [
@@ -485,8 +489,6 @@ module.exports = {
                             "helpful": true,
                             "destructibleDefensePoints": 0,
                             "removeOnSourceDeath": true,
-                            "statusIcon": "https://i.imgur.com/SBibatM.png",
-                            "sourceSkillName": "Sand Claw",
                             "scaleFromHolderStatusMetadata": {
                                 "statusId": "shukaku_gaara_sand_claw_ally_mark",
                                 "metadataKey": "sandClaw",
@@ -495,7 +497,9 @@ module.exports = {
                                     "destructibleDefensePoints"
                                 ]
                             },
-                            "tooltipTextTemplate": "This character has {destructibleDefensePoints} destructible defense from their Sand Claw stacks."
+                            "tooltipTextTemplate": "This character has {destructibleDefensePoints} destructible defense from their Sand Claw stacks.",
+                            "statusIcon": "https://i.imgur.com/SBibatM.png",
+                            "sourceSkillName": "Sand Claw"
                         }
                     }
                 ]

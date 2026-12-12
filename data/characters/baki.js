@@ -115,7 +115,8 @@ module.exports = {
                                 "tooltipText": "Baki's No Witnesses executes this character at 5 more health (5 for each physical or chakra skill they used on him during Flak Jacket)."
                             }
                         },
-                        "tooltipText": "Baki has 50 destructible defense. While it remains, he ignores enemy non-damage effects, and enemies who use physical or chakra skills on him become easier to execute."
+                        "tooltipText": "Baki has 50 destructible defense. While it remains, he ignores enemy non-damage effects, and enemies who use physical or chakra skills on him become easier to execute.",
+                        "removeOnSourceDeath": true
                     }
                 }
             ]

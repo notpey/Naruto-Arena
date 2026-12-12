@@ -51,7 +51,8 @@ module.exports = {
                     "metadata": {
                         "harmful": true,
                         "permanent": true,
-                        "tooltipText": "Sound Manipulation may be used on this character."
+                        "tooltipText": "Sound Manipulation may be used on this character.",
+                        "removeOnSourceDeath": true
                     }
                 },
                 {

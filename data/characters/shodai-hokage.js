@@ -37,7 +37,7 @@ module.exports = {
                 {
                     "type": "apply_status",
                     "statusId": "shodai_hokage_a_world_of_trees_costmore",
-                    "duration": 1,
+                    "duration": 3,
                     "scope": "all-enemy",
                     "metadata": {
                         "harmful": true,
@@ -58,7 +58,7 @@ module.exports = {
                         "skillReplacements": {
                             "shodai-hokage-tree-wave-destruction": "shodai-hokage-tree-strangulation-transformed"
                         },
-                        "tooltipText": "Tree Strangulation becomes Tree Strangulation (Transformed)."
+                        "tooltipText": "Tree Wave Destruction hits all enemies and gives all allies destructible defense."
                     }
                 },
                 {
@@ -102,7 +102,8 @@ module.exports = {
                                 "metadata": {
                                     "helpful": true,
                                     "tooltipText": "This character has 10 destructible defense.",
-                                    "destructibleDefensePoints": 10
+                                    "destructibleDefensePoints": 10,
+                                    "removeOnSourceDeath": true
                                 }
                             }
                         ],
@@ -125,7 +126,8 @@ module.exports = {
                                 "metadata": {
                                     "helpful": true,
                                     "tooltipText": "This character has 10 destructible defense.",
-                                    "destructibleDefensePoints": 10
+                                    "destructibleDefensePoints": 10,
+                                    "removeOnSourceDeath": true
                                 }
                             }
                         ],
@@ -138,7 +140,7 @@ module.exports = {
             "id": "shodai-hokage-tree-strangulation",
             "name": "Tree Strangulation",
             "skillimage": "https://i.imgur.com/A3Xmo68.png",
-            "skilldescription": "One enemy will take 20 physical damage each turn for 2 turns. On the first turn, their non-affliction damage will be reduced by 20. On the second turn turn, their physical and chakra skills will be stunned for 1 turn. During A World of Trees this skill costs 1 less chakra.",
+            "skilldescription": "One enemy will take 20 physical damage each turn for 2 turns. On the first turn, their non-affliction damage will be reduced by 20. On the second turn, their physical and chakra skills will be stunned for 1 turn. During A World of Trees this skill costs 1 less chakra.",
             "energy": [
                 "Bloodline",
                 "Random"
@@ -293,7 +295,7 @@ module.exports = {
             "id": "shodai-hokage-tree-strangulation-transformed",
             "name": "Tree Wave Destruction",
             "skillimage": "https://i.imgur.com/N1okEw0.png",
-            "skilldescription": "Shodai Hokage and his allies gain 10 destructible defense and deals 5 physical damage to all enemies. The following turn, they will take 10 physical damage.",
+            "skilldescription": "Shodai Hokage and his allies gain 10 destructible defense, and Shodai deals 5 physical damage to all enemies. The following turn, they will take 10 physical damage.",
             "energy": [
                 "Random"
             ],

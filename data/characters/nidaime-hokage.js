@@ -72,13 +72,16 @@ module.exports = {
             "id": "nidaime-hokage-water-formation-wall",
             "name": "Water Formation Wall",
             "skillimage": "https://i.imgur.com/kcH4Ddw.png",
-            "skilldescription": "Nidaime makes all team members invulnerable to chakra and affliction skills. For 1 turn, they will ignore stuns.",
+            "skilldescription": "For 1 turn, Nidaime makes all team members invulnerable to chakra and affliction skills. During this time, stuns don't stop them: a skill that would be stunned costs 1 extra random chakra instead.",
             "energy": [
                 "Ninjutsu"
             ],
             "target": "all-allies",
             "cooldown": 2,
-            "classes": [],
+            "classes": [
+                "Strategic",
+                "Instant"
+            ],
             "effects": [
                 {
                     "type": "apply_status",
@@ -123,7 +126,7 @@ module.exports = {
             "id": "nidaime-hokage-bringer-of-darkness",
             "name": "Bringer of Darkness",
             "skillimage": "https://i.imgur.com/Jq7lvi0.png",
-            "skilldescription": "Nidaime counters the first non-strategic skill used on his team for 1 turn, invisible to the enemy. The countered enemy's skills will cost 1 extra chakra for 1 turn.",
+            "skilldescription": "Nidaime counters the first non-strategic skill used on his team for 1 turn, invisible to the enemy. The countered enemy's skills will cost 1 extra chakra for 2 turns.",
             "energy": [
                 "Genjutsu"
             ],
@@ -145,14 +148,14 @@ module.exports = {
                         "triggerOnEnemyHarmfulSkill": true,
                         "counterCancelsSkill": true,
                         "triggerOnEnemyHarmfulNonStrategic": true,
-                        "tooltipText": "The first enemy to use a harmful non-Strategic skill on this character is countered: their skill is cancelled. Whoever sets it off: their skills cost 1 more random chakra for 1 turn.",
+                        "tooltipText": "The first enemy to use a harmful non-Strategic skill on this character is countered: their skill is cancelled. Whoever sets it off: their skills cost 1 more random chakra for 2 turns.",
                         "invisible": true,
                         "removeOnSourceDeath": true,
                         "counterEffectsToAttacker": [
                             {
                                 "type": "apply_status",
                                 "statusId": "nidaime_hokage_bringer_of_darkness_costmore",
-                                "duration": 1,
+                                "duration": 2,
                                 "metadata": {
                                     "harmful": true,
                                     "turnDurationAnchor": "source_turn",
@@ -235,9 +238,23 @@ module.exports = {
         }
     ],
     "passive": {
-        "name": "Swoosh",
+        "name": "Water Control",
         "icon": "https://www.animehistory.org/uploads/screencaps/naruto-episode-071-an-unrivaled-match-hokage-battle-royale_/cap_08-19_11c5.jpg",
-        "description": "MISSING A PASSIVE IKR"
+        "description": "When an enemy uses a cost-increased skill, Nidaime's team heals 5 hp.",
+        "rules": [
+            {
+                "when": {
+                    "event": "enemyPaysMore"
+                },
+                "do": [
+                    {
+                        "type": "heal",
+                        "amount": 5,
+                        "on": "allies"
+                    }
+                ]
+            }
+        ]
     },
     "requiredMissionId": "the-resurrection-of-the-second",
     "arc": "konoha-crush"

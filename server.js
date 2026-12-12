@@ -345,6 +345,66 @@ let CHARACTER_MIGRATIONS = [
             };
         },
     },
+    {
+        // Cleanup of the three Hokage and Shukaku Gaara before testing. Each change applies only
+        // where the live value is still the one this was written against, so a newer admin edit wins.
+        // Nidaime: Water Control's wording; Bringer of Darkness and Water Formation Wall say what
+        // they do; Water Formation Wall gets the Strategic and Instant classes (it had none).
+        // Shodai: A World of Trees' physical cost increase lasts its full 3 turns (was 1), all of
+        // its defense ends with Shodai, a wrong tooltip and two text fixes.
+        // Sandaime: Dead Demon Consuming Seal says it continues if the target dies (unchanged play).
+        // Shukaku Gaara: a grammar fix.
+        id: 'hokage-and-shukaku-cleanup-2026-12-12',
+        characterIds: ['nidaime-hokage', 'shodai-hokage', 'sandaime-hokage', 'shukaku-gaara'],
+        apply(stored) {
+            // skillId: [[old text, new text]] for skilldescription (a whole description or a phrase in it).
+            const SKILL_TEXT = {
+                'nidaime-hokage-bringer-of-darkness': [["The countered enemy's skills will cost 1 extra chakra for 1 turn.",
+                    "The countered enemy's skills will cost 1 extra chakra for 2 turns."]],
+                'nidaime-hokage-water-formation-wall': [['Nidaime makes all team members invulnerable to chakra and affliction skills. For 1 turn, they will ignore stuns.',
+                    "For 1 turn, Nidaime makes all team members invulnerable to chakra and affliction skills. During this time, stuns don't stop them: a skill that would be stunned costs 1 extra random chakra instead."]],
+                'shodai-hokage-tree-strangulation': [['On the second turn turn,', 'On the second turn,']],
+                'shodai-hokage-tree-strangulation-transformed': [['Shodai Hokage and his allies gain 10 destructible defense and deals 5 physical damage to all enemies.',
+                    'Shodai Hokage and his allies gain 10 destructible defense, and Shodai deals 5 physical damage to all enemies.']],
+                'sandaime-hokage-dead-demon-consuming-seal': [['This skill cannot be removed or ignored and ends if Sandaime dies.',
+                    'This skill cannot be removed or ignored. It ends if Sandaime dies, but not if the target dies.']],
+                'shukaku-gaara-sand-claw': [['These effects stacks and end if Gaara dies.', 'These effects stack and end if Gaara dies.']],
+            };
+            const fixStatus = (value) => {
+                if (Array.isArray(value)) return value.map(fixStatus);
+                if (!value || typeof value !== 'object') return value;
+                const next = Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, fixStatus(entry)]));
+                if (next.statusId === 'shodai_hokage_a_world_of_trees_costmore' && next.duration === 1) next.duration = 3;
+                if (next.statusId === 'shodai_hokage_a_world_of_trees_transform' && next.metadata?.tooltipText ===
+                    'Tree Strangulation becomes Tree Strangulation (Transformed).') {
+                    next.metadata = { ...next.metadata, tooltipText: 'Tree Wave Destruction hits all enemies and gives all allies destructible defense.' };
+                }
+                if (['shodai_hokage_a_world_of_trees_defense_2', 'shodai_hokage_a_world_of_trees_defense_3'].includes(next.statusId) &&
+                    next.metadata && next.metadata.removeOnSourceDeath === undefined) {
+                    next.metadata = { ...next.metadata, removeOnSourceDeath: true };
+                }
+                return next;
+            };
+            const skills = (stored.skills || []).map((skill) => {
+                if (!skill || typeof skill !== 'object') return skill;
+                let next = { ...skill, effects: fixStatus(skill.effects || []) };
+                (SKILL_TEXT[skill.id] || []).forEach(([from, to]) => {
+                    if (typeof next.skilldescription === 'string' && next.skilldescription.includes(from)) {
+                        next = { ...next, skilldescription: next.skilldescription.replace(from, to) };
+                    }
+                });
+                if (skill.id === 'nidaime-hokage-water-formation-wall' && Array.isArray(skill.classes) && !skill.classes.length) {
+                    next = { ...next, classes: ['Strategic', 'Instant'] };
+                }
+                return next;
+            });
+            const passive = stored.passive && stored.passive.description ===
+                "When an enemy uses a skill with increased cost, Nidaime's team heals 5 hp."
+                ? { ...stored.passive, description: "When an enemy uses a cost-increased skill, Nidaime's team heals 5 hp." }
+                : stored.passive;
+            return { ...stored, skills, passive };
+        },
+    },
 ];
 const completedMigrationFields = (migrations, at) =>
     Object.fromEntries(migrations.map((migration) => [`completed.${migration.id}`, at]));

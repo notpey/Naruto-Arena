@@ -216,6 +216,7 @@ test('only the characters built with rules carry rules', () => {
     // Yashamaru (2026-12-05): Explosive Finale, Friendly Deception's unlock and Manipulating Attack Blades are "when" lines.
     // Live roster 2026-12-08: Sarutobi Asuma gained "when" lines in the ACP and Jirobo's were removed there.
     // Shukaku Gaara (2026-12-08): Sand Claw's repeat hits and the Take-Over defense are "when" lines.
-    assert.deepEqual(withRules.map((character) => character.characterId).sort(), ['cursed-seal-sasuke-lvl-2-v2', 'jiraiya-2', 'kid-gaara', 'kidomaru', 'orochimaru', 'pakkun', 'sandaime-hokage',
+    // Nidaime Hokage (live roster 2026-12-12): Water Control heals his team when an enemy pays an increased cost.
+    assert.deepEqual(withRules.map((character) => character.characterId).sort(), ['cursed-seal-sasuke-lvl-2-v2', 'jiraiya-2', 'kid-gaara', 'kidomaru', 'nidaime-hokage', 'orochimaru', 'pakkun', 'sandaime-hokage',
         'sarutobi-asuma', 'shizune', 'shodai-hokage', 'shukaku-gaara', 'tsunade', 'yashamaru']);
 });

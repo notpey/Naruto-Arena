@@ -57,7 +57,7 @@ module.exports = {
             "id": "sandaime-hokage-dead-demon-consuming-seal",
             "name": "Dead Demon Consuming Seal",
             "skillimage": "https://i.imgur.com/HjM3iLD.png",
-            "skilldescription": "Sandaime deals 40 affliction damage to one enemy each turn, fully stunning them and making them unable to reduce damage or become invulnerable. During this time, Sandaime himself takes 20 affliction damage and is stunned every turn. This skill cannot be removed or ignored and ends if Sandaime dies.",
+            "skilldescription": "Sandaime deals 40 affliction damage to one enemy each turn, fully stunning them and making them unable to reduce damage or become invulnerable. During this time, Sandaime himself takes 20 affliction damage and is stunned every turn. This skill cannot be removed or ignored. It ends if Sandaime dies, but not if the target dies.",
             "energy": [
                 "Random",
                 "Random",

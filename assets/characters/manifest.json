@@ -3654,5 +3654,17 @@
   "https://i.imgur.com/kmgGXHC.png": {
     "local": "/assets/characters/kmgGXHC.png",
     "sha256": "fbca88f2c0e0a0870cbe905ff95cffbb97d649cf762d30e53db93380dbea91ef"
+  },
+  "https://i.imgur.com/IZXVi32.png": {
+    "local": "/assets/characters/IZXVi32.png",
+    "sha256": "b9125e53384096c8a611046fddcce602e0931d36df6104795ab086ef1dfd8ad8"
+  },
+  "https://i.imgur.com/erz9EEO.png": {
+    "local": "/assets/characters/erz9EEO.png",
+    "sha256": "7359afdec808c2196be13410d20c494dbb33caf94767b456925f8d07ea27a72f"
+  },
+  "https://i.imgur.com/nV4ol51.png": {
+    "local": "/assets/characters/nV4ol51.png",
+    "sha256": "9cf9bcf88ec789c70ec71a10fd788d53bf5aa283d1c51fba6c0309644264684c"
   }
 }
