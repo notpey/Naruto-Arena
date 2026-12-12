@@ -9,7 +9,7 @@ module.exports = {
             "id": "shodai-hokage-a-world-of-trees",
             "name": "A World of Trees",
             "skillimage": "https://i.imgur.com/spbtu4f.png",
-            "skilldescription": "For 3 turns, all enemies will have their cooldowns increased by 1, and their physical skills cost 1 extra chakra. Each turn, all team members will gain 10 destructible defense. During this time, his other skills will be enhanced.",
+            "skilldescription": "For 3 turns, all enemies' cooldowns are increased by 1 and their physical skills cost 1 extra random chakra. Shodai's team gains 10 permanent destructible defense now and again on each of the next 2 turns; this defense is lost if Shodai dies. During this time, Tree Strangulation costs 1 less random chakra and Tree Wave Destruction affects all enemies and all allies.",
             "energy": [
                 "Bloodline",
                 "Bloodline"
@@ -81,7 +81,7 @@ module.exports = {
                     "scope": "all-allies",
                     "metadata": {
                         "helpful": true,
-                        "tooltipText": "This character has 10 destructible defense.",
+                        "tooltipText": "This character has 10 destructible defense. It is lost if Shodai dies.",
                         "destructibleDefensePoints": 10,
                         "removeOnSourceDeath": true
                     }
@@ -93,7 +93,7 @@ module.exports = {
                     "scope": "all-allies",
                     "metadata": {
                         "helpful": true,
-                        "tooltipText": "The following turn: Hokage and allies gain 10 points of destructible defense for the rest of the match.",
+                        "tooltipText": "The following turn, this character gains 10 more permanent destructible defense.",
                         "onExpireEffects": [
                             {
                                 "type": "apply_status",
@@ -101,7 +101,7 @@ module.exports = {
                                 "duration": 99,
                                 "metadata": {
                                     "helpful": true,
-                                    "tooltipText": "This character has 10 destructible defense.",
+                                    "tooltipText": "This character has 10 destructible defense. It is lost if Shodai dies.",
                                     "destructibleDefensePoints": 10,
                                     "removeOnSourceDeath": true
                                 }
@@ -117,7 +117,7 @@ module.exports = {
                     "scope": "all-allies",
                     "metadata": {
                         "helpful": true,
-                        "tooltipText": "In 2 turns: Hokage and allies gain 10 points of destructible defense for the rest of the match.",
+                        "tooltipText": "In 2 turns, this character gains 10 more permanent destructible defense.",
                         "onExpireEffects": [
                             {
                                 "type": "apply_status",
@@ -125,7 +125,7 @@ module.exports = {
                                 "duration": 99,
                                 "metadata": {
                                     "helpful": true,
-                                    "tooltipText": "This character has 10 destructible defense.",
+                                    "tooltipText": "This character has 10 destructible defense. It is lost if Shodai dies.",
                                     "destructibleDefensePoints": 10,
                                     "removeOnSourceDeath": true
                                 }
@@ -140,7 +140,7 @@ module.exports = {
             "id": "shodai-hokage-tree-strangulation",
             "name": "Tree Strangulation",
             "skillimage": "https://i.imgur.com/A3Xmo68.png",
-            "skilldescription": "One enemy will take 20 physical damage each turn for 2 turns. On the first turn, their non-affliction damage will be reduced by 20. On the second turn, their physical and chakra skills will be stunned for 1 turn. During A World of Trees this skill costs 1 less chakra.",
+            "skilldescription": "Shodai deals 20 physical damage to an enemy each turn for 2 turns. On the first turn, that enemy deals 20 less non-affliction damage. On the second turn, their physical and chakra skills are stunned for 1 turn. During A World of Trees, this skill costs 1 less random chakra.",
             "energy": [
                 "Bloodline",
                 "Random"
@@ -189,7 +189,7 @@ module.exports = {
                     "metadata": {
                         "harmful": true,
                         "turnDurationAnchor": "source_turn",
-                        "tooltipText": "The following turn: The target's Physical and Chakra skills are stunned for 1 turn.",
+                        "tooltipText": "The following turn, this character's physical and chakra skills are stunned for 1 turn.",
                         "onExpireEffects": [
                             {
                                 "type": "apply_status",
@@ -198,7 +198,7 @@ module.exports = {
                                 "metadata": {
                                     "harmful": true,
                                     "turnDurationAnchor": "source_turn",
-                                    "tooltipText": "This character's Physical and Chakra skills are stunned.",
+                                    "tooltipText": "This character's physical and chakra skills are stunned.",
                                     "cannotUseSkillClasses": [
                                         "physical",
                                         "chakra"
@@ -214,7 +214,7 @@ module.exports = {
             "id": "shodai-hokage-tree-wave-destruction",
             "name": "Tree Wave Destruction",
             "skillimage": "https://i.imgur.com/N1okEw0.png",
-            "skilldescription": "Shodai Hokage gains 10 destructible defense and deals 5 physical damage to an enemy. The following turn, they will take 10 physical damage. During A World of Trees, this skill targets all enemies and team members.",
+            "skilldescription": "Shodai gains 10 destructible defense and deals 5 physical damage to an enemy. The following turn, that enemy takes 10 physical damage. During A World of Trees, this skill hits all enemies and all of Shodai's allies gain the destructible defense.",
             "energy": [
                 "Random"
             ],
@@ -249,12 +249,13 @@ module.exports = {
                     "metadata": {
                         "harmful": true,
                         "turnDurationAnchor": "source_turn",
-                        "tooltipText": "The following turn: Hokage deals 10 damage to the target.",
+                        "tooltipText": "The following turn, this character takes 10 physical damage.",
                         "onExpireEffects": [
                             {
                                 "type": "damage",
                                 "amount": 10,
                                 "metadata": {
+                                    "damageType": "physical",
                                     "sourceDamageBonuses": true
                                 }
                             }
@@ -295,7 +296,7 @@ module.exports = {
             "id": "shodai-hokage-tree-strangulation-transformed",
             "name": "Tree Wave Destruction",
             "skillimage": "https://i.imgur.com/N1okEw0.png",
-            "skilldescription": "Shodai Hokage and his allies gain 10 destructible defense, and Shodai deals 5 physical damage to all enemies. The following turn, they will take 10 physical damage.",
+            "skilldescription": "Shodai and his allies gain 10 destructible defense, and Shodai deals 5 physical damage to all enemies. The following turn, they take 10 physical damage.",
             "energy": [
                 "Random"
             ],
@@ -333,7 +334,7 @@ module.exports = {
                     "metadata": {
                         "harmful": true,
                         "turnDurationAnchor": "source_turn",
-                        "tooltipText": "The following turn: Hokage deals 10 physical damage to all enemies.",
+                        "tooltipText": "The following turn, this character takes 10 physical damage.",
                         "onExpireEffects": [
                             {
                                 "type": "damage",
@@ -353,8 +354,8 @@ module.exports = {
     ],
     "passive": {
         "name": "Jutsu of Life",
-        "icon": "https://www.animehistory.org/uploads/screencaps/naruto-episode-071-an-unrivaled-match-hokage-battle-royale_/cap_10-49_087d.jpg",
-        "description": "Each turn, allies who have any destructible defense heal 5 hp.",
+        "icon": "https://i.imgur.com/HEuJ26f.png",
+        "description": "Each turn, Shodai and his allies heal 5 health while they have destructible defense. This ends if Shodai dies.",
         "rules": [
             {
                 "when": {

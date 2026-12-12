@@ -35,7 +35,7 @@ module.exports = {
                     "metadata": {
                         "harmful": true,
                         "turnDurationAnchor": "source_turn",
-                        "tooltipText": "The following turn: Hokage deals 15 affliction damage to the target.",
+                        "tooltipText": "The following turn, this character takes 15 affliction damage.",
                         "onExpireEffects": [
                             {
                                 "type": "damage",
@@ -57,7 +57,7 @@ module.exports = {
             "id": "sandaime-hokage-dead-demon-consuming-seal",
             "name": "Dead Demon Consuming Seal",
             "skillimage": "https://i.imgur.com/HjM3iLD.png",
-            "skilldescription": "Sandaime deals 40 affliction damage to one enemy each turn, fully stunning them and making them unable to reduce damage or become invulnerable. During this time, Sandaime himself takes 20 affliction damage and is stunned every turn. This skill cannot be removed or ignored. It ends if Sandaime dies, but not if the target dies.",
+            "skilldescription": "Sandaime seals an enemy until he dies. Each turn, that enemy takes 40 affliction damage, is fully stunned and can't reduce damage or become invulnerable. Each turn, Sandaime takes 20 affliction damage and is stunned. This skill can't be removed or ignored, and it continues even if the target dies.",
             "energy": [
                 "Random",
                 "Random",
@@ -80,7 +80,7 @@ module.exports = {
                         "harmful": true,
                         "turnDurationAnchor": "source_turn",
                         "turnEndTrigger": "source_turn",
-                        "tooltipText": "This character takes 40 affliction damage each turn.",
+                        "tooltipText": "This character takes 40 affliction damage each turn until Sandaime dies.",
                         "turnEndDamage": 40,
                         "afflictionDamage": true,
                         "triggerOnApply": true,
@@ -98,7 +98,7 @@ module.exports = {
                         "harmful": true,
                         "turnDurationAnchor": "source_turn",
                         "cannotUseSkills": true,
-                        "tooltipText": "This character is stunned.",
+                        "tooltipText": "This character is stunned until Sandaime dies.",
                         "removeOnSourceDeath": true,
                         "cannotBeRemoved": true,
                         "cannotBeIgnored": true
@@ -114,7 +114,7 @@ module.exports = {
                         "turnDurationAnchor": "source_turn",
                         "cannotReduceDamage": true,
                         "cannotBecomeInvulnerable": true,
-                        "tooltipText": "This character cannot reduce damage or become invulnerable.",
+                        "tooltipText": "This character can't reduce damage or become invulnerable until Sandaime dies.",
                         "removeOnSourceDeath": true,
                         "cannotBeRemoved": true,
                         "cannotBeIgnored": true
@@ -129,7 +129,7 @@ module.exports = {
                         "harmful": true,
                         "turnDurationAnchor": "source_turn",
                         "cannotUseSkills": true,
-                        "tooltipText": "This character is stunned.",
+                        "tooltipText": "This character is stunned for the rest of the game.",
                         "cannotBeRemoved": true,
                         "cannotBeIgnored": true
                     }
@@ -143,7 +143,7 @@ module.exports = {
                         "harmful": true,
                         "turnDurationAnchor": "source_turn",
                         "turnEndTrigger": "source_turn",
-                        "tooltipText": "This character takes 20 affliction damage each turn.",
+                        "tooltipText": "This character takes 20 affliction damage each turn for the rest of the game.",
                         "turnEndDamage": 20,
                         "afflictionDamage": true,
                         "triggerOnApply": true,
@@ -157,7 +157,7 @@ module.exports = {
             "id": "sandaime-hokage-summoning-enma",
             "name": "Summoning: Enma",
             "skillimage": "https://i.imgur.com/O3lc03n.png",
-            "skilldescription": "For the rest of the game, Sandaime and his allies gain 5 damage reduction that cannot be pierced. Enemies who use a skill on them will take 5 piercing physical damage. This skill continues after Sandaime dies and becomes Adamantine Prison Wall.",
+            "skilldescription": "For the rest of the game, Sandaime and his allies gain 5 damage reduction that can't be pierced, and enemies who use a skill on them take 5 piercing physical damage. These effects continue after Sandaime dies. This skill is then replaced by Adamantine Prison Wall.",
             "energy": [
                 "Ninjutsu",
                 "Genjutsu"
@@ -218,7 +218,7 @@ module.exports = {
                         "cannotBeCleansed": true,
                         "cannotBeRemoved": true,
                         "minimumHp": 1,
-                        "tooltipText": "Enma Assist: the first time a blow would kill this character, they heal back to 20.",
+                        "tooltipText": "The first time this character would die, they survive and heal back to 20 health.",
                         "rules": [
                             {
                                 "when": {
@@ -277,7 +277,7 @@ module.exports = {
             "id": "sandaime-hokage-adamantine-prison-wall",
             "name": "Adamantine Prison Wall",
             "skillimage": "https://i.imgur.com/UWNp0Yd.png",
-            "skilldescription": "Sandaime or an ally become immortal and invulnerable for 1 turn.",
+            "skilldescription": "Sandaime or an ally becomes invulnerable and can't die for 1 turn.",
             "energy": [
                 "Taijutsu"
             ],
@@ -317,7 +317,7 @@ module.exports = {
     "passive": {
         "name": "Enma Assist",
         "icon": "https://i.imgur.com/ETOptUZ.png",
-        "description": "If Summoning: Enma is active, Sandaime Hokage will ignore the first time he would be killed, healing back to 20 hp instead."
+        "description": "Once Summoning: Enma has been used, the first time Sandaime would die, he survives and heals back to 20 health instead."
     },
     "requiredMissionId": "god-of-the-shinobi"
 };

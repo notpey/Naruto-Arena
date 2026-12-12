@@ -405,6 +405,170 @@ let CHARACTER_MIGRATIONS = [
             return { ...stored, skills, passive };
         },
     },
+    {
+        // Description and tooltip polish for the three Hokage and Shukaku Gaara, following
+        // docs/TOOLTIP_STYLE.md. Text only: each line changes only where the live text is still the
+        // text it was written against, so a newer admin edit wins.
+        id: 'hokage-and-shukaku-text-polish-2026-12-12',
+        characterIds: ['sandaime-hokage', 'shodai-hokage', 'nidaime-hokage', 'shukaku-gaara'],
+        apply(stored) {
+            // characterId: { bio, skills: { skillId: [old, new] }, tooltips: { statusId: [old, new] }, passive }
+            const TEXT = {
+                'sandaime-hokage': {
+                    skills: {
+                        'sandaime-hokage-dead-demon-consuming-seal': ["Sandaime deals 40 affliction damage to one enemy each turn, fully stunning them and making them unable to reduce damage or become invulnerable. During this time, Sandaime himself takes 20 affliction damage and is stunned every turn. This skill cannot be removed or ignored. It ends if Sandaime dies, but not if the target dies.",
+                            "Sandaime seals an enemy until he dies. Each turn, that enemy takes 40 affliction damage, is fully stunned and can't reduce damage or become invulnerable. Each turn, Sandaime takes 20 affliction damage and is stunned. This skill can't be removed or ignored, and it continues even if the target dies."],
+                        'sandaime-hokage-summoning-enma': ["For the rest of the game, Sandaime and his allies gain 5 damage reduction that cannot be pierced. Enemies who use a skill on them will take 5 piercing physical damage. This skill continues after Sandaime dies and becomes Adamantine Prison Wall.",
+                            "For the rest of the game, Sandaime and his allies gain 5 damage reduction that can't be pierced, and enemies who use a skill on them take 5 piercing physical damage. These effects continue after Sandaime dies. This skill is then replaced by Adamantine Prison Wall."],
+                        'sandaime-hokage-adamantine-prison-wall': ["Sandaime or an ally become immortal and invulnerable for 1 turn.",
+                            "Sandaime or an ally becomes invulnerable and can't die for 1 turn."],
+                    },
+                    tooltips: {
+                        sandaime_hokage_fire_dragon_flame_missile_later: ["The following turn: Hokage deals 15 affliction damage to the target.",
+                            "The following turn, this character takes 15 affliction damage."],
+                        sandaime_hokage_dead_demon_consuming_seal_damageovertime: ["This character takes 40 affliction damage each turn.",
+                            "This character takes 40 affliction damage each turn until Sandaime dies."],
+                        sandaime_hokage_dead_demon_consuming_seal_stun: ["This character is stunned.",
+                            "This character is stunned until Sandaime dies."],
+                        sandaime_hokage_dead_demon_consuming_seal_cantprotect: ["This character cannot reduce damage or become invulnerable.",
+                            "This character can't reduce damage or become invulnerable until Sandaime dies."],
+                        sandaime_hokage_dead_demon_consuming_seal_stun_2: ["This character is stunned.",
+                            "This character is stunned for the rest of the game."],
+                        sandaime_hokage_dead_demon_consuming_seal_damageovertime_2: ["This character takes 20 affliction damage each turn.",
+                            "This character takes 20 affliction damage each turn for the rest of the game."],
+                        sandaime_hokage_enma_assist: ["Enma Assist: the first time a blow would kill this character, they heal back to 20.",
+                            "The first time this character would die, they survive and heal back to 20 health."],
+                    },
+                    passive: ["If Summoning: Enma is active, Sandaime Hokage will ignore the first time he would be killed, healing back to 20 hp instead.",
+                        "Once Summoning: Enma has been used, the first time Sandaime would die, he survives and heals back to 20 health instead."],
+                },
+                'shodai-hokage': {
+                    skills: {
+                        'shodai-hokage-a-world-of-trees': ["For 3 turns, all enemies will have their cooldowns increased by 1, and their physical skills cost 1 extra chakra. Each turn, all team members will gain 10 destructible defense. During this time, his other skills will be enhanced.",
+                            "For 3 turns, all enemies' cooldowns are increased by 1 and their physical skills cost 1 extra random chakra. Shodai's team gains 10 permanent destructible defense now and again on each of the next 2 turns; this defense is lost if Shodai dies. During this time, Tree Strangulation costs 1 less random chakra and Tree Wave Destruction affects all enemies and all allies."],
+                        'shodai-hokage-tree-strangulation': ["One enemy will take 20 physical damage each turn for 2 turns. On the first turn, their non-affliction damage will be reduced by 20. On the second turn, their physical and chakra skills will be stunned for 1 turn. During A World of Trees this skill costs 1 less chakra.",
+                            "Shodai deals 20 physical damage to an enemy each turn for 2 turns. On the first turn, that enemy deals 20 less non-affliction damage. On the second turn, their physical and chakra skills are stunned for 1 turn. During A World of Trees, this skill costs 1 less random chakra."],
+                        'shodai-hokage-tree-wave-destruction': ["Shodai Hokage gains 10 destructible defense and deals 5 physical damage to an enemy. The following turn, they will take 10 physical damage. During A World of Trees, this skill targets all enemies and team members.",
+                            "Shodai gains 10 destructible defense and deals 5 physical damage to an enemy. The following turn, that enemy takes 10 physical damage. During A World of Trees, this skill hits all enemies and all of Shodai's allies gain the destructible defense."],
+                        'shodai-hokage-tree-strangulation-transformed': ["Shodai Hokage and his allies gain 10 destructible defense, and Shodai deals 5 physical damage to all enemies. The following turn, they will take 10 physical damage.",
+                            "Shodai and his allies gain 10 destructible defense, and Shodai deals 5 physical damage to all enemies. The following turn, they take 10 physical damage."],
+                    },
+                    tooltips: {
+                        shodai_hokage_a_world_of_trees_defense: ["This character has 10 destructible defense.",
+                            "This character has 10 destructible defense. It is lost if Shodai dies."],
+                        shodai_hokage_a_world_of_trees_defense_2: ["This character has 10 destructible defense.",
+                            "This character has 10 destructible defense. It is lost if Shodai dies."],
+                        shodai_hokage_a_world_of_trees_defense_3: ["This character has 10 destructible defense.",
+                            "This character has 10 destructible defense. It is lost if Shodai dies."],
+                        shodai_hokage_a_world_of_trees_later: ["The following turn: Hokage and allies gain 10 points of destructible defense for the rest of the match.",
+                            "The following turn, this character gains 10 more permanent destructible defense."],
+                        shodai_hokage_a_world_of_trees_later_2: ["In 2 turns: Hokage and allies gain 10 points of destructible defense for the rest of the match.",
+                            "In 2 turns, this character gains 10 more permanent destructible defense."],
+                        shodai_hokage_tree_strangulation_later: ["The following turn: The target's Physical and Chakra skills are stunned for 1 turn.",
+                            "The following turn, this character's physical and chakra skills are stunned for 1 turn."],
+                        shodai_hokage_tree_strangulation_stun: ["This character's Physical and Chakra skills are stunned.",
+                            "This character's physical and chakra skills are stunned."],
+                        shodai_hokage_tree_wave_destruction_later: ["The following turn: Hokage deals 10 damage to the target.",
+                            "The following turn, this character takes 10 physical damage."],
+                        shodai_hokage_tree_wave_destruction_later_2: ["The following turn: Hokage deals 10 physical damage to all enemies.",
+                            "The following turn, this character takes 10 physical damage."],
+                    },
+                    passive: ["Each turn, allies who have any destructible defense heal 5 hp.",
+                        "Each turn, Shodai and his allies heal 5 health while they have destructible defense. This ends if Shodai dies."],
+                },
+                'nidaime-hokage': {
+                    bio: ["The second Hokage of the Hidden Leaf Village; Tobirama, a member of the Senju clan, puts the well being of the village and people above all else. Tobirama is a master of many jutsu, using both ninjutsu and genjutsu to stop the enemies in different ways.",
+                        "The second Hokage of the Hidden Leaf Village; Tobirama, a member of the Senju clan, puts the well-being of the village and its people above all else. Tobirama is a master of many jutsu, using both ninjutsu and genjutsu to stop his enemies in different ways."],
+                    skills: {
+                        'nidaime-hokage-water-colliding-wave': ["Nidaime deals 15 chakra damage to all enemies for 2 turns. For 2 turns, all team members will have 10 damage reduction and this skill will be replaced by Water Assault.",
+                            "Nidaime deals 15 chakra damage to all enemies each turn for 2 turns. During this time, his team has 10 damage reduction and this skill is replaced by Water Assault."],
+                        'nidaime-hokage-bringer-of-darkness': ["Nidaime counters the first non-strategic skill used on his team for 1 turn, invisible to the enemy. The countered enemy's skills will cost 1 extra chakra for 2 turns.",
+                            "For 1 turn, each member of Nidaime's team counters the first harmful non-strategic skill an enemy uses on them. This skill is invisible. Each countered enemy's skills cost 1 extra random chakra for 2 turns."],
+                        'nidaime-hokage-water-assault': ["Nidaime deals 20 chakra damage to all enemies. For 2 turns, their skills will cost 1 extra chakra.",
+                            "Nidaime deals 20 chakra damage to all enemies. For 2 turns, their skills cost 1 extra random chakra."],
+                    },
+                    tooltips: {
+                        nidaime_hokage_bringer_of_darkness_counter: ["The first enemy to use a harmful non-Strategic skill on this character is countered: their skill is cancelled. Whoever sets it off: their skills cost 1 more random chakra for 2 turns.",
+                            "The first harmful non-strategic skill an enemy uses on this character is countered. That enemy's skills cost 1 extra random chakra for 2 turns."],
+                        nidaime_hokage_water_formation_wall_stunscostmore: ["Stuns don't stop this character: while stunned, the skills they lock cost 1 more random chakra.",
+                            "Stuns don't stop this character: a skill that would be stunned costs 1 extra random chakra instead."],
+                    },
+                },
+                'shukaku-gaara': {
+                    skills: {
+                        'shukaku-gaara-sand-claw': ["Gaara deals 15 piercing physical damage to an enemy or gives an ally 20 destructible defense for 1 turn. Gaara also gains 10 destructible defense this turn. For the rest of the game, when Gaara uses this skill again, enemies affected by it will take 10 piercing physical damage and allies affected by it will gain 10 destructible defense for 1 turn. These effects stack and end if Gaara dies.",
+                            "Gaara deals 15 piercing physical damage to an enemy, or gives an ally 20 destructible defense for 1 turn, and gains 10 destructible defense for 1 turn himself. The target also gains a Sand Claw stack. For the rest of the game, each time Gaara uses this skill, every enemy with stacks takes 10 piercing physical damage per stack and every ally with stacks gains 10 destructible defense per stack for 1 turn. Stacks end if Gaara dies."],
+                        'shukaku-gaara-constricting-sand-prison': ["Gaara increases an enemy's cost by 1 taijutsu chakra and reduces their physical damage by 20, permanently. This skill ends if the target uses a skill or if Gaara dies, and cannot be used while in effect.",
+                            "Gaara makes an enemy's skills cost 1 extra taijutsu chakra and their physical skills deal 20 less damage. This lasts until that enemy uses a skill or Gaara dies. This skill can't be used while it is in effect."],
+                        'shukaku-gaara-sand-reconstruction': ["Each turn for 3 turns, Gaara will gain 15 destructible defense that lasts 1 turn. By the end of each turn, Gaara will be healed for whatever amount is left of that defense.",
+                            "For 3 turns, Gaara gains 15 destructible defense each turn that lasts 1 turn. When each one ends, Gaara heals by whatever is left of it."],
+                        'shukaku-gaara-supreme-sand-claw': ["Shukaku Gaara deals 25 physical damage to all enemies and gives all allies 25 destructible defense for 1 turn. Each stack of Sand Claw on them increases this skill's damage or destructible defense by 10, consuming the stacks. This skill ignores invulnerability.",
+                            "Shukaku deals 25 physical damage to all enemies and gives all allies 25 destructible defense for 1 turn. Each Sand Claw stack on a character adds 10 to the damage or defense they receive, and the stacks are used up. This skill ignores invulnerability."],
+                        'shukaku-gaara-drilling-air-bullet': ["Shukaku Gaara deals 60 chakra damage to an enemy. This skill ignores invulnerability.",
+                            "Shukaku deals 60 chakra damage to an enemy. This skill ignores invulnerability."],
+                        'shukaku-gaara-shukaku-awakening': ["Shukaku gains 1 bloodline chakra. Supreme Sand Claw and Drilling Air Bullet will ignore enemy counter and reflect skills for 1 turn.",
+                            "Shukaku gains 1 bloodline chakra. For 1 turn, Supreme Sand Claw and Drilling Air Bullet can't be countered or reflected."],
+                    },
+                    tooltips: {
+                        shukaku_gaara_constricting_sand_prison: ["This character's skills cost 1 additional Taijutsu chakra.\nTheir Physical skills deal 20 less damage.\nThis ends once they use a skill.",
+                            "This character's skills cost 1 additional Taijutsu chakra.\nTheir Physical skills deal 20 less damage.\nThis ends once they use a skill or Gaara dies."],
+                    },
+                    passive: ["Quest: End 20 turns. When Gaara uses a skill or when he takes damage, this quest also advances +1.\nReward: Shukaku will take over, replacing Gaara's abilities. When this happens, Gaara will gain destructible defense equal to his current health. This destructible defense cannot be instantly destroyed by enemy effects.",
+                        "Quest: reach 20 progress. Gaara gains 1 progress each time his team ends a turn, each time he uses a skill and each time he takes damage.\nReward: Shukaku takes over. Sand Claw becomes Supreme Sand Claw, Constricting Sand Prison becomes Drilling Air Bullet and Sand Reconstruction becomes Shukaku Awakening. Gaara gains destructible defense equal to his current health, which enemy effects can't destroy outright; only damage wears it down."],
+                },
+            };
+            const text = TEXT[stored.characterId || stored.id];
+            if (!text) return stored;
+            const swap = (current, pair) => (pair && current === pair[0] ? pair[1] : current);
+            const fix = (value) => {
+                if (Array.isArray(value)) return value.map(fix);
+                if (!value || typeof value !== 'object') return value;
+                const next = Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, fix(entry)]));
+                const pair = text.tooltips[next.statusId];
+                if (pair && next.metadata && next.metadata.tooltipText === pair[0]) {
+                    next.metadata = { ...next.metadata, tooltipText: pair[1] };
+                }
+                return next;
+            };
+            return {
+                ...stored,
+                ...(text.bio ? { characterdeescription: swap(stored.characterdeescription, text.bio) } : {}),
+                skills: (stored.skills || []).map((skill) => (skill && typeof skill === 'object'
+                    ? { ...fix(skill), skilldescription: swap(skill.skilldescription, text.skills[skill.id]) } : skill)),
+                passive: stored.passive && typeof stored.passive === 'object'
+                    ? { ...fix(stored.passive), description: swap(stored.passive.description, text.passive) } : stored.passive,
+            };
+        },
+    },
+    {
+        // Tree Wave Destruction's 10 damage the following turn is physical, as its description says
+        // and as the A World of Trees version already deals it. Only that one damage line changes,
+        // and only if it has no damage type yet.
+        id: 'shodai-tree-wave-physical-2026-12-12',
+        characterIds: ['shodai-hokage'],
+        apply(stored) {
+            const skills = (stored.skills || []).map((skill) => {
+                if (skill?.id !== 'shodai-hokage-tree-wave-destruction') return skill;
+                return {
+                    ...skill,
+                    effects: (skill.effects || []).map((effect) => {
+                        if (effect?.statusId !== 'shodai_hokage_tree_wave_destruction_later' ||
+                            !Array.isArray(effect.metadata?.onExpireEffects)) return effect;
+                        return {
+                            ...effect,
+                            metadata: {
+                                ...effect.metadata,
+                                onExpireEffects: effect.metadata.onExpireEffects.map((entry) =>
+                                    (entry?.type === 'damage' && entry.metadata && !entry.metadata.damageType
+                                        ? { ...entry, metadata: { damageType: 'physical', ...entry.metadata } } : entry)),
+                            },
+                        };
+                    }),
+                };
+            });
+            return { ...stored, skills };
+        },
+    },
 ];
 const completedMigrationFields = (migrations, at) =>
     Object.fromEntries(migrations.map((migration) => [`completed.${migration.id}`, at]));

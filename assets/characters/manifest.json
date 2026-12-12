@@ -3666,5 +3666,13 @@
   "https://i.imgur.com/nV4ol51.png": {
     "local": "/assets/characters/nV4ol51.png",
     "sha256": "9cf9bcf88ec789c70ec71a10fd788d53bf5aa283d1c51fba6c0309644264684c"
+  },
+  "https://i.imgur.com/HEuJ26f.png": {
+    "local": "/assets/characters/HEuJ26f.png",
+    "sha256": "0ee809c5933020e34ad4eda73d82b0869ac7a55e9a664f121cae6b5a55278347"
+  },
+  "https://i.imgur.com/zbQreaw.png": {
+    "local": "/assets/characters/zbQreaw.png",
+    "sha256": "938bd1e87616a3afeb7b8419ad9e6447b0e8f72ada163d1dee3188325e0ac990"
   }
 }

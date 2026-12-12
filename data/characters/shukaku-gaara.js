@@ -9,7 +9,7 @@ module.exports = {
             "id": "shukaku-gaara-sand-claw",
             "name": "Sand Claw",
             "skillimage": "https://i.imgur.com/SBibatM.png",
-            "skilldescription": "Gaara deals 15 piercing physical damage to an enemy or gives an ally 20 destructible defense for 1 turn. Gaara also gains 10 destructible defense this turn. For the rest of the game, when Gaara uses this skill again, enemies affected by it will take 10 piercing physical damage and allies affected by it will gain 10 destructible defense for 1 turn. These effects stack and end if Gaara dies.",
+            "skilldescription": "Gaara deals 15 piercing physical damage to an enemy, or gives an ally 20 destructible defense for 1 turn, and gains 10 destructible defense for 1 turn himself. The target also gains a Sand Claw stack. For the rest of the game, each time Gaara uses this skill, every enemy with stacks takes 10 piercing physical damage per stack and every ally with stacks gains 10 destructible defense per stack for 1 turn. Stacks end if Gaara dies.",
             "energy": [
                 "Bloodline"
             ],
@@ -104,7 +104,7 @@ module.exports = {
             "id": "shukaku-gaara-constricting-sand-prison",
             "name": "Constricting Sand Prison",
             "skillimage": "https://i.imgur.com/RlM6KsX.png",
-            "skilldescription": "Gaara increases an enemy's cost by 1 taijutsu chakra and reduces their physical damage by 20, permanently. This skill ends if the target uses a skill or if Gaara dies, and cannot be used while in effect.",
+            "skilldescription": "Gaara makes an enemy's skills cost 1 extra taijutsu chakra and their physical skills deal 20 less damage. This lasts until that enemy uses a skill or Gaara dies. This skill can't be used while it is in effect.",
             "energy": [
                 "Bloodline"
             ],
@@ -130,7 +130,7 @@ module.exports = {
                         "removeOnSourceDeath": true,
                         "uniqueEnemyMarkFromSource": true,
                         "endsAfterOwnerUsesSkill": true,
-                        "tooltipText": "This character's skills cost 1 additional Taijutsu chakra.\nTheir Physical skills deal 20 less damage.\nThis ends once they use a skill."
+                        "tooltipText": "This character's skills cost 1 additional Taijutsu chakra.\nTheir Physical skills deal 20 less damage.\nThis ends once they use a skill or Gaara dies."
                     }
                 },
                 {
@@ -161,7 +161,7 @@ module.exports = {
             "id": "shukaku-gaara-sand-reconstruction",
             "name": "Sand Reconstruction",
             "skillimage": "https://i.imgur.com/yy4K7qp.png",
-            "skilldescription": "Each turn for 3 turns, Gaara will gain 15 destructible defense that lasts 1 turn. By the end of each turn, Gaara will be healed for whatever amount is left of that defense.",
+            "skilldescription": "For 3 turns, Gaara gains 15 destructible defense each turn that lasts 1 turn. When each one ends, Gaara heals by whatever is left of it.",
             "energy": [
                 "Ninjutsu"
             ],
@@ -264,7 +264,7 @@ module.exports = {
             "id": "shukaku-gaara-supreme-sand-claw",
             "name": "Supreme Sand Claw",
             "skillimage": "https://i.imgur.com/nV4ol51.png",
-            "skilldescription": "Shukaku Gaara deals 25 physical damage to all enemies and gives all allies 25 destructible defense for 1 turn. Each stack of Sand Claw on them increases this skill's damage or destructible defense by 10, consuming the stacks. This skill ignores invulnerability.",
+            "skilldescription": "Shukaku deals 25 physical damage to all enemies and gives all allies 25 destructible defense for 1 turn. Each Sand Claw stack on a character adds 10 to the damage or defense they receive, and the stacks are used up. This skill ignores invulnerability.",
             "energy": [
                 "Bloodline",
                 "Random"
@@ -336,7 +336,7 @@ module.exports = {
             "id": "shukaku-gaara-drilling-air-bullet",
             "name": "Drilling Air Bullet",
             "skillimage": "https://i.imgur.com/JtXeYJ0.png",
-            "skilldescription": "Shukaku Gaara deals 60 chakra damage to an enemy. This skill ignores invulnerability.",
+            "skilldescription": "Shukaku deals 60 chakra damage to an enemy. This skill ignores invulnerability.",
             "energy": [
                 "Bloodline",
                 "Bloodline"
@@ -365,7 +365,7 @@ module.exports = {
             "id": "shukaku-gaara-shukaku-awakening",
             "name": "Shukaku Awakening",
             "skillimage": "https://i.imgur.com/8hmwsZ3.png",
-            "skilldescription": "Shukaku gains 1 bloodline chakra. Supreme Sand Claw and Drilling Air Bullet will ignore enemy counter and reflect skills for 1 turn.",
+            "skilldescription": "Shukaku gains 1 bloodline chakra. For 1 turn, Supreme Sand Claw and Drilling Air Bullet can't be countered or reflected.",
             "energy": [
                 "Random"
             ],
@@ -407,7 +407,7 @@ module.exports = {
     "passive": {
         "name": "Shukaku Take-Over",
         "icon": "https://i.imgur.com/erz9EEO.png",
-        "description": "Quest: End 20 turns. When Gaara uses a skill or when he takes damage, this quest also advances +1.\nReward: Shukaku will take over, replacing Gaara's abilities. When this happens, Gaara will gain destructible defense equal to his current health. This destructible defense cannot be instantly destroyed by enemy effects.",
+        "description": "Quest: reach 20 progress. Gaara gains 1 progress each time his team ends a turn, each time he uses a skill and each time he takes damage.\nReward: Shukaku takes over. Sand Claw becomes Supreme Sand Claw, Constricting Sand Prison becomes Drilling Air Bullet and Sand Reconstruction becomes Shukaku Awakening. Gaara gains destructible defense equal to his current health, which enemy effects can't destroy outright; only damage wears it down.",
         "awakening": {
             "statusId": "shukaku_gaara_shukaku_take_over_awakened",
             "progressTooltipTextTemplate": "Quest progress: {awakeningProgress}/20.\nGaara gets 1 progress each time his team ends a turn, each time he uses a skill and each time he takes damage.\n\nReward: Shukaku takes over. Sand Claw becomes Supreme Sand Claw, Constricting Sand Prison becomes Drilling Air Bullet and Sand Reconstruction becomes Shukaku Awakening. Gaara gains destructible defense equal to his current health.",

@@ -3,13 +3,13 @@ module.exports = {
     "characterId": "nidaime-hokage",
     "name": "Nidaime Hokage",
     "facePicture": "https://i.imgur.com/D1qp4Pu.png",
-    "characterdeescription": "The second Hokage of the Hidden Leaf Village; Tobirama, a member of the Senju clan, puts the well being of the village and people above all else. Tobirama is a master of many jutsu, using both ninjutsu and genjutsu to stop the enemies in different ways.",
+    "characterdeescription": "The second Hokage of the Hidden Leaf Village; Tobirama, a member of the Senju clan, puts the well-being of the village and its people above all else. Tobirama is a master of many jutsu, using both ninjutsu and genjutsu to stop his enemies in different ways.",
     "skills": [
         {
             "id": "nidaime-hokage-water-colliding-wave",
             "name": "Water Colliding Wave",
             "skillimage": "https://i.imgur.com/rt5NJBN.png",
-            "skilldescription": "Nidaime deals 15 chakra damage to all enemies for 2 turns. For 2 turns, all team members will have 10 damage reduction and this skill will be replaced by Water Assault.",
+            "skilldescription": "Nidaime deals 15 chakra damage to all enemies each turn for 2 turns. During this time, his team has 10 damage reduction and this skill is replaced by Water Assault.",
             "energy": [
                 "Ninjutsu",
                 "Genjutsu"
@@ -117,7 +117,7 @@ module.exports = {
                     "metadata": {
                         "helpful": true,
                         "stunsBecomeRandomCost": 1,
-                        "tooltipText": "Stuns don't stop this character: while stunned, the skills they lock cost 1 more random chakra."
+                        "tooltipText": "Stuns don't stop this character: a skill that would be stunned costs 1 extra random chakra instead."
                     }
                 }
             ]
@@ -126,7 +126,7 @@ module.exports = {
             "id": "nidaime-hokage-bringer-of-darkness",
             "name": "Bringer of Darkness",
             "skillimage": "https://i.imgur.com/Jq7lvi0.png",
-            "skilldescription": "Nidaime counters the first non-strategic skill used on his team for 1 turn, invisible to the enemy. The countered enemy's skills will cost 1 extra chakra for 2 turns.",
+            "skilldescription": "For 1 turn, each member of Nidaime's team counters the first harmful non-strategic skill an enemy uses on them. This skill is invisible. Each countered enemy's skills cost 1 extra random chakra for 2 turns.",
             "energy": [
                 "Genjutsu"
             ],
@@ -148,7 +148,7 @@ module.exports = {
                         "triggerOnEnemyHarmfulSkill": true,
                         "counterCancelsSkill": true,
                         "triggerOnEnemyHarmfulNonStrategic": true,
-                        "tooltipText": "The first enemy to use a harmful non-Strategic skill on this character is countered: their skill is cancelled. Whoever sets it off: their skills cost 1 more random chakra for 2 turns.",
+                        "tooltipText": "The first harmful non-strategic skill an enemy uses on this character is countered. That enemy's skills cost 1 extra random chakra for 2 turns.",
                         "invisible": true,
                         "removeOnSourceDeath": true,
                         "counterEffectsToAttacker": [
@@ -200,7 +200,7 @@ module.exports = {
             "id": "nidaime-hokage-water-assault",
             "name": "Water Assault",
             "skillimage": "https://i.imgur.com/fMuYLsW.png",
-            "skilldescription": "Nidaime deals 20 chakra damage to all enemies. For 2 turns, their skills will cost 1 extra chakra.",
+            "skilldescription": "Nidaime deals 20 chakra damage to all enemies. For 2 turns, their skills cost 1 extra random chakra.",
             "energy": [
                 "Ninjutsu",
                 "Genjutsu",
@@ -239,7 +239,7 @@ module.exports = {
     ],
     "passive": {
         "name": "Water Control",
-        "icon": "https://www.animehistory.org/uploads/screencaps/naruto-episode-071-an-unrivaled-match-hokage-battle-royale_/cap_08-19_11c5.jpg",
+        "icon": "https://i.imgur.com/zbQreaw.png",
         "description": "When an enemy uses a cost-increased skill, Nidaime's team heals 5 hp.",
         "rules": [
             {

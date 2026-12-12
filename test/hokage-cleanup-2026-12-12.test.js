@@ -35,7 +35,7 @@ test('Nidaime: skill text matches the kit', () => {
     const skill = (name) => byId('nidaime-hokage').skills.find((entry) => entry.name === name);
     const bringer = skill('Bringer of Darkness');
     assert.equal(bringer.effects[0].metadata.counterEffectsToAttacker[0].duration, 2);
-    assert.match(bringer.skilldescription, /1 extra chakra for 2 turns/);
+    assert.match(bringer.skilldescription, /1 extra random chakra for 2 turns/);
     const wall = skill('Water Formation Wall');
     assert.deepEqual(wall.classes, ['Strategic', 'Instant']);
     assert.match(wall.skilldescription, /costs 1 extra random chakra instead/);
@@ -76,9 +76,24 @@ test('Shodai: all of A World of Trees\' defense ends when Shodai dies', () => {
     defenses.forEach((id) => assert.ok(!sakura.includes(id), `${id} ended with him`));
 });
 
+test('Shodai: Tree Wave Destruction\'s damage the following turn is physical', () => {
+    const run = (bonus) => play(live, ['shodai-hokage', 'haruno-sakura', 'uchiha-sasuke'], FOES, (m) => {
+        if (bonus) m.give('p2', 0, 'test_physical_vulnerable', { harmful: true, damageTakenBonusBySkillClass: { Physical: 5 } }, 5);
+        m.cast('p1', 0, 'shodai-hokage-tree-wave-destruction', ['p2', 0]);
+        m.endTurn('p1');
+        m.endTurn('p2');
+        m.endTurn('p1');
+    });
+    const plain = run(false);
+    const vulnerable = run(true);
+    // 5 now and 10 the following turn; a character who takes 5 more from Physical takes it on both.
+    assert.equal(hp(plain, 'p2:0'), 85);
+    assert.equal(hp(vulnerable, 'p2:0'), 75, 'the delayed 10 counts as physical damage');
+});
+
 test('Text fixes: Sandaime, Shodai and Shukaku', () => {
     assert.match(byId('sandaime-hokage').skills.find((skill) => skill.name === 'Dead Demon Consuming Seal').skilldescription,
-        /It ends if Sandaime dies, but not if the target dies\./);
+        /it continues even if the target dies\./);
     const shodai = byId('shodai-hokage');
     assert.ok(!JSON.stringify(shodai).includes('turn turn'));
     assert.ok(!JSON.stringify(shodai).includes('Tree Strangulation (Transformed)'));
