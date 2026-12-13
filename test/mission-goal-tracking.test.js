@@ -345,3 +345,26 @@ test('"win against" goals and excluded characters', async () => {
         team: ['uzumaki-naruto', 'haruno-sakura', 'tenten'], opponentTeam: foeTeam, profile: opened });
     assert.deepEqual(noSasukeFoe.counts, [1, 0]);
 });
+
+test('a finished streak goal stays finished after a later loss', async () => {
+    const missionId = 'the-sounds-amongst-the-leaves'; // goals: win 4 with Sasuke, win 2 in a row with Sasuke
+    const mission = getDefaultMissionCatalog().find((entry) => entry.missionId === missionId);
+    const team = ['uchiha-sasuke', 'haruno-sakura', 'uzumaki-naruto'];
+    const streakDone = { missions: { progressByMissionId: { [missionId]: {
+        revision: mission.revision,
+        goalProgressByIndex: { 0: { count: 1 }, 1: { count: 2, completedAt: '2026-11-01T00:00:00.000Z' } },
+    } } } };
+    const lost = await runMission({ missionId, team, opponentTeam: foeTeam, didWin: false, profile: streakDone });
+    assert.deepEqual(lost.counts, [1, 2], 'the loss does not undo the streak');
+    assert.ok(lost.progress.goalProgressByIndex[1].completedAt);
+
+    // A goal reset to 0 by the old rule is restored to full.
+    streakDone.missions.progressByMissionId[missionId].goalProgressByIndex[1].count = 0;
+    const repaired = await runMission({ missionId, team, opponentTeam: foeTeam, didWin: false, profile: streakDone });
+    assert.deepEqual(repaired.counts, [1, 2]);
+
+    // An unfinished streak still resets on a loss.
+    streakDone.missions.progressByMissionId[missionId].goalProgressByIndex[1] = { count: 1 };
+    const broken = await runMission({ missionId, team, opponentTeam: foeTeam, didWin: false, profile: streakDone });
+    assert.deepEqual(broken.counts, [1, 0]);
+});

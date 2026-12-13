@@ -3285,7 +3285,11 @@ const applyMissionProgressForUsers = async (match, winnerUsername, endedAt) => {
                         ...existingGoalProgress,
                     };
 
-                    if (goalType === 'win_matches') {
+                    if (existingGoalProgress.completedAt) {
+                        // A finished goal stays finished: a later loss must not undo a streak already
+                        // achieved. Restoring the full count also repairs goals reset before this rule.
+                        nextGoalProgress.count = Math.max(targetCount, Number(existingGoalProgress.count) || 0);
+                    } else if (goalType === 'win_matches') {
                         if (didWin && hasGoalCharacter) {
                             nextGoalProgress.count = Math.min(
                                 targetCount,

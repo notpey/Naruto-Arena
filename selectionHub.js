@@ -139,6 +139,8 @@
         function getGoalProgress(missionId, goalIndex) {
             var mp = missionProgressByMissionId[missionId];
             var gp = mp && mp.goalProgressByIndex ? mp.goalProgressByIndex[String(goalIndex)] : null;
+            // A finished goal shows as full even if its count was reset by an older server.
+            if (gp && gp.done) return { count: Infinity };
             return { count: Math.max(0, Number(gp && gp.count ? gp.count : 0) || 0) };
         }
 
@@ -244,7 +246,8 @@
                     if (normalizedIndex && normalizedIndex !== "NaN") {
                         var goalEntry = rawGoalProgress[goalIndex] || {};
                         goalProgressByIndex[normalizedIndex] = {
-                            count: Math.max(0, Number(goalEntry.count != null ? goalEntry.count : (goalEntry.progress || 0)) || 0)
+                            count: Math.max(0, Number(goalEntry.count != null ? goalEntry.count : (goalEntry.progress || 0)) || 0),
+                            done: Boolean(goalEntry.completedAt)
                         };
                     }
                 });

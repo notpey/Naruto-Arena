@@ -177,7 +177,7 @@
       var gp = {};
       Object.keys(rawGP).forEach(function (gi) {
         var ni = String(parseInt(gi, 10));
-        if (ni && ni !== "NaN") { var ge = rawGP[gi] || {}; gp[ni] = { count: Math.max(0, Number(ge.count != null ? ge.count : (ge.progress || 0)) || 0) }; }
+        if (ni && ni !== "NaN") { var ge = rawGP[gi] || {}; gp[ni] = { count: Math.max(0, Number(ge.count != null ? ge.count : (ge.progress || 0)) || 0), done: Boolean(ge.completedAt) }; }
       });
       out[id] = { completedAt: (typeof e.completedAt === "string" || e.completedAt instanceof Date) ? e.completedAt : null, goalProgressByIndex: gp };
     });
@@ -187,6 +187,8 @@
   function getGoalProgress(missionId, goalIndex) {
     var mp = missionProgressByMissionId[missionId];
     var gp = mp && mp.goalProgressByIndex ? mp.goalProgressByIndex[String(goalIndex)] : null;
+    // A finished goal shows as full even if its count was reset by an older server.
+    if (gp && gp.done) return { count: Infinity };
     return { count: Math.max(0, Number(gp && gp.count ? gp.count : 0) || 0) };
   }
   function isMissionCompleted(missionId) {
