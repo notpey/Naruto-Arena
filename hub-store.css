@@ -668,10 +668,12 @@ body.selection-client-page.game-remaster :is(.hub-store, .hub-profile) :is(butto
     body.selection-client-page.game-remaster .selection-hub-env-panel:is(.hub-store, .hub-profile) { min-height: calc(100dvh - 100px); padding: 22px !important; }
     body.selection-client-page.game-remaster :is(.hub-store, .hub-profile) .selection-hub-env-toolbar { flex-wrap: wrap; }
     .store-workspace { min-height: 600px; }
-    body.hub-view-shop .game-stage-scroll,
-    body.hub-view-profile .game-stage-scroll { display: none; }
 }
 @media (max-width: 759px) {
+    /* Only here do the nav and panel leave the stage (mobile-layout.js); from 760-1099px they
+       live inside it, so hiding the stage there blanks the whole page and the nav with it. */
+    body.hub-view-shop .game-stage-scroll,
+    body.hub-view-profile .game-stage-scroll { display: none; }
     /* Four tabs: size to their labels and let the strip scroll rather than overlap. */
     body.selection-client-page.game-remaster > .selection-hub-nav .selection-hub-tab { flex: 1 0 auto; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
     body:is(.hub-view-shop, .hub-view-profile).game-remaster > .selection-hub-nav { justify-content: flex-end; min-height: 104px; padding: 5px 12px !important; }
